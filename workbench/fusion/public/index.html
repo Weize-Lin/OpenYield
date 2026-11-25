@@ -55,7 +55,14 @@
     <section id="view-matrix" hidden aria-labelledby="matrix-title">
       <div class="section-heading"><div><p class="eyebrow">COMPARISON</p><h2 id="matrix-title">整场实验矩阵</h2></div><button type="button" class="secondary" data-import>载入已有证据</button></div>
       <p class="hint">行：方法策略版本与预算层级。列：实验 × 工况组。点击单元格查看种子，再打开逐轮证据。</p>
-      <div class="notice subtle">均值直接来自上游方法聚合，不跨实验或参考合并；分母包含缺失轮。未评分显示“—”，不等于零。成本保留逐轮四项原值。</div>
+      <div class="toolbar matrix-controls">
+        <label>查看方式<select id="matrix-layout"><option value="matrix">方法 × 电路</option><option value="detail">展开全部指标</option></select></label>
+        <label>突出指标<select id="matrix-metric">
+          <option value="estimate">平均失效率</option><option value="error">平均绝对误差</option>
+          <option value="returned">仿真返回样本</option><option value="time">运行耗时合计</option>
+          <option value="valid">有估计的轮数</option>
+        </select></label>
+      </div>
       <div id="matrix-content"></div>
     </section>
 
@@ -68,6 +75,15 @@
     <section id="view-configure" hidden aria-labelledby="configure-title">
       <div class="section-heading"><div><p class="eyebrow">EXPERIMENT BUILDER</p><h2 id="configure-title">配置实验</h2></div><span class="badge">编辑 → 写入 JSON → 校验 → 手动运行</span></div>
       <section class="card preset-bar"><label>配置预设<select id="preset" disabled></select></label><button id="apply-preset" type="button" class="secondary" disabled>应用所选预设</button><p class="hint">默认采用首个预设（两种 MNIS × 三种子）；切换须手动应用，不触发运行。选择“双电路套件”会填入下方套件输入。</p></section>
+      <section class="card" id="upload-panel" hidden>
+        <h3>上传新算法</h3>
+        <p class="hint">选择一个 UTF-8 Python 文件，入口为 <code>sample_batch(request)</code>。上传校验后加入当前实验，使用同一电路、门限、种子和预算。</p>
+        <div class="toolbar"><label>算法文件<input id="algorithm-file" type="file" accept=".py,text/x-python"></label>
+          <button id="algorithm-upload" type="button" class="secondary">上传并加入当前实验</button>
+          <a class="download" href="/api/upload/example" download="target_sampler.py">下载算法示例</a>
+        </div>
+        <p id="upload-status" class="feedback" role="status"></p>
+      </section>
       <section class="card" id="suite-panel">
         <div class="section-heading"><div><p class="eyebrow">MULTI-CIRCUIT SUITE</p><h3>多电路套件 · 一次提交自动跑多个电路</h3></div><button id="suite-example" type="button" class="secondary">载入双电路示例</button></div>
         <p class="hint">套件是多个单电路实验配置的数组；每个配置可带自己的 references。提交后按电路顺序执行，矩阵按电路分列。合计仿真上限不超过 400。</p>

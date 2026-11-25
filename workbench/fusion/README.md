@@ -4,6 +4,8 @@ Fusion 把现有 OpenYield 实验和分析入口接成跨电路工作台。算�
 `yield_estimation/evaluation` 执行；网页负责配置、套件编排、证据查看和下载。
 本次整合保留双方 Git 历史，没有把算法退回 Fusion 最初使用的旧版本。
 
+上传算法与 AI 解读结果请见 [使用说明](docs/UPLOADED_ALGORITHM.md)。
+
 ## 研究者应该选择哪个版本
 
 完整工作台入口是 **`Weize-Lin/OpenYield` 的 `codex/benchmark-oct01` 开发分支**。

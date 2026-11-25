@@ -56,6 +56,9 @@
     target_differs_from_plan: "目标工况偏离计划", estimator_profile_differs_from_plan: "策略配置偏离计划",
     budget_differs_from_plan: "预算偏离计划", missing_or_invalid_cost_counts: "成本计数缺失或无效",
     inconsistent_cost_counts: "请求、提交与返回计数不一致", unclassified_or_unreturned_samples: "存在未分类或未返回样本",
+    uploaded_proposal_unverified: "上传算法声明的抽样密度待独立验证",
+    uploaded_source_not_verified: "上传源码与归档不一致",
+    linear_estimate_out_of_range: "概率只提供对数值",
     underflow: "数值下溢", overflow: "数值上溢",
   };
   const state = {
@@ -366,6 +369,8 @@
     if (job.analysis) ["runs.csv", "methods.csv", "groups.csv", "references.csv"].forEach((name) => {
       toolbar.append(downloadLink(name, queryURL("/api/download", { id: job.id, name }), name));
     });
+    if (!DEMO && job.analysis) toolbar.append(downloadLink("导出 AI 解读资料",
+      queryURL("/api/review", { id: job.id }), "openyield-review.json"));
     return toolbar;
   }
   function cancelButton(job) {
@@ -457,6 +462,57 @@
       }
     });
   }
+  function summarizeMatrixCell(group, method) {
+    const runs = methodRuns(group, method);
+    const tally = (field, unit) => {
+      if (!runs || runs.length !== method.total_runs) return "未记录";
+      const values = runs.map(({ run }) => run.cost?.[field]).filter(finite);
+      if (!values.length) return "未记录";
+      const count = values.reduce((sum, value) => sum + value, 0);
+      return fmt(count) + unit + (values.length === runs.length ? "" : "（" + values.length + "/" + runs.length + " 轮）");
+    };
+    const reference = group.reference?.status === "available" ? percent(group.reference.estimate) : "缺可用参考";
+    return {
+      estimate: finite(method.mean_estimate) ? percent(method.mean_estimate) : "无可用估计",
+      reference,
+      error: finite(method.mean_absolute_error) ? points(method.mean_absolute_error) :
+        group.reference?.status === "available" ? "未评分" : "缺可用参考",
+      submitted: tally("xyce_submitted", ""),
+      returned: tally("xyce_returned", ""),
+      time: tally("wall_seconds", " 秒"),
+      unclassified: tally("unclassified_samples", ""),
+      valid: text(method.estimates_available) + " / " + text(method.total_runs),
+      flags: text(method.weight_warning_runs) + " / " + text(method.above_one_runs),
+    };
+  }
+
+  function renderMatrixDetail(container, records) {
+    const wrapped = node("div", "table-wrap");
+    const grid = node("table", "matrix-detail");
+    const head = grid.createTHead();
+    const groups = head.insertRow();
+    for (const [title, span] of [["方法", 1], ["实验条件", 2], ["结果", 3], ["仿真成本", 3], ["运行状态", 3], ["证据", 1]]) {
+      const h = node("th", "", title); h.colSpan = span; h.scope = "colgroup"; groups.append(h);
+    }
+    const headers = head.insertRow();
+    ["策略 / 版本", "电路 / 工况", "样本预算", "平均失效率", "独立参考", "平均绝对误差",
+     "提交样本", "返回样本", "耗时合计", "有估计 / 计划轮数", "未判定样本", "低权重 / 超 1 告警", "逐轮明细"]
+      .forEach((label) => { const h = node("th", "", label); h.scope = "col"; headers.append(h); });
+    const body = grid.createTBody();
+    for (const { job, group, g, method, revisions, values } of records) {
+      const tr = body.insertRow();
+      const identity = node("th", "", method.estimator + " / " + (revisions.map((v) => v.slice(0, 7)).join(", ") || "未核实"));
+      identity.scope = "row"; tr.append(identity);
+      const budget = method.budget_tier || {};
+      const circuit = tr.insertCell();
+      circuit.append(node("strong", "", jobName(job)), node("p", "hint", condition(group)));
+      [text(budget.budget), values.estimate, values.reference, values.error, values.submitted, values.returned,
+        values.time, values.valid, values.unclassified, values.flags].forEach((value) => { tr.insertCell().textContent = value; });
+      tr.insertCell().append(button("查看明细", () => openMethod(job, g, method), "quiet"));
+    }
+    wrapped.append(grid); container.append(wrapped);
+  }
+
   function renderMatrix() {
     const container = $("matrix-content"); container.replaceChildren(); readErrors(container);
     const columns = visibleGroups();
@@ -468,6 +524,8 @@
       if (!rows.has(key)) rows.set(key, { method, revisions, cells: new Map() });
       rows.get(key).cells.set(col, method);
     }));
+    const metric = $("matrix-metric").value;
+    const records = [];
     const wrap = node("div", "table-wrap"); const t = node("table", "matrix-table");
     const header = t.createTHead().insertRow();
     const first = node("th", "", "方法 / 策略版本"); first.scope = "col"; header.append(first);
@@ -490,24 +548,21 @@
       columns.forEach(({ job, group, g }, col) => {
         const td = tr.insertCell(), m = cells.get(col);
         if (!m) { td.append(node("div", "matrix-missing", "—\n该实验组无此策略 / 预算层级")); return; }
+        const values = summarizeMatrixCell(group, m);
+        records.push({ job, group, g, method: m, revisions, values });
         const cell = button("", () => openMethod(job, g, m), "matrix-cell");
-        cell.setAttribute("aria-label", `${jobName(job)}，${groupName(group, g)}，${m.estimator}，查看种子列表`);
-        cell.append(node("span", "badge accent", `有估计 ${text(m.estimates_available)} / ${text(m.total_runs)} 轮`), node("span", "big", percent(m.mean_estimate)), node("span", "cell-label", "平均失效概率估计"), node("span", "cell-error", `平均绝对误差 ${points(m.mean_absolute_error)}`), node("span", "cell-meta", `无估计 ${text(m.no_estimate_runs)} · 低权重告警 ${text(m.weight_warning_runs)} · 超 1 告警 ${text(m.above_one_runs)}`), node("span", "cell-meta", "成本：进入种子列表查看四项原值"));
-        const indexed = methodRuns(group, m);
-        if (indexed && indexed.length === m.total_runs) {
-          const costRows = indexed.filter(({ run }) => finite(run.cost?.xyce_returned) && finite(run.cost?.xyce_submitted));
-          if (costRows.length) cell.append(node("span", "cell-meta", `已记账 ${costRows.length}/${m.total_runs} 轮 · 返回 ${costRows.reduce((n, { run }) => n + run.cost.xyce_returned, 0)} / 提交 ${costRows.reduce((n, { run }) => n + run.cost.xyce_submitted, 0)}${costRows.length < m.total_runs ? "（不含未知）" : ""}`));
-          const wallRows = indexed.filter(({ run }) => finite(run.cost?.wall_seconds));
-          if (wallRows.length) cell.append(node("span", "cell-meta", `耗时合计 ${fmt(wallRows.reduce((n, { run }) => n + run.cost.wall_seconds, 0))} 秒${wallRows.length < m.total_runs ? "（不含未知）" : ""}`));
-        }
-        cell.append(node("span", "cell-meta", `种子间标准差 ${points(m.seed_std)}`));
-        cell.append(node("span", "cell-meta", `均值纳入 ${text(m.linear_metrics_runs)} 轮 · 误差纳入 ${text(m.error_runs)} 轮`));
-        if (m.mean_absolute_error == null) cell.append(node("span", "cell-meta", noScore(m, group)));
+        const labels = { estimate: "平均失效率", error: "平均绝对误差", returned: "仿真返回样本",
+          time: "运行耗时合计", valid: "有估计 / 计划轮数" };
+        cell.setAttribute("aria-label", jobName(job) + "，" + groupName(group, g) + "，" + m.estimator + "，查看种子列表");
+        cell.append(node("span", "cell-label", labels[metric]), node("span", "big", values[metric]));
+        if (metric !== "valid") cell.append(node("span", "cell-meta", "有估计 " + values.valid + " 轮"));
+        if (m.mean_absolute_error == null && metric === "error") cell.title = noScore(m, group);
         td.append(cell);
       });
     }
     if (!visible) { container.append(empty("没有匹配的方法或轮次", "调整搜索条件。筛选不会移除统计分母中的缺失轮。", false)); return; }
-    wrap.append(t); container.append(wrap);
+    if ($("matrix-layout").value === "detail") renderMatrixDetail(container, records);
+    else { wrap.append(t); container.append(wrap); }
     const exports = node("div", "card"); exports.style.marginTop = "20px";
     exports.append(node("h3", "", "上游原表导出"));
     filteredJobs().forEach((summary) => {
@@ -659,7 +714,11 @@
       const filename = String(data.path || "").split(/[\\/]/).pop() || `${kind}-g${modal.g}-r${modal.r}.${extension}`;
       if (data.assets?.includes(kind)) container.append(downloadLink(`下载${kindNames[kind]}原文件`, queryURL("/api/asset", { id: modal.job.id, group: modal.g, run: modal.r, kind }), filename));
       else container.append(node("p", "notice subtle", "以下为已保存的实验计划；本轮尚未产生可下载的原始附件。"));
+      if (kind === "config" && data.assets?.includes("uploaded")) {
+        container.append(downloadLink("下载上传源码", queryURL("/api/asset", { id: modal.job.id, group: modal.g, run: modal.r, kind: "uploaded" }), "uploaded-algorithm.py"));
+      }
       if (kind === "samples") {
+        if (data.assets?.includes("weights")) container.append(downloadLink("下载抽样密度与判定", queryURL("/api/asset", { id: modal.job.id, group: modal.g, run: modal.r, kind: "weights" }), "plugin-batches.jsonl"));
         renderSamples(container, data);
         container.append(downloadLink("导出建模数据集（参数 → 测量）", queryURL("/api/dataset", { id: modal.job.id, group: modal.g, run: modal.r }), "dataset.csv"));
         container.append(node("p", "hint", "数据集把每批 samples.npy 的参数向量与 samples.csv 的测量/判定按 batch+xyce_run 配对，供后续代理模型使用；它不是评分参考。"));
@@ -980,6 +1039,7 @@
       if ([...$("preset").options].some((o) => o.value === oldPreset)) $("preset").value = oldPreset;
       ["preset", "apply-preset", "settings-fields", "import", "export", "fill-form", "json"].forEach((id) => { $(id).disabled = false; });
       state.ready = true;
+      $("upload-panel").hidden = Boolean(DEMO || state.context?.demo);
       $("revision").textContent = `版本 ${context.revision || "未记录"}`; $("revision").title = `输出根目录：${context.output_root || "未记录"}`;
       renderCatalog(); renderView(); syncButtons();
       await refreshJobs(true);
@@ -1000,6 +1060,34 @@
   listen("scope", "change", async () => {
     state.scope = $("scope").value; renderView();
     if (state.scope !== "all") { await loadJob(state.scope); renderView(); }
+  });
+  listen("matrix-layout", "change", () => {
+    $("matrix-metric").disabled = $("matrix-layout").value === "detail";
+    renderMatrix();
+  });
+  listen("matrix-metric", "change", renderMatrix);
+  listen("algorithm-upload", "click", async () => {
+    const control = $("algorithm-upload"), file = $("algorithm-file").files?.[0];
+    if (!file || !file.name.toLowerCase().endsWith(".py") || !file.size || file.size > 48 * 1024) {
+      $("upload-status").textContent = "请选择 48 KiB 以内的 Python 文件。"; return;
+    }
+    if (state.formDirty) { $("upload-status").textContent = "请先将表单写入 JSON。"; return; }
+    const revision = state.configRevision;
+    control.disabled = true;
+    try {
+      const config = readConfig(); assertConfig(config);
+      const source = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      const { profile } = await api("/api/upload", { source });
+      if (state.configRevision !== revision || state.formDirty) {
+        $("upload-status").textContent = "配置已改变，请重新点击上传并加入。"; return;
+      }
+      if (!config.estimators.some((item) => item.plugin_sha256 === profile.plugin_sha256)) {
+        config.estimators.push(profile);
+      }
+      applyConfig(config);
+      $("upload-status").textContent = "已加入 " + profile.id + "。请校验当前配置，确认预算后运行。";
+    } catch (error) { $("upload-status").textContent = errorText(error); }
+    finally { control.disabled = false; }
   });
   listen("source-filter", "change", () => { state.source = $("source-filter").value; renderView(); });
   listen("search", "input", () => { state.query = $("search").value.trim().toLowerCase(); renderView(); });

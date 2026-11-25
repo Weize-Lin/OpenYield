@@ -12,6 +12,7 @@ import shutil
 from statistics import NormalDist
 import subprocess
 import sys
+import time
 
 import numpy as np
 from scipy.stats import truncnorm, norm
@@ -179,6 +180,11 @@ def validate_algorithm_case(options, algorithm, config):
     if algorithm != "mc" and options["real_cell_mode"] != 0:
         raise ValueError("Approximate array modes currently use MC; choose real_cell_mode 0 for importance sampling")
     dimensions = access_case_dimensions(options)
+    if algorithm == "upload":
+        from .uploaded import MAX_BATCH, MAX_DIMENSIONS, MAX_SAMPLES
+        if dimensions > MAX_DIMENSIONS or config["budget"] > MAX_SAMPLES or config["batch_size"] > MAX_BATCH:
+            raise ValueError(f"Upload limits: {MAX_DIMENSIONS} parameters, {MAX_SAMPLES} samples, {MAX_BATCH} per batch")
+        return
     if "initialization_sigma" in config:
         required = {"mnis": "mnis_proposal_covariance", "hscs": "hscs_search_origin"}.get(algorithm)
         if required is not None and required not in config:
@@ -399,7 +405,7 @@ def write_report(output, summary):
     cell_label = "10T" if summary.get("cell_type") == "SRAM_10T_CELL" else "6T"
     functional = summary.get(functional_failure_key(operation), 0)
     mode = summary.get("variation_mode", "custom")
-    title = "Deterministic" if mode == "nominal" else "Monte Carlo"
+    title = "Uploaded sampler" if "plugin_sha256" in summary else ("Deterministic" if mode == "nominal" else "Monte Carlo")
     text = [
         f"# {title} SRAM {operation} evaluation", "",
         f"- Circuit: {summary['rows']}×{summary['cols']} {cell_label} SRAM, target cell {summary['target']}, OpenYield {VERSION}",
@@ -419,6 +425,11 @@ def write_report(output, summary):
     ]
     if summary["status"] != "complete":
         text.extend(["The run is incomplete.", "", summary["error"]])
+    elif "plugin_sha256" in summary:
+        text.extend([f"- Uploaded source SHA-256: {summary['plugin_sha256']}",
+                     f"- Platform-weighted failure estimate: {summary['pfail_estimate']}",
+                     f"- Log10 estimate: {summary['log10_pfail']}",
+                     "- Proposal densities are declared by the uploaded code; coverage and calibration need independent validation."])
     elif mode == "nominal":
         text.append(f"Nominal result: **{summary['nominal_outcome']}**. This evaluates one deterministic sample.")
     else:
@@ -456,7 +467,12 @@ def functional_failure_key(operation):
 
 
 def run_evaluation(config, output):
+    started = time.monotonic()
     options = evaluation_circuit_options(config)
+    profile = config.get("research", {}).get("estimator", {})
+    is_upload = profile.get("algorithm") == "upload"
+    if is_upload:
+        validate_algorithm_case(options, "upload", config)
     operation = options["operation"]
     mode = options["variation_mode"]
     rule = MeasurementRule(operation, config)
@@ -481,6 +497,7 @@ def run_evaluation(config, output):
         summary["delay_metric"] = rule.metric
     recorder = None
     error = None
+    estimate, log_estimate, warnings = None, None, []
     original_dir = Path.cwd()
     try:
         xyce = shutil.which("Xyce")
@@ -489,7 +506,11 @@ def run_evaluation(config, output):
         summary.update(xyce_fingerprint(xyce))
         means, process, testbench = build_evaluation_case(config, options, output, summary)
         recorder = RecordedAccessTestbench(testbench, output, config)
-        if mode != "custom":
+        if is_upload:
+            from .uploaded import evaluate
+            summary["algorithm"] = "uploaded_importance_sampling"
+            estimate, log_estimate, warnings = evaluate(config, options, rule, process, recorder, output, summary)
+        elif mode != "custom":
             row, col = options["target"]
             recorder.run_mc_simulation(operation=operation, target_row=row, target_col=col,
                                        mc_runs=config["budget"], vars=None)
@@ -516,9 +537,18 @@ def run_evaluation(config, output):
         requested_samples=submitted, returned_rows=returned,
         unclassified_samples=submitted - returned, passed_samples=returned - failures,
         timing_failures=timing, failure_count=failures,
-        pfail_estimate=failures / returned if complete and mode != "nominal" else None,
-        pfail_interval=wilson_interval(failures, returned) if complete and mode == "custom" else None,
+        pfail_estimate=failures / returned if complete and mode != "nominal" and not is_upload else None,
+        pfail_interval=wilson_interval(failures, returned) if complete and mode == "custom" and not is_upload else None,
+        wall_seconds=time.monotonic() - started,
     )
+    if is_upload:
+        summary.update(pfail_estimate=estimate if complete else None,
+                       log10_pfail=log_estimate if complete else None,
+                       algorithm_requested_samples=summary.get("plugin_requested_samples", 0),
+                       diagnostics={"estimation_draws_evaluated": returned},
+                       sampling_diagnostics={"warnings": warnings})
+        if complete and estimate is None:
+            summary["diagnostics"]["numeric_status"] = "underflow" if log_estimate < 0 else "overflow"
     if mode == "nominal":
         summary["nominal_outcome"] = ("failure" if failures else "pass") if complete else "unclassified"
     if rule.is_snm:
@@ -529,7 +559,8 @@ def run_evaluation(config, output):
         context = config["research"]
         summary["research_cost"] = dict(budget_unit=context["budget_unit"], xyce_cap=config["budget"],
             algorithm_draw_cap=context["max_algorithm_draws"], phases={"estimation": dict(
-                algorithm_charged_draws=submitted, xyce_submitted=submitted, xyce_returned=returned)})
+                algorithm_charged_draws=summary.get("algorithm_requested_samples", submitted),
+                xyce_submitted=submitted, xyce_returned=returned)})
     (output / "run_summary.json").write_text(
         json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8",
     )

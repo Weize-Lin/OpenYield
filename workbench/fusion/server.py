@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import secrets
 import signal
+import shutil
 import subprocess
 import sys
 import threading
@@ -225,6 +226,35 @@ class LocalJobs:
             raise ValueError("参考种子不能与本场实验种子相同。")
         return references
 
+    def validate(self, config):
+        result = preview(config)
+        from yield_estimation.evaluation.uploaded import checked_source
+        for profile in result["config"]["estimators"]:
+            if profile["algorithm"] == "upload":
+                checked_source(self.output_root / "_algorithms", profile["plugin_sha256"])
+        return result
+
+    def upload(self, request):
+        if self.demo:
+            raise ValueError("演示模式只读。")
+        self._check_runnable()
+        from yield_estimation.evaluation.uploaded import register_source
+        digest = register_source(self.output_root / "_algorithms", request.get("source"))
+        return dict(profile=dict(id="upload-" + digest[:12], algorithm="upload",
+                                 mode="uploaded", plugin_sha256=digest))
+
+    def _freeze_uploads(self, folder, configs):
+        from yield_estimation.evaluation.uploaded import checked_source
+        digests = {p["plugin_sha256"] for config in configs for p in config["estimators"]
+                   if p["algorithm"] == "upload"}
+        if digests:
+            directory = folder / "algorithms"
+            directory.mkdir()
+            for digest in sorted(digests):
+                source = checked_source(self.output_root / "_algorithms", digest)
+                shutil.copyfile(source, directory / source.name)
+                checked_source(directory, digest)
+
     def start(self, request, offline=False):
         if not isinstance(request, dict):
             raise ValueError("请求须为 JSON 对象。")
@@ -241,7 +271,7 @@ class LocalJobs:
             limit = None
         else:
             source = self._check_runnable()
-            config = preview(request["config"])["config"]
+            config = self.validate(request["config"])["config"]
             references = self._references(request.get("references", []), config["seeds"])
             limit = request.get("time_limit_seconds", 600)
             if type(limit) is not int or not 1 <= limit <= 3600:
@@ -256,6 +286,8 @@ class LocalJobs:
             identifier = uuid.uuid4().hex
             folder = self.output_root / identifier
             folder.mkdir(exist_ok=False)
+            if not offline:
+                self._freeze_uploads(folder, [config])
             known_local = not offline or any(e["manifest"] == str(manifest) for e in self.catalog()) or self.output_root in manifest.parents
             job = dict(id=identifier, name=name.strip() or "未命名实验", status="running", offline=offline,
                        source="local" if known_local else "imported", directory=str(folder), created_at=now(), config=config,
@@ -288,7 +320,7 @@ class LocalJobs:
         for index, item in enumerate(experiments):
             if not isinstance(item, dict):
                 raise ValueError(f"第 {index + 1} 个实验须为对象。")
-            result = preview(item["config"])
+            result = self.validate(item["config"])
             references = self._references(item.get("references", []), result["config"]["seeds"])
             total += result["sample_cap"]
             plans.append(dict(index=index, label=circuit_label(result["config"]), config=result["config"],
@@ -308,6 +340,7 @@ class LocalJobs:
                        time_limit_seconds=limit, plan_count=sum(p["tasks"] for p in plans), suite=plans,
                        backend_source=source, termination_grace_seconds=TERMINATION_GRACE_SECONDS,
                        manifest=str(folder / "suite_manifest.json"))
+            self._freeze_uploads(folder, [part["config"] for part in plans])
             from yield_estimation.evaluation.suite_analysis import freeze_suite
             freeze_suite(folder, plans)
             self._suite_status(job)
@@ -358,6 +391,7 @@ class LocalJobs:
                         termination_grace_seconds=TERMINATION_GRACE_SECONDS))
         env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", CUDA_VISIBLE_DEVICES="")
         env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
+        env["OPENYIELD_PLUGIN_DIR"] = str(folder / "algorithms")
         with (folder / "launcher.log").open("a", encoding="utf-8") as stream:
             stream.write(f"\n=== {outdir.name} ===\n")
             stream.flush()
@@ -566,7 +600,9 @@ class LocalJobs:
                           config=[directory / "run_config.json", directory.parent / "config.json"],
                           report=[directory / "report.md"],
                           log=[directory.parent / "process.log", directory / "process.log"],
-                          dataset=[directory / "dataset.csv"])
+                          dataset=[directory / "dataset.csv"],
+                          uploaded=[directory / "uploaded-algorithm.py"],
+                          weights=[directory / "plugin-batches.jsonl"])
         paths = {}
         for kind, files in candidates.items():
             for path in files:
@@ -732,6 +768,13 @@ def make_handler(jobs, token):
                     self.send_data(dict(jobs=jobs.listing()))
                 elif url.path == "/api/job":
                     self.send_data(jobs.snapshot(query["id"][0]))
+                elif url.path == "/api/review":
+                    from result_review import result_packet
+                    packet = result_packet(jobs.snapshot(query["id"][0]))
+                    self.send_data(packet, filename="openyield-review.json")
+                elif url.path == "/api/upload/example":
+                    self.send_data((STATIC.parent / "examples/target_sampler.py").read_bytes(),
+                                   content_type="text/plain; charset=utf-8", filename="target_sampler.py")
                 elif url.path == "/api/download":
                     name = query["name"][0]
                     if name not in TABLES:
@@ -783,15 +826,17 @@ def make_handler(jobs, token):
                 request = json.loads(self.rfile.read(length))
                 if not isinstance(request, dict):
                     raise ValueError("请求必须是 JSON 对象。")
-                if self.path == "/api/validate":
-                    result = preview(request["config"])
+                if self.path == "/api/upload":
+                    result = jobs.upload(request)
+                elif self.path == "/api/validate":
+                    result = jobs.validate(request["config"])
                 elif self.path == "/api/suite/validate":
                     experiments = request.get("experiments")
                     if not isinstance(experiments, list) or not 1 <= len(experiments) <= 8:
                         raise ValueError("套件须包含 1–8 个电路实验配置。")
                     plans = []
                     for index, item in enumerate(experiments):
-                        result = preview(item["config"])
+                        result = jobs.validate(item["config"])
                         plans.append(dict(index=index, label=circuit_label(result["config"]), tasks=result["tasks"],
                                           sample_cap=result["sample_cap"], plan=result["plan"]))
                     result = dict(plans=plans, tasks=sum(p["tasks"] for p in plans), sample_cap=sum(p["sample_cap"] for p in plans))
