@@ -838,10 +838,19 @@ def make_handler(jobs, token):
                     _, choices = presets()
                     hold = copy.deepcopy(next(p["config"] for p in choices if p["id"]=="smoke"))
                     any_mnis = next(p["config"] for p in choices if p["id"]=="comparison")["estimators"][0]
-                    configs = [hold, read_config()]
+                    suite = request.get("suite", "cells")
+                    if suite not in ("cells", "read"):
+                        raise ValueError("未知题组")
+                    if suite == "read":
+                        second = read_config()
+                    else:
+                        second = copy.deepcopy(hold)
+                        case = read_json(ROOT/"yield_estimation/evaluation/cases/hold_snm_10t_configurable.json")
+                        second["experiment"] = {k:v for k,v in case.items() if k not in ("budget","seed")}
+                    configs = [hold, second]
                     for c in configs:
                         c["experiment"]["batch_size"] = 8
-                    result = {"id": jobs.reviews.start(configs, any_mnis)}
+                    result = {"id": jobs.reviews.start(configs, any_mnis, request.get("baseline"))}
                 elif self.path == "/api/accuracy/decide" and not jobs.demo:
                     result = jobs.reviews.decide(request.get("id"), request.get("choice"))
                 elif self.path == "/api/accuracy/check" and not jobs.demo:

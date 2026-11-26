@@ -83,13 +83,22 @@ def learn_shift(directory, direction):
                 observations=len(y), reason="向开发测量预测的失效方向移动")
 
 
-def candidate_source(source, shifts):
+def candidate_source(source, shifts, template=None):
     marker = "            value = rng.gauss(mean, sd)"
-    if source.count(marker+"\n            if") != 1:
-        raise ValueError("本地拟合器需要目标正态抽样模板。")
+    template = template or source
     change = ("            index_to_shift, displacement = SHIFTS.get(request['circuit']['case'], (-1, 0.0))\n"
               "            if index == index_to_shift:\n                mean += displacement * sd\n")
-    return "SHIFTS = "+repr(shifts)+"\n"+source.replace(marker+"\n            if", change+marker+"\n            if",1)
+    learned = "SHIFTS = "+repr(shifts)+"\n"+template.replace(marker+"\n            if", change+marker+"\n            if",1)
+    if source == template:
+        return learned
+    # Alternate whole batches. The density is conditional on the selected batch
+    # strategy, which is fixed by offset; each strategy must cover the full target.
+    return (source + "\n_original_batch = sample_batch\n" +
+            learned.replace("def sample_batch(request):", "def _learned_batch(request):") +
+            "\ndef sample_batch(request):\n"
+            "    if request['offset'] == 0:\n"
+            "        return _original_batch(request)\n"
+            "    return _learned_batch(request)\n")
 
 
 def summarize(group):
@@ -100,8 +109,36 @@ def summarize(group):
               "mean_absolute_error","error_runs","no_estimate_runs","weight_warning_runs","errors_with_unverified_or_different_source")})
     # Small fixed-budget comparisons are descriptive. Reference uncertainty and repeated-seed
     # variability are reported separately; neither justifies automatically selecting a winner.
-    return dict(reference={k:ref.get(k) for k in ("status","estimate","samples","failure_count","interval","provenance_complete")},
-                methods=result, conclusion="探索性结果，证据不足以选优。请结合参考区间及逐种子波动人工复核。")
+    paired = {name: {r['seed']: r for r in group['runs'] if r['estimator']==name}
+              for name in ("original","candidate")}
+    verdict = "证据不足，暂缓选优。"
+    delta = None
+    a,b = paired["original"],paired["candidate"]
+    eligible = (ref.get("status")=="available" and ref.get("provenance_complete") and
+                a.keys()==b.keys() and len(a)>=3 and all(
+                    r.get("reference_source_match")=="same" and r.get("absolute_error") is not None
+                    and r["cost"]["xyce_submitted"]==r["cost"]["budget"] and not r.get("plan_issues")
+                    for r in [*a.values(), *b.values()]))
+    if eligible:
+        seeds = sorted(a)
+        def difference(reference):
+            return statistics.mean(abs(b[k]['pfail_estimate']-reference) -
+                                   abs(a[k]['pfail_estimate']-reference) for k in seeds)
+        low,high = ref['interval']
+        knots = [low,high]+[r['pfail_estimate'] for r in [*a.values(),*b.values()]
+                             if low < r['pfail_estimate'] < high]
+        differences = [difference(x) for x in knots]
+        observed = difference(ref['estimate'])
+        delta = dict(candidate_minus_original_mae=observed, min_over_reference_interval=min(differences),
+                     max_over_reference_interval=max(differences), paired_seeds=seeds)
+        if max(differences)<0:
+            verdict="本批候选误差较小，参考区间内方向一致。建议增加种子后人工决定。"
+        elif min(differences)>0:
+            verdict="本批原版误差较小，参考区间内方向一致。建议保留原版待复验。"
+        else:
+            verdict="参考区间内出现持平或优劣方向改变，本批证据不足以选优。"
+    return dict(paired=delta, reference={k:ref.get(k) for k in ("status","estimate","samples","failure_count","interval","provenance_complete")},
+                methods=result, conclusion=verdict)
 
 
 class Reviews:
@@ -122,13 +159,17 @@ class Reviews:
             return [json.loads(p.read_text()) for p in sorted(self.root.glob("*/record.json"),
                     key=lambda p:p.stat().st_mtime, reverse=True)]
 
-    def start(self, configs, mnis):
+    def start(self, configs, mnis, baseline=None):
         with self.lock:
             if self.worker and self.worker.is_alive():
                 raise ValueError("已有候选复测正在运行")
             if any(j["status"] in ("running","cancelling") for j in self.jobs.listing()):
                 raise ValueError("请等待当前实验完成")
             version = self.jobs._check_runnable()["git_revision"]
+            template = (Path(__file__).parent/"examples/target_sampler.py").read_text()
+            base = template if baseline is None else baseline
+            from yield_estimation.evaluation.uploaded import register_source
+            digest = register_source(self.jobs.output_root/"_algorithms", base)
             folder = self.root/uuid.uuid4().hex
             folder.mkdir()
             seeds = []
@@ -140,6 +181,8 @@ class Reviews:
                        decision="待人工决定", configs=configs, development_seeds=seeds[:2],
                        reference_seeds=seeds[2:4], test_seeds=seeds[4:], budget=12,
                        reference_budget=32, development_budget=16, results={}, rules={})
+            (folder/"baseline.py").write_text(base)
+            rec["baseline_sha256"]=digest
             write(folder/"record.json",rec)
             self.worker=threading.Thread(target=self._work,args=(folder,rec,mnis),daemon=True)
             self.worker.start()
@@ -183,7 +226,8 @@ class Reviews:
         def mc(config, seed, budget):
             return dict(copy.deepcopy(config),seeds=[seed],budget_per_algorithm=budget,max_algorithm_draws=budget)
         try:
-            base=(Path(__file__).parent/"examples/target_sampler.py").read_text()
+            template=(Path(__file__).parent/"examples/target_sampler.py").read_text()
+            base=(folder/"baseline.py").read_text()
             shifts={}
             for i,cfg in enumerate(rec["configs"]):
                 case=cfg["experiment"]["case"]
@@ -195,7 +239,7 @@ class Reviews:
                 shifts[case]=(learn["index"],learn["shift"])
                 rec.setdefault("development",{})[case]=learn
                 save()
-            candidate=candidate_source(base,shifts)
+            candidate=candidate_source(base,shifts,template)
             (folder/"baseline.py").write_text(base)
             (folder/"candidate.py").write_text(candidate)
             rec["diff"]="".join(difflib.unified_diff(base.splitlines(True),candidate.splitlines(True),
@@ -208,7 +252,8 @@ class Reviews:
                 path=checked_source(self.jobs.output_root/"_algorithms",profile["plugin_sha256"])
                 for cfg in rec["configs"]:
                     circuit=cfg["experiment"]["circuit"]
-                    dimension=18*circuit["array"][0]*circuit["array"][1]
+                    from yield_estimation.evaluation.run import access_case_dimensions
+                    dimension=access_case_dimensions(circuit)
                     case=cfg["experiment"]["case"]
                     check=rule_check(path,case,dimension)
                     rec["rules"][label+"/"+case]=check

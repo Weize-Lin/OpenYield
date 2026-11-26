@@ -27,6 +27,7 @@ function render() {
       for(const field of [m.estimator,m.error_runs+" / "+m.total_runs,pct(m.mean_estimate),pct(m.mean_absolute_error),pct(m.seed_std)])row.insertCell().textContent=field;
     }
     host.append(table,text("p",report.conclusion));
+    if(report.paired) host.append(text("p","候选减原版的平均绝对误差差值 "+pct(report.paired.candidate_minus_original_mae)+" 个百分点；在参考区间内为 "+pct(report.paired.min_over_reference_interval)+" 至 "+pct(report.paired.max_over_reference_interval)+" 个百分点。"));
   }
   if(rec.diff){const diff=document.createElement("details");diff.append(text("summary","查看 AI 修改的源码"),text("pre",rec.diff));host.append(diff);}
   const evidence=document.createElement("details"); evidence.append(text("summary","查看冻结配置、种子和实验编号"),text("pre",JSON.stringify(rec,null,2)));host.append(evidence);
@@ -42,7 +43,7 @@ async function refresh(){
   el("start").disabled=submitting || reports.some(r=>r.state==="running"); render();
 }
 async function act(fn){try{el("msg").textContent="";await fn();}catch(e){el("msg").textContent=e.message;}}
-el("start").onclick=()=>act(async()=>{submitting=true;el("start").disabled=true;try{const r=await api("/api/accuracy/start",{});await refresh();el("history").value=r.id;render();}finally{submitting=false;await refresh();}});
+el("start").onclick=()=>act(async()=>{submitting=true;el("start").disabled=true;try{const file=el("baseline").files[0];if(file && file.size>49152)throw Error("源码超过 48 KiB");const r=await api("/api/accuracy/start",{suite:el("suite").value, baseline:file?await file.text():null});await refresh();el("history").value=r.id;render();}finally{submitting=false;await refresh();}});
 el("history").onchange=render;
 el("check").onclick=()=>act(async()=>{const file=el("source").files[0];if(!file||file.size>49152)throw Error("请选择 48 KiB 以内的 Python 源文件");el("check").disabled=true;try{el("probe").textContent="检查中…";const r=await api("/api/accuracy/check",{source:await file.text()});el("probe").textContent=JSON.stringify(r,null,2);}finally{el("check").disabled=false;}});
 act(async()=>{token=(await api("/api/context")).token;el("check").disabled=false;await refresh();setInterval(()=>{if(reports.some(r=>r.state==="running"))act(refresh);},4000);});
