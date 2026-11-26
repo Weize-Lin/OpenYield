@@ -79,20 +79,43 @@ def index_run(directory):
             decks = sorted(safe(directory,p) for p in folder.glob("*.sp"))
             deck = decks[0] if len(decks) == 1 else folder / "unresolved-deck.sp"
             text = deck.read_text(errors="replace") if deck.is_file() else ""
-            zero = re.search(r"(?i)V\(XSRAM_6T_CORE_3X2:XSRAM_6T_CELL_1_1:Q\)\s*=\s*0(?:\.0+)?V?\b", text)
+            target=circuit.get('target',[])
+            tag='10T' if circuit.get('cell_type')=='SRAM_10T_CELL' else '6T'
+            qnode=f"XSRAM_{tag}_CORE_{array[0]}X{array[1]}:XSRAM_{tag}_CELL_{target[0]}_{target[1]}:Q" if len(array)>=2 and len(target)==2 else 'unresolved-target'
+            zero = re.search(r"(?i)V\("+re.escape(qnode)+r"\)\s*=\s*0(?:\.0+)?V?\b", text)
             contract = dict(cell_type=circuit.get("cell_type"), rows=array[0] if len(array)>0 else None,
                 cols=array[1] if len(array)>1 else None, column_mux=array[2] if len(array)>2 else None,
                 target=circuit.get("target"), operation=circuit.get("operation", config.get("operation")),
                 real_cell_mode=circuit.get("real_cell_mode"), expected_bit=0 if zero else None,
                 vdd=circuit.get("vdd", config.get("vdd")))
-            table = folder / "mc_read_table.data"
+            operation=contract['operation']
+            suffix='ms' if str(operation).endswith('_snm') else 'mt'
+            table = folder / ('mc_'+str(operation)+'_table.data')
             files = dict(deck=deck, matrix=folder/"samples.npy", table=table,
-                measurement=Path(str(deck)+".mt"+str(row)), waveform=Path(str(deck)+".prn"),
+                measurement=Path(str(deck)+"."+suffix+str(row)), waveform=Path(str(deck)+".prn"),
                 solver_log=deck.with_suffix(".log"))
             case = dict(id=str(record["sample"]), row=row, waveform_segment=row, contract=contract,
                 original=dict(kind="sample_csv", file="samples.csv", sample=record["sample"], batch=batch),
                 files={k:str(p.relative_to(directory)) for k,p in files.items()}, threshold_sources=[],
                 include_aliases={}, recorded_provenance=dict(adapter="saved_run_v1", config_file=str(config_path)))
+            sampled=safe(directory,Path(str(deck)+'.res'))
+            if sampled.is_file():case['files']['sampled_parameters']=str(sampled.relative_to(directory))
+            audits=list(folder.glob('model_audit*.csv'))
+            if len(audits)==1:case['files']['device_audit']=str(safe(directory,audits[0]).relative_to(directory))
+            if circuit.get('variation_mode') in ('nominal','shared','per-device'):
+                for role in ('matrix','table'):
+                    if not safe(directory,case['files'][role]).is_file():case['files'].pop(role)
+            case['from_experiment']=True
+            batch_rows=[r for r in rows if r['batch']==batch]
+            case['batch_rows']=len(batch_rows)
+            if sorted(int(r['xyce_run']) for r in batch_rows)!=list(range(len(batch_rows))):raise ValueError('原批次样本行号不连续或重复。')
+            case['metric_column']={'read':'read_delay_s','write':'write_delay_s','read&write':'output_period_s'}.get(operation,str(operation)+'_v')
+            case['experiment_config']=config
+            summary_path=safe(directory,'run_summary.json')
+            summary=load(summary_path) if summary_path.is_file() else {}
+            case['outcome_rule_source']=dict(file='run_summary.json',field='outcome_rule_version',value=summary.get('outcome_rule_version'),sha256=sha(summary_path) if summary_path.is_file() else None)
+            case['structure_identified']=bool(re.search(r'(?im)^XSRAM_(?:6T|10T)_(?:CORE|CELL)',text))
+            if suffix=='ms' and not safe(directory,files['measurement']).is_file():case['files'].pop('measurement')
             ledger = safe(directory, folder / "batch_evidence.json")
             batch_record = load(ledger) if ledger.is_file() else {}
             registration = safe(directory.parent, "registration.json")
@@ -106,9 +129,9 @@ def index_run(directory):
                 path = safe(directory, name)
                 if path.is_file():
                     data = load(path)
-                    for key in ("threshold_s", "threshold_ns", "timing_limit_s"):
+                    for key in (("threshold_v","threshold_mv") if suffix=="ms" else ("threshold_s", "threshold_ns", "timing_limit_s")):
                         if key in data:
-                            case["threshold_sources"].append(dict(file=name, field=key, unit="ns" if key=="threshold_ns" else "s"))
+                            case["threshold_sources"].append(dict(file=name, field=key, unit="ns" if key=="threshold_ns" else "mV" if key=="threshold_mv" else "V" if key=="threshold_v" else "s"))
             # No basename-only relocation: require the saved ledger or explicit registration source.
             for value in re.findall(r'(?im)^\.include\s+[\"\x27]?([^\s\"\x27]+)', text):
                 if value in proven_table_paths:
@@ -122,9 +145,10 @@ def index_run(directory):
                 for spec in case['threshold_sources']:
                     if spec['file']=='run_config.json' and (evidence.get('run_config') or {}).get('sha256'):
                         spec['sha256']=evidence['run_config']['sha256']
-                    if (evidence.get('requirement') or {}).get('threshold_s') is not None:
-                        spec['recorded_value_s']=evidence['requirement']['threshold_s']
-                        spec['recorded_value_source']=dict(file=str(ledger.relative_to(directory)),json_pointer=['requirement','threshold_s'])
+                    requirement_key='threshold_v' if suffix=='ms' else 'threshold_s'
+                    if (evidence.get('requirement') or {}).get(requirement_key) is not None:
+                        spec['recorded_value_s']=evidence['requirement'][requirement_key]
+                        spec['recorded_value_source']=dict(file=str(ledger.relative_to(directory)),json_pointer=['requirement',requirement_key])
                 entries=[s for s in evidence.get('samples',[]) if str(s.get('sample'))==case['id']
                          and s.get('zero_based_run')==row and s.get('batch')==batch]
                 if len(entries)==1:
@@ -151,6 +175,15 @@ def index_run(directory):
                         attempts_list = call.get("attempts", [])
                         if attempts_list:
                             n = len(attempts_list)-1
+                            final_attempt=attempts_list[n]
+                            case['recorded_inputs_unchanged']=final_attempt.get('inputs_unchanged')
+                            case['model_inputs']=[]
+                            for i,input_file in enumerate(final_attempt.get('input_files',[])):
+                                if Path(input_file['include']).suffix.lower()=='.data':continue
+                                role='input_model_'+str(i)
+                                local=safe(directory,batch+'/'+input_file['relative_snapshot'])
+                                case['files'][role]=str(local.relative_to(directory));case['sha256'][role]=input_file['sha256']
+                                case['model_inputs'].append(dict(role=role,include=input_file['include']))
                             case["solver_exit"] = dict(file=str(attempts.relative_to(directory)),
                                 pointer=call_pointer+["attempts", n, "native_exit_code"],
                                 sha256=saved.get("sha256"),
@@ -197,9 +230,9 @@ class SampleChecks:
         samples = []
         for case in cases:
             reasons = []
-            supported = case.get("contract") == v.SUPPORTED
-            if not supported: reasons.append("不支持：仅限3×2 6T、读0、目标(1,1)、1 V、mode0、无列复用及已验证时间协议。")
-            for role in ("deck", "table", "matrix", "measurement", "waveform", "solver_log"):
+            supported = (v.supported_contract(case.get("contract",{})) and case.get("structure_identified",False)) if case.get("from_experiment") else case.get("contract") == v.SUPPORTED
+            if not supported: reasons.append("不支持：实验类型、阵列/目标或供电记录不完整；需要核对实际网表与数据，不能猜测条件。")
+            for role in (("deck","table","matrix","waveform","solver_log") if case.get("contract",{}).get("operation","").endswith("_snm") else ("deck", "table", "matrix", "measurement", "waveform", "solver_log")):
                 if role not in case.get("files", {}) or not safe(directory, case["files"][role]).is_file():
                     reasons.append("缺少材料："+role)
             if not case.get("original") or not safe(directory, case["original"]["file"]).is_file():
@@ -208,7 +241,7 @@ class SampleChecks:
             if threshold["state"] != "bound": reasons.append("原合格要求未绑定或有冲突，性能核验不能成立；功能观察仍可继续。")
             samples.append(dict(id=case["id"], supported=supported, reasons=reasons,
                                 ready=supported and not reasons, threshold_state=threshold["state"]))
-        return dict(samples=samples, origin=origin, rule=v.RULE, history=self.history(job,group,run),
+        return dict(samples=samples, origin=origin, rule=v.rule_for_cases(cases), history=self.history(job,group,run),
             note="只检查保存的数据，不启动电路仿真。支持范围及材料缺口按样本显示；有缺口可记录为证据不足，不按电路失败处理。")
 
     def folder(self, job, check):
@@ -240,10 +273,10 @@ class SampleChecks:
             check = uuid.uuid4().hex
             folder = self.folder(job,check);folder.mkdir(parents=True,exist_ok=False)
             v=verifier(self.repository)
-            files = [Path(v.__file__), self.repository/"tools/sample_audit.py", self.repository/"tools/check_saved_read_control.py",Path(__file__)]
+            files = [Path(v.__file__), self.repository/"tools/sample_audit.py", self.repository/"tools/check_saved_read_control.py",self.repository/"tools/verify_saved_operation.py",Path(__file__)]
             data=dict(id=check,job=job,group=group,run=run,status="processing",created_at=datetime.now(timezone.utc).isoformat(),
                 selected=[c["id"] for c in chosen],items=[dict(id=c["id"],status="not_started") for c in chosen],
-                rule=v.RULE,tool_hashes={str(p.relative_to(self.repository)):sha(p) for p in files},
+                rule=v.rule_for_cases(chosen),tool_hashes={str(p.relative_to(self.repository)):sha(p) for p in files},
                 source=self.jobs.verification_source(),origin=origin,results=[],new_solver_calls=0,
                 input_root=str(directory),evidence_unchanged=None)
             save(folder/"manifest.json",dict(schema_version=1,cases=chosen))
@@ -268,12 +301,12 @@ class SampleChecks:
                 item["status"]="processing";save(folder/"check.json",data)
                 try: result=v.verify(case,root,cache)
                 except (OSError,ValueError,KeyError,IndexError,TypeError) as exc:
-                    result=dict(id=case["id"],comparison="证据不足",original=None,rule=v.RULE,
+                    result=dict(id=case["id"],comparison="证据不足",original=None,rule=data["rule"],
                         circuit_observation="not_established",timing_observation="not_established",evidence={},sources={},
                         conflict_categories=[],issues=[dict(kind="unreadable_evidence",detail=str(exc))])
                 data["results"].append(result);item["status"]="complete"
                 v.write_results(folder,data["results"])
-                save(folder/"evidence.json",dict(results=data["results"],rule=v.RULE,new_solver_calls=0))
+                save(folder/"evidence.json",dict(results=data["results"],rule=data["rule"],new_solver_calls=0))
                 save(folder/"check.json",data)
             data["evidence_unchanged"]=all(Path(p).is_file() and sha(p)==h for p,h in before.items())
             if not data["evidence_unchanged"]: raise ValueError("核验过程中原证据发生变化，结果不能作为一致记录。")
@@ -325,9 +358,10 @@ class SampleChecks:
         header,blocks=v.io.parse_prn(path)
         segment=e["selected_segment"]
         if len(blocks)!=e["segments"]:raise ValueError("波形段数量变化。")
-        block=blocks[segment];t=block[:,header.index("TIME")]
+        block=blocks[segment];axis=e.get("axis","TIME");t=block[:,header.index(axis)]
         names=dict(q="存储节点Q",qb="互补存储节点QB",out="读输出OUT",wordline="单元字线",wl_en="字线使能",
-            precharge="预充电控制",sense="感放使能",bl="位线BL",blb="互补位线BLB")
+            precharge="预充电控制",sense="感放使能",bl="位线BL",blb="互补位线BLB",write_enable="写驱动使能",v1="旋转扫描V1",v2="旋转扫描V2")
+        names={k:v for k,v in names.items() if k in e["nodes"]}
         signals={role:block[:,header.index("V("+e["nodes"][role].upper()+")")] for role in names}
         # Display-only extrema-preserving reduction. The verifier above used every saved point.
         indices={0,len(t)-1}
@@ -336,7 +370,7 @@ class SampleChecks:
             for y in signals.values():indices.add(a+int(np.argmin(y[a:b])));indices.add(a+int(np.argmax(y[a:b])))
         ix=sorted(indices)
         return dict(sample=sample,segment=segment,total_segments=len(blocks),original_points=len(t),display_points=len(ix),
-            time_unit="ns",voltage_unit="V",time=[float(t[i]*1e9) for i in ix],
+            time_unit="V" if axis=="{U}" else "ns",axis_label="直流扫描U" if axis=="{U}" else "时间",voltage_unit="V",time=[float(t[i]*(1 if axis=="{U}" else 1e9)) for i in ix],
             signals=[dict(role=k,label=names[k],node=e["nodes"][k],values=[float(y[i]) for i in ix]) for k,y in signals.items()],
             note="仅画面按区间保留极值；核验使用原始全部保存点。插值与密集打印不证明求解精度。")
 
@@ -352,7 +386,7 @@ def replay_saved_check(check_file, output):
     if output==root or root in output.parents:
         raise ValueError('复算输出不能写入原证据目录。')
     v=verifier(Path(__file__).resolve().parents[2])
-    for name in ('tools/verify_saved_6t_read.py','tools/sample_audit.py','tools/check_saved_read_control.py'):
+    for name in ('tools/verify_saved_6t_read.py','tools/sample_audit.py','tools/check_saved_read_control.py','tools/verify_saved_operation.py'):
         p=Path(__file__).resolve().parents[2]/name
         if data['tool_hashes'].get(name)!=sha(p):raise ValueError('独立核验工具版本已变化，不能冒称相同版本复算。')
     hashes=load(folder/'input_hashes.json')
@@ -366,7 +400,7 @@ def replay_saved_check(check_file, output):
     for case in cases:
         for p in case.get('files',{}).values():safe(root,p)
         results.append(v.verify(case,root,cache))
-    save(output/'evidence.json',dict(results=results,rule=v.RULE,new_solver_calls=0,
+    save(output/'evidence.json',dict(results=results,rule=data['rule'],new_solver_calls=0,
         source_check=str(check_file),source_status=data['status'],not_replayed=[c['id'] for c in manifest['cases'] if c['id'] not in completed]))
     if results:v.write_results(output,results)
     print('CLI replay finished; only previously completed selections; no simulator.')

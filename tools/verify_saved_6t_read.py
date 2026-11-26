@@ -36,10 +36,12 @@ def path_for(root, value):
 
 
 
-def resolve_threshold(case, root):
+def _resolve_threshold(case, root):
     """Read the original recorded condition; the manifest is only a request."""
     evidence=dict(state="unavailable",requested_s=case.get("threshold_s"),
                   original_s=None,effective_s=None,sources=[],issues=[])
+    margin=case.get("contract",{}).get("operation","").endswith("_snm")
+    fields=("threshold_v","threshold_mv") if margin else ("threshold_s","threshold_ns","timing_limit_s")
     specifications=case.get("threshold_sources",[])
     if not specifications:
         evidence["issues"].append(dict(kind="threshold_source_missing",
@@ -51,9 +53,9 @@ def resolve_threshold(case, root):
             path=path_for(root,spec["file"])
             if path.name not in ("run_config.json","run_summary.json"):
                 raise ValueError("Threshold source must be a saved run_config.json or run_summary.json")
-            if spec["field"] not in ("threshold_s","threshold_ns","timing_limit_s"):
+            if spec["field"] not in fields:
                 raise ValueError("Unsupported original threshold field")
-            expected_unit="ns" if spec["field"]=="threshold_ns" else "s"
+            expected_unit=("mV" if spec["field"]=="threshold_mv" else "V") if margin else ("ns" if spec["field"]=="threshold_ns" else "s")
             if spec.get("unit")!=expected_unit:
                 raise ValueError("Declared unit disagrees with explicit original field")
             if spec.get('sha256') and io.sha(path)!=spec['sha256']:
@@ -62,19 +64,19 @@ def resolve_threshold(case, root):
             original=record[spec["field"]]
             if isinstance(original,bool) or not isinstance(original,(float,int)) or not math.isfinite(original) or original<=0:
                 raise ValueError("Original threshold is not a finite positive numeric value")
-            value=float(original)*(1e-9 if expected_unit=="ns" else 1)
+            value=float(original)*(1e-9 if expected_unit=="ns" else 1e-3 if expected_unit=="mV" else 1)
             recorded=spec.get('recorded_value_s')
             if recorded is not None and (isinstance(recorded,bool) or not isinstance(recorded,(int,float))
                     or not math.isfinite(recorded) or recorded<=0
                     or not math.isclose(value,recorded,rel_tol=1e-12,abs_tol=0)):
                 raise ValueError('Original threshold differs from the saved batch requirement')
             # Do not silently ignore contradictory recognized fields in the same saved record.
-            for key in ("threshold_s","threshold_ns","timing_limit_s"):
+            for key in fields:
                 if key in record:
                     other=record[key]
                     if isinstance(other,bool) or not isinstance(other,(float,int)) or not math.isfinite(other) or other<=0:
                         raise ValueError("Invalid original condition field: "+key)
-                    other=float(other)*(1e-9 if key=="threshold_ns" else 1)
+                    other=float(other)*(1e-9 if key=="threshold_ns" else 1e-3 if key=="threshold_mv" else 1)
                     if not math.isclose(value,other,rel_tol=1e-12,abs_tol=0):
                         raise ValueError("Original record has mutually inconsistent threshold fields")
             original_spec=case.get("original") or {}
@@ -106,6 +108,19 @@ def resolve_threshold(case, root):
     return evidence
 
 
+
+def resolve_threshold(case, root):
+    margin=case.get('contract',{}).get('operation','').endswith('_snm')
+    request=dict(case)
+    if margin:request['threshold_s']=case.get('threshold_v')
+    result=_resolve_threshold(request,root)
+    if margin:
+        for key in ('requested','original','effective'):
+            result[key+'_v']=result.pop(key+'_s')
+        for item in result['sources']:item['value_v']=item.pop('value_s')
+    return result
+
+
 def original_record(case, root):
     spec=case.get("original")
     if not spec:return dict(label=None,basis="missing_original_judgment")
@@ -119,7 +134,7 @@ def original_record(case, root):
         if row["batch"]!=spec["batch"] or int(row["xyce_run"])!=case["row"]:
             raise ValueError("Original sample ID, batch and row disagree")
         label=row["outcome"]
-        metric=io.number(row.get("read_delay_s"))
+        metric=io.number(row.get(case.get("metric_column","read_delay_s")))
         basis="saved_production_sample_label"
     elif spec["kind"]=="replay_csv":
         matches=[r for r in rows if r["point"]==str(case["source_point"])]
@@ -131,8 +146,28 @@ def original_record(case, root):
         else:label="functional_pass"
         basis="previous_saved_replay_report_not_a_production_label"
     else:raise ValueError("Unsupported original record format")
-    return dict(label=label,basis=basis,record=row,metric_s=metric,
+    return dict(label=label,basis=basis,record=row,metric_s=None if case.get('contract',{}).get('operation','').endswith('_snm') else metric,metric_value=metric,metric_unit='V' if case.get('contract',{}).get('operation','').endswith('_snm') else 's',
                 source=dict(file=str(path),sha256=io.sha(path),csv_record=rows.index(row)+2))
+
+
+
+
+def rule_for_cases(cases):
+    if any(c.get('from_experiment') for c in cases):
+        from verify_saved_operation import RULE as operation_rule
+        return operation_rule
+    return RULE
+
+
+def supported_contract(c):
+    if c.get('cell_type') not in ('SRAM_6T_CELL','SRAM_10T_CELL'):return False
+    if c.get('operation') not in ('read','write','read&write','hold_snm','read_snm','write_snm'):return False
+    if any(type(c.get(k)) is not int or c[k]<1 for k in ('rows','cols')):return False
+    t=c.get('target')
+    if not isinstance(t,list) or len(t)!=2 or any(type(x) is not int for x in t):return False
+    if not (0<=t[0]<c['rows'] and 0<=t[1]<c['cols']):return False
+    v=c.get('vdd')
+    return type(v) in (int,float) and math.isfinite(v) and v>0
 
 
 def verify(case, root, cache):
@@ -147,6 +182,7 @@ def verify(case, root, cache):
             if category not in out["conflict_categories"]:out["conflict_categories"].append(category)
             out["comparison"]="存在冲突"
     if case.get('record_identity_issue'):issue('identity_conflict',case['record_identity_issue'])
+    if case.get('recorded_inputs_unchanged') is False:issue('identity_conflict','Actual included inputs changed during the solver attempt')
     if 'recorded_batch_state' in case and case['recorded_batch_state']!='return_prepared':
         issue('evidence_missing','Batch recording is not finalized; original completion must not be inferred')
     threshold=resolve_threshold(case,root)
@@ -159,8 +195,12 @@ def verify(case, root, cache):
             issue('identity_conflict','Original sample CSV differs from the saved batch judgment')
     except (OSError,ValueError,KeyError) as exc:
         issue("identity_conflict",str(exc));out["comparison"]="存在冲突"
-    if case.get("contract")!=SUPPORTED:
-        issue("unsupported","Only the explicit 3x2 6T read-zero 1V mode0 contract is implemented")
+    configured=case.get('from_experiment',False)
+    contract=case.get('contract',{})
+    operation=contract.get('operation')
+    margin=operation in ('hold_snm','read_snm','write_snm')
+    if (not configured and contract!=SUPPORTED) or (configured and not supported_contract(contract)):
+        issue("unsupported","Saved experiment contract is outside implemented 6T/10T operations" if configured else "Legacy manifest requires its explicit 3x2 6T read-zero 1V mode0 contract")
         out["comparison"]="不支持";return out
     files={}
     for role,relative in case["files"].items():
@@ -172,13 +212,14 @@ def verify(case, root, cache):
                 issue("measurement_conflict" if role=="measurement" else "identity_conflict","Hash mismatch: "+role)
             files[role]=p
         except (OSError,ValueError) as exc:issue("evidence_missing",role+": "+str(exc))
-    required={"deck","table","matrix","measurement","waveform","solver_log"}
+    required={"deck","table","matrix","waveform","solver_log"} | (set() if margin else {"measurement"})
+    if configured:required -= {'matrix','table'}
     if not required.issubset(files):return out
     row=case["row"]
     if type(row)!=int or row<0 or case.get("waveform_segment",row)!=row:
         issue("identity_conflict","One row must identify table, matrix, measurement and waveform segment")
         out["comparison"]="存在冲突";return out
-    if not files["measurement"].name.endswith(".mt"+str(row)):
+    if not margin and not files["measurement"].name.endswith(".mt"+str(row)):
         issue("identity_conflict","Measurement suffix does not match zero-based row")
     text=files["deck"].read_text();lines=text.splitlines()
     def locate(fragment):
@@ -192,30 +233,44 @@ def verify(case, root, cache):
         else:resolved=(files["deck"].parent/value).resolve()
         if not resolved.is_relative_to(root):raise ValueError("Include escapes evidence root")
         return resolved
-    findings=[]
-    try:
-        mapping=io.check_mapping(files["matrix"].parent,text,row,dict(rows=3,cols=2),
-            findings,matrix_path=files["matrix"],table_path=files["table"],resolve_include=resolve_include)
-        out["evidence"]["mapping"]=dict(mapping,findings=findings)
-        serious=[f for f in findings if f["detail"]!="saved draw differs from actual .data export"]
-        if serious:issue("identity_conflict","Input schema, role binding, include or parameter domain mismatch")
-        matrix=np.load(files["matrix"],allow_pickle=False)
-        table_lines=[line[1:].split() for line in files["table"].read_text().splitlines() if line.startswith("+")]
-        exported=np.asarray(table_lines[1:],float)
-        if matrix.shape!=exported.shape or row>=len(matrix):raise ValueError("Input row count or shape mismatch")
-        if not mapping.get("table_matches"):
-            fmt=case.get("recorded_export_format")
-            rounded=np.asarray([[float(format(v,fmt)) for v in x] for x in matrix]) if fmt==".4f" else None
-            if rounded is not None and np.array_equal(rounded,exported):
-                issue("recorded_export_precision_difference","Saved draw differs; table exactly equals recorded .4f export. Actual solver table is authoritative.")
-            else:issue("identity_conflict","Draw/table mismatch is not explained by an explicitly supported recorded format")
-        expected_runs=len(exported)
-        out["evidence"]["input_row"]=dict(zero_based_row=row,table_data_line=row+3,
-            parameter_count=matrix.shape[1],actual_values=exported[row].tolist(),
-            saved_draw_values=matrix[row].tolist(),mapping_basis="Explicit STEP DATA=table row order and saved batch records; not a rerun proof of waveform identity.")
-    except (OSError,ValueError,IndexError) as exc:
-        issue("identity_conflict","Input mapping could not be established: "+str(exc))
-        out["comparison"]="存在冲突";return out
+    if configured and not {'matrix','table'}.issubset(files):
+        expected_runs=case.get('batch_rows')
+        if type(expected_runs) is not int or expected_runs<1:
+            issue('evidence_missing','No explicit batch sample count');return out
+        from verify_saved_operation import sampled_input
+        try:recovered=sampled_input(case,root,files,text)
+        except (ValueError,KeyError,IndexError) as exc:
+            recovered=None;issue('identity_conflict','Actual sampling parameter mapping failed: '+str(exc))
+        out['evidence']['mapping']=recovered or dict(state='not_established',reason='Actual per-sample parameters are not saved; observed waveforms do not reconstruct them')
+        if recovered is None:issue('evidence_missing','Cannot independently identify actual input parameters; circuit observations only')
+    else:
+        findings=[]
+        try:
+            mapping=io.check_mapping(files["matrix"].parent,text,row,dict(rows=contract.get("rows",3),cols=contract.get("cols",2),cell_type=contract.get("cell_type","SRAM_6T_CELL")),
+                findings,matrix_path=files["matrix"],table_path=files["table"],resolve_include=resolve_include)
+            out["evidence"]["mapping"]=dict(mapping,findings=findings)
+            serious=[f for f in findings if f["detail"]!="saved draw differs from actual .data export"]
+            if serious:issue("identity_conflict","Input schema, role binding, include or parameter domain mismatch")
+            matrix=np.load(files["matrix"],allow_pickle=False)
+            table_lines=[line[1:].split() for line in files["table"].read_text().splitlines() if line.startswith("+")]
+            exported=np.asarray(table_lines[1:],float)
+            if matrix.shape!=exported.shape or row>=len(matrix):raise ValueError("Input row count or shape mismatch")
+            if not mapping.get("table_matches"):
+                fmt=case.get("recorded_export_format")
+                rounded=np.asarray([[float(format(v,fmt)) for v in x] for x in matrix]) if fmt==".4f" else None
+                if rounded is not None and np.array_equal(rounded,exported):
+                    issue("recorded_export_precision_difference","Saved draw differs; table exactly equals recorded .4f export. Actual solver table is authoritative.")
+                else:issue("identity_conflict","Draw/table mismatch is not explained by an explicitly supported recorded format")
+            expected_runs=len(exported)
+            out["evidence"]["input_row"]=dict(zero_based_row=row,table_data_line=row+3,
+                parameter_count=matrix.shape[1],actual_values=exported[row].tolist(),
+                saved_draw_values=matrix[row].tolist(),mapping_basis="Explicit STEP DATA=table row order and saved batch records; not a rerun proof of waveform identity.")
+        except (OSError,ValueError,IndexError) as exc:
+            issue("identity_conflict","Input mapping could not be established: "+str(exc))
+            out["comparison"]="存在冲突";return out
+    if configured:
+        from verify_saved_operation import evaluate
+        return evaluate(out,case,root,files,text,cache,expected_runs,threshold,issue)
     delay=re.search(r"(?im)^\.meas\s+TRAN\s+TREAD_TOTAL\s+TRIG\s+V\(WL_EN\)=0\.5\s+RISE=1\s+TARG\s+V\(OUT\)=0\.5\s+FALL=1\s*$",text)
     tran=re.search(r"(?im)^\.TRAN\s+(\S+)\s+(\S+)\s*$",text)
     deadline=re.search(r"(?im)^\.meas\s+TRAN\s+VACCESS_ERROR_0[^\n]*\bAT=(\S+)",text)
@@ -403,11 +458,22 @@ def verify(case, root, cache):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest",required=True,type=Path)
+    source=parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--manifest",type=Path)
+    source.add_argument("--run-dir",type=Path,help="Read this experiment itself; no separate verification conditions")
     parser.add_argument("--output-dir",required=True,type=Path)
-    args=parser.parse_args();root=args.manifest.resolve().parent;out=args.output_dir.resolve()
+    args=parser.parse_args();out=args.output_dir.resolve()
+    if args.run_dir:
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'workbench/fusion'))
+        from sample_verification import index_run
+        root=args.run_dir.resolve();cases,origin=index_run(root)
+        manifest=dict(schema_version=1,cases=cases,origin=origin)
+    else:
+        root=args.manifest.resolve().parent;manifest=io.load(args.manifest)
+    if out==root or out in root.parents or root in out.parents:
+        raise ValueError('CLI output must be outside original evidence; never overwrite or scan source outputs')
     out.mkdir(parents=True,exist_ok=False)
-    manifest=io.load(args.manifest)
     if manifest.get("schema_version")!=1:raise ValueError("Use manifest schema_version 1")
     if not manifest.get("cases"):raise ValueError("Manifest contains no cases")
     ids=[c["id"] for c in manifest["cases"]]
@@ -421,8 +487,8 @@ def main():
                                 original=None,rule=RULE,issues=[dict(kind="unreadable_evidence",detail=str(exc))],evidence={}))
     unchanged=all(Path(p).is_file() and io.sha(p)==digest for p,digest in before.items())
     if not unchanged:raise RuntimeError("Input evidence changed")
-    summary=dict(rule=RULE,verifier_sha256=io.sha(Path(__file__)),manifest_sha256=io.sha(args.manifest),
-                 dependency_hashes={p:io.sha(Path(__file__).parent/p) for p in ("sample_audit.py","check_saved_read_control.py")},results=results,checked=len(results),
+    summary=dict(rule=rule_for_cases(manifest["cases"]),verifier_sha256=io.sha(Path(__file__)),manifest_sha256=io.sha(args.manifest) if args.manifest else hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest(),
+                 dependency_hashes={p:io.sha(Path(__file__).parent/p) for p in ("sample_audit.py","check_saved_read_control.py","verify_saved_operation.py")},results=results,checked=len(results),
                  evidence_unchanged=unchanged,new_solver_calls=0,yield_estimate=None)
     io.dump(out/"evidence.json",summary)
     write_results(out,results)
@@ -441,6 +507,10 @@ def write_results(out,results):
             circuit_observation=r.get("circuit_observation"),timing_observation=r.get("timing_observation"),
             q_v=states.get("q",{}).get("value"),qb_v=states.get("qb",{}).get("value"),out_v=states.get("out",{}).get("value"),
             native_delay_s=delay.get("native_s"),threshold_s=delay.get("threshold_s"),delay_bracket_s=json.dumps(delay.get("bracket_s")),
+            operation=r.get('evidence',{}).get('experiment',{}).get('contract',{}).get('operation','read'),
+            margin_v=r.get('evidence',{}).get('margin',{}).get('geometry',{}).get('volts'),
+            margin_resolution_v=r.get('evidence',{}).get('margin',{}).get('geometry',{}).get('resolution_tolerance_v'),
+            threshold_v=r.get('evidence',{}).get('threshold_binding',{}).get('effective_v'),
             issues=json.dumps(r["issues"],ensure_ascii=False)))
     with (out/"samples.csv").open("w",newline="") as stream:
         writer=csv.DictWriter(stream,fieldnames=list(rows[0]),lineterminator="\n");writer.writeheader();writer.writerows(rows)

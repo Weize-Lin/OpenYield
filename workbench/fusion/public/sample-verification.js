@@ -1,6 +1,6 @@
 "use strict";
 window.FusionSampleChecks = (() => {
-  const labels = {functional_pass:"读功能成功",functional_failure:"读功能失败",not_established:"尚未确定",
+  const labels = {functional_pass:"功能成功",functional_failure:"功能失败",dc_margin_only:"直流裕量观察（非瞬态功能）",not_established:"尚未确定",
     pass:"满足原要求",failure:"超过原要求",boundary_unresolved:"接近要求，保存点无法确定",event_missing:"缺少延迟事件",
     threshold_unavailable:"原要求来源不足",condition_conflict:"检查条件冲突",event_order_invalid:"事件顺序异常",
     processing:"处理中",complete:"完成",cancelled:"已取消",cancelling:"取消中",failed:"执行失败",interrupted:"服务中断"};
@@ -52,7 +52,7 @@ window.FusionSampleChecks = (() => {
       links.append(downloadLink("下载逐样本CSV",url("download",{check:check.id,name:"samples.csv"}),"samples.csv"),
         downloadLink("下载详细JSON",url("download",{check:check.id,name:"check.json"}),"check.json"));output.append(links);
       const table=node("table","sample-check-table"),head=node("tr"),body=node("tbody");
-      ["样本编号","平台原判断","仿真完成情况","独立读出观察","速度是否满足原要求","核验结论","原因 / 详情"].forEach(x=>head.append(node("th","",x)));
+      ["样本编号","平台原判断","仿真完成情况","独立电路观察","性能是否满足原要求","核验结论","原因 / 详情"].forEach(x=>head.append(node("th","",x)));
       const thead=node("thead");thead.append(head);table.append(thead,body);
       for(const r of check.results.filter(x=>filter==="all"||x.comparison===filter)){
         const tr=node("tr");tr.dataset.sample=r.id;
@@ -79,7 +79,7 @@ window.FusionSampleChecks = (() => {
       detail.append(node("p","hint",r.original?.basis === "previous_saved_replay_report_not_a_production_label"
         ? "此条原判断来自已保存的重放报告，并非当时平台的逐样本原标签；不能冒充新增的平台标签验证。"
         : `原判断来源：${r.original?.basis||"未记录"}`));
-      for(const [title,data] of [["原合格要求及文件/字段来源",r.evidence?.threshold_binding],["关键电压与时间（V、s）",{baseline:r.evidence?.baseline,observation:r.evidence?.observation,delay:r.evidence?.delay}],
+      for(const [title,data] of [["原合格要求及文件/字段来源",r.evidence?.threshold_binding],["独立裕量几何与偏置",r.evidence?.margin],["访问、保持与恢复依据",{accesses:r.evidence?.accesses,restoration:r.evidence?.restoration}],["关键电压与时间（V、s）",{baseline:r.evidence?.baseline,observation:r.evidence?.observation,delay:r.evidence?.delay}],
         ["输入参数及实际文件位置",{input:r.evidence?.input_row,mapping:r.evidence?.mapping,sources:r.sources}], ["冲突类别、规则与缺口",{rule:r.rule,categories:r.conflict_categories,issues:r.issues}]]){
         const d=node("details");d.append(node("summary","",title),node("pre","",ctx.pretty(data)));detail.append(d);
       }
@@ -89,7 +89,7 @@ window.FusionSampleChecks = (() => {
         if(!ctx.current()||detail.dataset.sample!==r.id)return;
         wave.replaceChildren(node("p","hint",`波形段 ${data.segment+1}/${data.total_segments}；原始 ${data.original_points} 点，显示 ${data.display_points} 点。${data.note}`));
         const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
-        svg.setAttribute("viewBox",`0 0 900 ${data.signals.length*125+20}`);svg.setAttribute("role","img");svg.setAttribute("aria-label",`样本${r.id}关键节点波形，时间ns，电压V`);
+        svg.setAttribute("viewBox",`0 0 900 ${data.signals.length*125+20}`);svg.setAttribute("role","img");svg.setAttribute("aria-label",`样本${r.id}关键节点，${data.axis_label||"时间"}${data.time_unit}，电压V`);
         function add(tag,attrs,text){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(text!=null)el.textContent=text;svg.append(el);return el;}
         const min=data.time[0],max=data.time[data.time.length-1];
         data.signals.forEach((signal,i)=>{
@@ -98,7 +98,7 @@ window.FusionSampleChecks = (() => {
           for(const v of [0,.5,1]){add("line",{x1:75,x2:865,y1:Y(v),y2:Y(v),stroke:"#ddd"});add("text",{x:30,y:Y(v)+4,"font-size":11,fill:"#444"},v);}
           add("polyline",{points:data.time.map((t,j)=>`${X(t)},${Y(signal.values[j])}`).join(" "),fill:"none",stroke:i%2?"#b04b19":"#176f99","stroke-width":1.5});
           for(let j=0;j<=4;j++){const t=min+(max-min)*j/4;add("text",{x:X(t),y:y+98,"font-size":11,fill:"#444"},t.toFixed(2));}
-          add("text",{x:810,y:y+115,"font-size":11,fill:"#444"},"时间 (ns)");
+          add("text",{x:810,y:y+115,"font-size":11,fill:"#444"},`${data.axis_label||"时间"} (${data.time_unit})`);
         });wave.append(svg);
         wave.append(button("导出波形图片",async()=>{
           const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}),u=URL.createObjectURL(blob),image=new Image();

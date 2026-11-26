@@ -278,22 +278,22 @@ def check_mapping(batch,deck,sample_index,meta,findings, *, matrix_path=None, ta
     elif sha(referenced[0])!=sha(tables[0]):
         findings.append(dict(kind='input_mapping_problem',detail='deck includes different parameter-table bytes than audited sidecar'))
     expected=[]
-    if meta.get('cell_type','SRAM_6T_CELL')!='SRAM_6T_CELL':
-        findings.append(dict(kind='evidence_insufficient',detail='10T model-role binding not covered by this audit version'));return dict(table_matches=matching)
+    roles=ROLES if meta.get('cell_type','SRAM_6T_CELL')=='SRAM_6T_CELL' else ('PGL','PGR','PDL1','PDL2','PUL','PDR1','PDR2','PUR','FD_L','FD_R')
     rows,cols=meta.get('resolved_circuit',{}).get('array',[meta.get('rows',1),meta.get('cols',1)])[:2]
     for r in range(rows):
         for c in range(cols):
-            for role in ROLES:
+            for role in roles:
                 for param in PARAMS:expected.append((param,role,r,c))
     labels=[];binding=0
     folded=re.sub(r'\n\s*\+',' ',deck)
     cards={m.group(1):m.group(2) for m in re.finditer(r'(?im)^\.model\s+(\S+)\s+([^\n]+)',folded)}
     for name in names:
-        match=re.fullmatch(r'(vth0|u0|voff)_(.+)_(PGL|PGR|PDL|PUL|PDR|PUR)_(\d+)_(\d+)',name)
+        match=re.fullmatch(r'(vth0|u0|voff)_(.+)_(PGL|PGR|PDL1|PDL2|PDL|PUL|PDR1|PDR2|PDR|PUR|FD_L|FD_R)_(\d+)_(\d+)',name)
         if not match:labels.append(None);continue
         param,base,role,r,c=match.groups();labels.append((param,role,int(r),int(c)))
         model=f'{base}_{role}_{r}_{c}'
-        if re.search(r'\b'+param+r"\s*=\s*['{]?"+re.escape(name)+r"['}]?",cards.get(model,'')) and re.search(r'(?im)^M'+role+r'\s+[^\n]*\b'+re.escape(model)+r'\b',deck):binding+=1
+        mos=role if meta.get('cell_type','SRAM_6T_CELL')=='SRAM_6T_CELL' else dict(PGL='AXL',PGR='AXR',PUL='PL',PUR='PR',PDL1='NL1',PDL2='NL2',PDR1='NR1',PDR2='NR2',FD_L='NFL',FD_R='NFR')[role]
+        if re.search(r'\b'+param+r"\s*=\s*['{]?"+re.escape(name)+r"['}]?",cards.get(model,'')) and re.search(r'(?im)^M'+mos+r'\s+[^\n]*\b'+re.escape(model)+r'\b',deck):binding+=1
     if labels!=expected or binding!=len(names):findings.append(dict(kind='input_mapping_problem',detail='role/coordinate order or model-to-MOS bindings differ',bound=binding,total=len(names)))
     if np.any(values[sample_index,1::3]<=0):findings.append(dict(kind='input_mapping_problem',detail='nonpositive mobility in saved draw'))
     if np.any(table[sample_index,1::3]<=0):findings.append(dict(kind='input_mapping_problem',detail='nonpositive mobility in exported solver input'))

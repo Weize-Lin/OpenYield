@@ -46,6 +46,15 @@ class _SolverEvidence:
             native_exit_code=None,effective_exit_code=None,solver_completed_rows=None,
             deck_snapshot=str(snapshot),deck_sha256=_file_sha(snapshot),
             console_file=str(folder/'console.log'),artifacts={})
+        inputs=[]
+        for n,value in enumerate(re.findall(r'(?im)^\.include\s+[\"\x27]?([^\s\"\x27]+)',self.deck.read_text())):
+            source=Path(value)
+            if not source.is_absolute():source=Path(self.call['cwd'])/source
+            if not source.is_file():continue
+            target=folder/(f'input_{n:04d}'+source.suffix)
+            shutil.copy2(source,target)
+            inputs.append(dict(include=value,source=str(source.resolve()),relative_snapshot=str(target.relative_to(self.deck.parent)),sha256=_file_sha(target)))
+        self.attempt['input_files']=inputs
         self.call['attempts'].append(self.attempt);self.call['state']='running';self.save()
 
     def finish(self, state, output='', native=None, effective=None, error=None):
@@ -58,6 +67,7 @@ class _SolverEvidence:
             for path in self.deck.parent.glob(self.deck.name+pattern):
                 if path.is_file():artifacts[str(path)]=dict(sha256=_file_sha(path),bytes=path.stat().st_size)
         if self.log.exists():artifacts[str(self.log)]=dict(sha256=_file_sha(self.log),bytes=self.log.stat().st_size)
+        self.attempt['inputs_unchanged']=all(Path(p['source']).is_file() and _file_sha(Path(p['source']))==p['sha256'] for p in self.attempt.get('input_files',[]))
         self.attempt['artifacts']=artifacts;self.call['state']=state;self.save()
 
     def archived(self, directory):

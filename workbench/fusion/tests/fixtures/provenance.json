@@ -34,22 +34,22 @@
   },
   "native": {
     "fixture_only": true,
-    "source_archive": "evidence.zip",
+    "source_archive": "two-point-label-verification-785d3bd.zip",
     "source_archive_sha256": "81de38e4775fb3eaf06877e96bfcce986057cf37387748a1a6ff46d89d095c94",
     "waveforms": {
       "raw/execution/control_4/batch_0000/mc_read_3x2_rc1_tb.sp.prn": {
         "source_sha256": "669f312c10ef58a1cec6ee555e7c2b020f593d516e6a70d2a0d6e513620bebc6",
-        "fixture_sha256": "7605c6092a5e4473e7b9a03e6512eae6dd877528f1ff11e331e8c5f1fb7ce33d",
+        "fixture_sha256": "e1bcab4805db8215607db6c58e3cf4e2ae523ed88b21da9da5e91b353d8ca738",
         "original_columns": 113,
-        "retained_columns": 16,
+        "retained_columns": 19,
         "data_rows": 1901,
         "policy": "All saved rows/time points and retained numeric tokens unchanged; no interpolation or decimation."
       },
       "raw/execution/suspected_38/batch_0000/mc_read_3x2_rc1_tb.sp.prn": {
         "source_sha256": "8c901ad92b1112986a16ccd38636e844d9f12eb60ebba5f5ec1cd915fb251dc2",
-        "fixture_sha256": "aa24acca549ed8d7a99a5f91014aff98cece05f75f6ec51b6a0c2b45776a6883",
+        "fixture_sha256": "493e843775ae9b067d7b0eeac9804450b3bdff92bd0a73fcd52eaca9614f29d2",
         "original_columns": 113,
-        "retained_columns": 16,
+        "retained_columns": 19,
         "data_rows": 1901,
         "policy": "All saved rows/time points and retained numeric tokens unchanged; no interpolation or decimation."
       }

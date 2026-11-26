@@ -123,6 +123,26 @@ class SolverAttemptEvidenceTests(unittest.TestCase):
 
 
 
+    def test_input_model_is_snapshotted_before_process_and_kept(self):
+        model=self.root/'models.spice';model.write_text('.model NMOS nmos vth0=.4 u0=.04 voff=-.1\n')
+        self.deck.write_text(f'.include {model}\n.TRAN 1p 19n\n.END\n')
+        def fake(*args,**kwargs):
+            record=self.records()['calls'][0]['attempts'][0]
+            copied=self.root/record['input_files'][0]['relative_snapshot']
+            self.assertEqual(copied.read_bytes(),model.read_bytes())
+            return subprocess.CompletedProcess([],0,'End of Xyce','')
+        with patch('utils.xyce.subprocess.run',side_effect=fake):self.assertEqual(self.call().returncode,0)
+        self.assertTrue(self.records()['calls'][0]['attempts'][0]['inputs_unchanged'])
+
+    def test_input_change_is_recorded_without_changing_process_return(self):
+        model=self.root/'models.spice';model.write_text('before')
+        self.deck.write_text(f'.include {model}\n.TRAN 1p 19n\n.END\n')
+        result=subprocess.CompletedProcess([],0,'End of Xyce','')
+        def fake(*args,**kwargs):model.write_text('changed');return result
+        with patch('utils.xyce.subprocess.run',side_effect=fake):self.assertIs(self.call(),result)
+        self.assertFalse(self.records()['calls'][0]['attempts'][0]['inputs_unchanged'])
+
+
 class FakeBench:
     """Synthetic files solely for testing production recording."""
     def __init__(self,values,error=None):

@@ -26,6 +26,11 @@ def make(source,name,out,repository):
         for c,r in zip(manifest['cases'],before):
             if 'waveform' not in r.get('evidence',{}):raise ValueError('Source has no established waveform: '+c['id'])
             nodes.setdefault(c['files']['waveform'],set()).update('V('+n.upper()+')' for n in r['evidence']['waveform']['nodes'].values())
+            # Expanded operation checks also need the original physical recovery probes.
+            import re
+            deck=(root/c['files']['deck']).read_text()
+            for card in re.findall(r'(?im)^\.meas\s+TRAN\s+VRESTORE_ERROR_[^\n]*',deck):
+                nodes[c['files']['waveform']].update('V('+node.upper()+')' for node in re.findall(r'(?i)V\(([^)]+)\)',card))
             keep.update(c['files'].values());keep.update(s['file'] for s in c.get('threshold_sources',[]))
             for role in ('original','solver_exit'):
                 if c.get(role):keep.add(c[role]['file'])
