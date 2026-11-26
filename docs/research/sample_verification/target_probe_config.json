@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "case": "sram_6t_read",
+    "corner": "SS",
+    "vdd": 0.9,
+    "temperature_c": 85,
+    "relative_std": 0.05,
+    "u0_positive": true,
+    "threshold_ns": 1,
+    "batch_size": 1,
+    "circuit": {
+      "array": [
+        2,
+        4,
+        false
+      ],
+      "corner": "SS",
+      "cell_type": "SRAM_6T_CELL",
+      "cell_6t": null,
+      "operation": "read",
+      "variation_mode": "custom",
+      "real_cell_mode": 0,
+      "w_rc": true,
+      "target": [
+        1,
+        2
+      ],
+      "interconnect_config": null,
+      "vdd": 0.9,
+      "temperature_c": 85
+    }
+  },
+  "budget_unit": "xyce_samples",
+  "budget_per_algorithm": 1,
+  "max_algorithm_draws": 1,
+  "seeds": [
+    2026112624
+  ],
+  "estimators": [
+    {
+      "id": "mc",
+      "algorithm": "mc",
+      "mode": "reference"
+    }
+  ],
+  "execution": {
+    "task_timeout_seconds": 90,
+    "experiment_timeout_seconds": 110,
+    "task_kill_grace_seconds": 10,
+    "experiment_kill_grace_seconds": 10,
+    "order": "estimator_major"
+  }
+}

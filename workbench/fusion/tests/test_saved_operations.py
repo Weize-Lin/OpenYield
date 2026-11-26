@@ -189,6 +189,14 @@ EV2 V2 VSS VOL='-U+sqrt(2)*V(XSRAM_6T_CELL_DISCONNECT_0_0:QD)'
                 self.assertEqual(result['circuit_observation'],'dc_margin_only')
                 self.assertEqual(result['comparison'],'支持原判断')
                 if op!='write_snm':self.assertIn('diagonal_gap_diagnostic',result['evidence']['margin'])
+                partial,partial_issue=self.result()
+                def available_curve(name):
+                    if name=='V2':raise ValueError('Missing saved curve')
+                    return curves[name]
+                incomplete=margin_observation(partial,case,text,u,available_curve,{'state':'bound','effective_v':1.},partial_issue,True)
+                self.assertEqual(incomplete['comparison'],'证据不足')
+                self.assertEqual(incomplete['evidence']['waveform']['nodes'],{'v1':'V1'})
+
 
     def test_definition_difference_is_not_a_wrong_label_or_condition_conflict(self):
         text="""VWL WL VSS 0V

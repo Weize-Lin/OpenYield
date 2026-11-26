@@ -1,3 +1,5 @@
+> 当前具体缺口修复和待确认的单任务补证见[REPAIRS.md](../../docs/research/sample_verification/REPAIRS.md)，不需翻阅私人项目日志。
+
 > 包含配置化扩展的新源码请先看[按实验操作核验](../../docs/research/sample_verification/OPERATIONS.md)。下文保留7eaf30f首版的范围与验收说明，不将历史范围冒充扩展版。
 
 # 在已有任务里核验样本

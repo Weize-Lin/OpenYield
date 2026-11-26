@@ -56,6 +56,15 @@ class SampleWebTests(unittest.TestCase):
         self.assertEqual(wave['signals'][2]['role'],'out')
         self.assertLessEqual(wave['display_points'],wave['original_points'])
 
+    def test_no_confirmed_nodes_cannot_return_a_blank_successful_plot(self):
+        checked=self.start(['fusion-control-1'])
+        folder=self.checks.folder(self.identifier,checked['id'])
+        path=folder/'check.json';record=sv.load(path)
+        record['results'][0]['evidence']['waveform']['nodes']={}
+        sv.save(path,record)
+        with self.assertRaisesRegex(ValueError,'没有已确认的可用节点'):
+            self.checks.wave(self.identifier,checked['id'],'fusion-control-1')
+
     def test_threshold_conflict_is_condition_not_circuit(self):
         folder=self.checks.directory(self.identifier,0,0);p=folder/'saved_read_verification.json';m=sv.load(p)
         m['cases'][2]['threshold_s']=.8e-9;sv.save(p,m)
