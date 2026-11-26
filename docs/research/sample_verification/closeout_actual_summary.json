@@ -1,0 +1,58 @@
+{
+  "execution_revision": "0cd9e8dba7a7da74980975d05fc92788ad1488cb",
+  "job": "46fe403c55444ebcab8fe627926fd5ab",
+  "submitted": 5,
+  "returned": 5,
+  "solver_processes": 3,
+  "solver_attempt_rows": 5,
+  "version_queries": 3,
+  "retries": 0,
+  "solver_wall_seconds": [
+    41.914289104999625,
+    49.28930359699734,
+    18.444877683999948
+  ],
+  "submission_to_final_observation_seconds": 156.56808529999998,
+  "new_solver_execs_during_verification": 0,
+  "original_files_unchanged": 124,
+  "scope": "one authorized three-task suite; no repeats, no yield or algorithm-accuracy inference",
+  "results": [
+    {
+      "task": "6T 2x4 read SS .9V 85C",
+      "original_labels": [
+        "timing_failure",
+        "timing_failure"
+      ],
+      "values_s": [
+        1.301267e-09,
+        1.301204e-09
+      ],
+      "verification": "incomplete_required_control_probe_missing",
+      "issue": "PRE_line_tap2 absent; exception also prevents partial observation/plot; not accepted"
+    },
+    {
+      "task": "10T 2x2 write FF 1V 27C",
+      "original_labels": [
+        "pass",
+        "pass"
+      ],
+      "values_s": [
+        1.094699e-10,
+        1.085072e-10
+      ],
+      "verification": "supports_original_labels",
+      "wave_and_download": "passed"
+    },
+    {
+      "task": "6T 1x2 nominal read TT 1V 27C",
+      "original_labels": [
+        "pass"
+      ],
+      "values_s": [
+        6.995796e-10
+      ],
+      "verification": "input_identity_checker_conflict",
+      "issue": "Model snapshot present and unchanged; checker wrongly demands actual_table_row on nominal and misparses comment-separated .model continuation lines; not accepted"
+    }
+  ]
+}
