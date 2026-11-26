@@ -142,10 +142,15 @@ def margin_observation(out,case,text,u,signal,threshold,issue,complete):
         gap_value=min(diagonals)
         gap_matches=original is not None and math.isclose(original,gap_value,rel_tol=1e-10,abs_tol=1e-12)
         out['evidence']['margin']['diagonal_gap_diagnostic']=dict(volts=gap_value,formula='min over bounded lobes of max(abs(V1-V2))/sqrt(2)',matches_recorded_scalar=gap_matches,note='Alternative numerical definition check, not an independent proof of physical SNM.')
-    if original is not None and abs(value-original)>tol:
+    definition_difference=op!='write_snm' and gap_matches and abs(value-original)>tol
+    out['evidence']['margin']['definition_comparison']=dict(state='different_definitions' if definition_difference else 'no_established_definition_difference',original_value_v=original,original_definition='Bounded-lobe diagonal gap: min(max(abs(V1-V2))/sqrt(2))' if gap_matches else 'Not independently identified from saved data',original_definition_basis='Recorded scalar matches the diagonal-gap calculation on the same saved wave; this numerical match does not reconstruct historical source identity' if gap_matches else 'Original scalar retained without inventing its method',original_source=(out.get('original') or {}).get('source'),independent_value_v=value,independent_definition=out['evidence']['margin']['definition'],label_error_inferred=False if definition_difference else None,note='定义不同，不能据此判断原标签错误。' if definition_difference else '原数值与独立结果均保留。')
+    if definition_difference:
+        issue('metric_definition_difference','定义不同，不能据此判断原标签错误。原数值、对角间隙复算和独立方形几何均保留。')
+    elif original is not None and abs(value-original)>tol:
         detail='Saved scalar agrees with the diagonal-gap formula but differs from independent square geometry; metric-definition discrepancy, not evidence of a mislabeled circuit' if gap_matches else 'Saved margin differs from independent '+('write-profile evaluation' if op=='write_snm' else 'square geometry')+' beyond diagnostic resolution; definition/scan review required'
         issue('measurement_conflict',detail)
     out['timing_observation']='threshold_unavailable' if limit is None else 'pass' if value-tol>=limit else 'failure' if value+tol<limit else 'boundary_unresolved'
+    if definition_difference:out['timing_observation']='definition_not_comparable'
     if threshold['state']=='conflict':out['timing_observation']='condition_conflict'
     finish(out,complete,issue,'margin_failure')
     return out
@@ -286,6 +291,8 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
 def finish(out,complete,issue,numeric_failure,functional_failure=None):
     if out['conflict_categories']:out['comparison']='存在冲突';return
     if not complete or any(i['kind'] in ('evidence_missing','simulation_not_completed') for i in out['issues']):return
+    if out.get('evidence',{}).get('margin',{}).get('definition_comparison',{}).get('state')=='different_definitions':
+        out['comparison']='定义不同';return
     label=(out.get('original') or {}).get('label')
     if label in (None,'unclassified'):issue('evidence_missing','No original label to compare');return
     obs=out['circuit_observation'];timing=out['timing_observation']

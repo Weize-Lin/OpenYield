@@ -162,6 +162,32 @@ EV2 V2 VSS VOL='-U+sqrt(2)*V(XSRAM_6T_CELL_DISCONNECT_0_0:QD)'
                 self.assertEqual(result['comparison'],'支持原判断')
                 if op!='write_snm':self.assertIn('diagonal_gap_diagnostic',result['evidence']['margin'])
 
+    def test_definition_difference_is_not_a_wrong_label_or_condition_conflict(self):
+        text="""VWL WL VSS 0V
+VBL BL VSS 1V
+VBLB BLB VSS 1V
+.subckt SRAM_6T_CELL_DISCONNECT_0_0 VDD VSS BL BLB WL
+.ends
+XSRAM_6T_CELL_DISCONNECT_0_0 VDD VSS BL BLB WL SRAM_6T_CELL_DISCONNECT_0_0
+EV1 V1 VSS VOL='U+sqrt(2)*V(XSRAM_6T_CELL_DISCONNECT_0_0:QBD)'
+EV2 V2 VSS VOL='-U+sqrt(2)*V(XSRAM_6T_CELL_DISCONNECT_0_0:QD)'
+"""
+        u=np.linspace(-.5,.5,201);gap=.3*np.sin(2*np.pi*u);gap[[0,-1]]=0.
+        original=float(np.max(abs(2*gap))/np.sqrt(2))
+        case={'contract':dict(operation='hold_snm',vdd=1.,rows=1,cols=1,target=[0,0],cell_type='SRAM_6T_CELL')}
+        def run(delta=0,condition_conflict=False):
+            out,issue=self.result();out['original'].update(label='pass',metric_value=original+delta)
+            if condition_conflict:issue('verification_condition_conflict','Changed original threshold')
+            return margin_observation(out,case,text,u,lambda n:gap if n=='V1' else -gap,{'state':'bound','effective_v':.3},issue,True)
+        r=run();self.assertEqual(r['comparison'],'定义不同')
+        self.assertEqual(r['timing_observation'],'definition_not_comparable')
+        self.assertEqual(r['conflict_categories'],[])
+        self.assertEqual(r['original']['metric_value'],original)
+        d=r['evidence']['margin']['definition_comparison']
+        self.assertEqual(d['original_value_v'],original);self.assertFalse(d['label_error_inferred'])
+        self.assertEqual(run(condition_conflict=True)['comparison'],'存在冲突')
+        self.assertIn('measurement',run(delta=.1)['conflict_categories'])
+
     def test_write_margin_uses_one_crossing_constriction_not_closed_lobes(self):
         # Known piecewise-linear gap, one written-state crossing, then eye/narrowing.
         u=np.array([0.,.01,.02,.03,.04,.05]);gap=np.array([0.,.08,.12,.09,.04,.05])
@@ -190,6 +216,28 @@ EV2 V2 VSS VOL='-U+sqrt(2)*V(XSRAM_6T_CELL_DISCONNECT_0_0:QD)'
         self.assertEqual(changed['comparison'],'存在冲突')
         self.assertIn('verification_condition',changed['conflict_categories'])
 
+
+    def test_closeout_three_configs_keep_fixed_scope_and_single_batches(self):
+        import server
+        from yield_estimation.evaluation.experiment import child_configs
+        request=json.loads((ROOT/'docs/research/sample_verification/closeout_suite.json').read_text())
+        self.assertEqual(request['time_limit_seconds'],330)
+        self.assertEqual(len(request['experiments']),3)
+        caps=[];modes=[];seeds=[]
+        for item in request['experiments']:
+            c=server.preview(item['config'])['config'];children=list(child_configs(c))
+            self.assertEqual(len(children),1)
+            profile,seed,child=children[0]
+            self.assertEqual(profile['algorithm'],'mc')
+            self.assertEqual(child['batch_size'],child['budget'])
+            self.assertEqual(child['threshold_ns'],1)
+            self.assertEqual(item['references'],[])
+            self.assertEqual(c['execution']['task_timeout_seconds'],90)
+            self.assertEqual(c['execution']['task_kill_grace_seconds'],10)
+            caps.append(child['budget']);modes.append((child['circuit']['variation_mode'],profile['mode']));seeds.append(seed)
+        self.assertEqual(caps,[2,2,1]);self.assertEqual(sum(caps)*3,15)
+        self.assertEqual(seeds,[2026112621,2026112622,2026112623])
+        self.assertEqual(modes,[('custom','reference'),('custom','reference'),('nominal','legacy')])
 
     def test_res_actual_rows_and_model_values_are_not_regenerated(self):
         from verify_saved_operation import sampled_input

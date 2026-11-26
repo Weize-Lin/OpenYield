@@ -2,7 +2,7 @@
 window.FusionSampleChecks = (() => {
   const labels = {functional_pass:"功能成功",functional_failure:"功能失败",dc_margin_only:"直流裕量观察（非瞬态功能）",not_established:"尚未确定",
     pass:"满足原要求",failure:"超过原要求",boundary_unresolved:"接近要求，保存点无法确定",event_missing:"缺少延迟事件",
-    threshold_unavailable:"原要求来源不足",condition_conflict:"检查条件冲突",event_order_invalid:"事件顺序异常",
+    definition_not_comparable:"定义不同，不直接比较合格性",threshold_unavailable:"原要求来源不足",condition_conflict:"检查条件冲突",event_order_invalid:"事件顺序异常",
     processing:"处理中",complete:"完成",cancelled:"已取消",cancelling:"取消中",failed:"执行失败",interrupted:"服务中断"};
   const categories={input_identity:"参数或样本对应",verification_condition:"检查条件",measurement:"测量",circuit_observation:"电路观察与原标签"};
   const word = x => labels[x] || x || "未知";
@@ -39,7 +39,7 @@ window.FusionSampleChecks = (() => {
     const cancel=button("取消本次核验",async()=>{try{const r=await api("/api/sample-check/cancel",{id:ctx.job,check:check.id});message.textContent=word(r.status)+"；"+r.note;}catch(e){message.textContent=e.message;}});cancel.hidden=true;
     controls.append(select,input,start,cancel);container.append(controls,message);
     const filters=node("select");filters.setAttribute("aria-label","核验结果筛选");
-    for(const v of ["all","支持原判断","存在冲突","证据不足","不支持"]){const o=node("option","",v==="all"?"全部核验结果":v);o.value=v;filters.append(o);}
+    for(const v of ["all","支持原判断","定义不同","存在冲突","证据不足","不支持"]){const o=node("option","",v==="all"?"全部核验结果":v);o.value=v;filters.append(o);}
     filters.onchange=()=>{filter=filters.value;render();};container.append(filters,output,detail);
     const history=node("div","sample-check-controls");container.append(history);
     for(const h of availability.history){history.append(button(`打开核验 ${h.id.slice(0,8)} · ${word(h.status)}`,async()=>{check=await api(url("status",{check:h.id}));render();if(check.status==="processing")await poll();}));}
@@ -61,7 +61,7 @@ window.FusionSampleChecks = (() => {
         const reason=[...(r.conflict_categories||[]).map(x=>categories[x]||x),...(r.issues||[]).map(x=>x.detail)].join("；")||"存储、控制、读出及原要求的证据相符。";
         const original = !r.original?.label ? "未记录" : r.original.basis === "previous_saved_replay_report_not_a_production_label"
           ? `历史重放报告：${r.original.label}（非平台原标签）` : r.original.label;
-        [r.id,original,state,word(r.circuit_observation),word(r.timing_observation),r.comparison].forEach(x=>tr.append(node("td","",x)));
+        [r.id,original,state,word(r.circuit_observation),word(r.timing_observation),(r.comparison==="定义不同"?"定义不同，不能据此判断原标签错误":r.comparison)].forEach(x=>tr.append(node("td","",x)));
         const td=node("td");td.append(node("p","",reason),button("打开样本",()=>openSample(r)));tr.append(td);body.append(tr);
       }
       output.append(table);
@@ -75,11 +75,12 @@ window.FusionSampleChecks = (() => {
     }
     async function openSample(r){
       detail.replaceChildren(node("h4","",`样本 ${r.id} · ${r.comparison}`));detail.dataset.sample=r.id;
+      if(r.evidence?.margin?.definition_comparison?.state==="different_definitions")detail.append(node("p","notice","定义不同，不能据此判断原标签错误。原计算定义、原数值和独立结果分别保留，不修改原公式或原标签。"));
       detail.append(node("p","notice","以下是独立检查记录。原标签不被覆盖；保存点的时间范围不等于求解精度保证。"));
       detail.append(node("p","hint",r.original?.basis === "previous_saved_replay_report_not_a_production_label"
         ? "此条原判断来自已保存的重放报告，并非当时平台的逐样本原标签；不能冒充新增的平台标签验证。"
         : `原判断来源：${r.original?.basis||"未记录"}`));
-      for(const [title,data] of [["原合格要求及文件/字段来源",r.evidence?.threshold_binding],["独立裕量几何与偏置",r.evidence?.margin],["访问、保持与恢复依据",{accesses:r.evidence?.accesses,restoration:r.evidence?.restoration}],["关键电压与时间（V、s）",{baseline:r.evidence?.baseline,observation:r.evidence?.observation,delay:r.evidence?.delay}],
+      for(const [title,data] of [["原合格要求及文件/字段来源",r.evidence?.threshold_binding],["原裕量定义、数值与独立结果对照",r.evidence?.margin?.definition_comparison],["独立裕量几何与偏置",r.evidence?.margin],["访问、保持与恢复依据",{accesses:r.evidence?.accesses,restoration:r.evidence?.restoration}],["关键电压与时间（V、s）",{baseline:r.evidence?.baseline,observation:r.evidence?.observation,delay:r.evidence?.delay}],
         ["输入参数及实际文件位置",{input:r.evidence?.input_row,mapping:r.evidence?.mapping,sources:r.sources}], ["冲突类别、规则与缺口",{rule:r.rule,categories:r.conflict_categories,issues:r.issues}]]){
         const d=node("details");d.append(node("summary","",title),node("pre","",ctx.pretty(data)));detail.append(d);
       }
