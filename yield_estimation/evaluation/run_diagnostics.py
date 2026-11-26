@@ -17,7 +17,7 @@ MODULES = {"mc": "yield_estimation.evaluation.run",
 
 
 def plan(config_path, output, algorithms, initial_batch, initial_failures, estimation_batch,
-         proposal_variance=1.0, allow_hscs_mixed_search=False):
+         proposal_variance=1.0):
     commands = []
     for algorithm in algorithms:
         command = [sys.executable, "-m", MODULES[algorithm], "--config", str(config_path),
@@ -27,8 +27,6 @@ def plan(config_path, output, algorithms, initial_batch, initial_failures, estim
                         str(initial_failures), "--estimation-batch", str(estimation_batch)]
         if algorithm in ("ais", "acs", "hscs"):
             command += ["--algorithm", algorithm, "--proposal-variance", str(proposal_variance)]
-        if algorithm == "hscs" and allow_hscs_mixed_search:
-            command += ["--allow-hscs-mixed-search"]
         commands.append((algorithm, command))
     if set(algorithms) == {"mc", "mnis"}:
         commands.append(("comparison", [sys.executable, "-m",
@@ -44,7 +42,7 @@ def plan(config_path, output, algorithms, initial_batch, initial_failures, estim
 
 def execute(config_path, output, algorithms, run_xyce=False,
             initial_batch=2, initial_failures=1, estimation_batch=1,
-            proposal_variance=1.0, allow_hscs_mixed_search=False):
+            proposal_variance=1.0):
     if not algorithms or len(set(algorithms)) != len(algorithms) or any(a not in MODULES for a in algorithms):
         raise ValueError("Choose supported algorithms without duplicates")
     if any(type(n) is not int or n < 1 for n in (initial_batch, initial_failures, estimation_batch)):
@@ -55,8 +53,6 @@ def execute(config_path, output, algorithms, run_xyce=False,
         raise ValueError("AIS estimation batch must be a multiple of initial failures")
     config = read_config(config_path)
     options = evaluation_circuit_options(config)
-    if options["operation"] == "read" and "hscs" in algorithms and not allow_hscs_mixed_search:
-        raise ValueError("HSCS needs explicit --allow-hscs-mixed-search for the read case")
     for algorithm in algorithms:
         validate_algorithm_case(options, algorithm, config)
     print("Circuit: " + json.dumps(options, sort_keys=True), flush=True)
@@ -64,7 +60,7 @@ def execute(config_path, output, algorithms, run_xyce=False,
     if output.exists():
         raise FileExistsError(f"Output exists; choose a new directory: {output}")
     commands = plan(output / "experiment.json", output, algorithms,
-                    initial_batch, initial_failures, estimation_batch, proposal_variance, allow_hscs_mixed_search)
+                    initial_batch, initial_failures, estimation_batch, proposal_variance)
     for name, command in commands:
         print(name + ": " + shlex.join(command), flush=True)
     if not run_xyce:
@@ -141,12 +137,11 @@ def main():
     p.add_argument("--initial-failures", type=int, default=1)
     p.add_argument("--estimation-batch", type=int, default=1)
     p.add_argument("--proposal-variance", type=float, default=1.0)
-    p.add_argument("--allow-hscs-mixed-search", action="store_true")
     a = p.parse_args()
     try:
         return execute(a.config, a.output_dir, a.algorithms, a.run_xyce,
                        a.initial_batch, a.initial_failures, a.estimation_batch,
-                       a.proposal_variance, a.allow_hscs_mixed_search)
+                       a.proposal_variance)
     except (OSError, ValueError) as exc:
         p.exit(2, str(exc) + "\n")
 

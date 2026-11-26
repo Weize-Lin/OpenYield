@@ -1,4 +1,4 @@
-"""CPU contracts for the real AIS and mixed-search HSCS evaluation runners."""
+"""CPU contracts for AIS and operation-consistent HSCS; electrical measurements are synthetic."""
 from contextlib import redirect_stdout
 import csv
 import io
@@ -41,8 +41,8 @@ class AdaptiveProductionContracts(unittest.TestCase):
         self.directory = Path(directory.name)
 
     def run_case(self, label, algorithm, budget, *, unit='algorithm_draws', max_draws=None):
-        # Reuse an existing fixture seed. Measurement functions must give two distinct
-        # outcomes for read vs auxiliary write without using the current phase or the budget.
+        # Fixed synthetic fixture; no phase-dependent labels, real solver or GPU.
+        # The authorized new policy keeps every HSCS read call at its read target.
         seed = 9101
         settings = dict(case='sram_6t_hold_snm', corner='TT', vdd=1., temperature_c=27.,
                         relative_std=.05, u0_positive=True, batch_size=2, threshold_mv=340.)
@@ -57,7 +57,7 @@ class AdaptiveProductionContracts(unittest.TestCase):
                        initial_pool=dict(count=1, rule='discovery_order'),
                        proposal=dict(covariance='target_diagonal', std_scale=.8, target_fraction=.25))
         if algorithm == 'hscs':
-            profile.update(allow_hscs_mixed_search=True, hscs_search_origin='nominal')
+            profile.update(hscs_search_origin='nominal')
         envelope = normalize_experiment(dict(schema_version=1, experiment=settings, budget_per_algorithm=budget,
             budget_unit=unit, max_algorithm_draws=budget if max_draws is None else max_draws,
             seeds=[seed], estimators=[profile]))
@@ -89,8 +89,7 @@ class AdaptiveProductionContracts(unittest.TestCase):
                 patch.object(adaptive_run, 'build_evaluation_case', side_effect=replace_measurements), \
                 redirect_stdout(console):
             code = adaptive_run.run(config, output, initial_batch=2, initial_failures=1,
-                                    estimation_batch=batch, algorithm_name=algorithm,
-                                    allow_hscs_mixed_search=(algorithm == 'hscs'))
+                                    estimation_batch=batch, algorithm_name=algorithm)
         summary = json.loads((output / 'run_summary.json').read_text())
         self.assertEqual(code, 0, (summary['status'], summary['detail'], console.getvalue()[-4000:]))
         return output, summary, calls
@@ -197,12 +196,12 @@ class AdaptiveProductionContracts(unittest.TestCase):
                 np.testing.assert_array_equal(new['proposal']['means'], pool[index:index+1])
                 print(f'AIS budget={budget} requests/submitted/returned=35/35/35 formal=32 proposal_changed=True')
 
-    def test_hscs_real_mixture_and_mixed_read_write_budget(self):
+    def test_hscs_real_mixture_read_only_search_budget(self):
         # This fixture selects one initial point, so it searches one cluster.
         # Each bisection halves its interval until it is below 5% of the start.
         search_calls = math.ceil(math.log2(1. / .05))
         complete_cost = 2 + 1 + search_calls + 2 * 2
-        phases = ['initialization', 'recheck'] + ['write_search'] * search_calls + ['estimation'] * 2
+        phases = ['initialization', 'recheck'] + ['failure_region_search'] * search_calls + ['estimation'] * 2
         for budget, unit, max_draws, rejected in (
                 (complete_cost, 'algorithm_draws', None, 0),
                 (complete_cost + 1, 'algorithm_draws', None, 0),
@@ -214,31 +213,59 @@ class AdaptiveProductionContracts(unittest.TestCase):
                 expected = (f'Xyce cap: {complete_cost}/{budget}; next estimation batch needs 2' if rejected
                             else f'Used {complete_cost}/{budget}; next estimation batch needs 2')
                 self.assertIn(expected, summary['detail'])
-                self.assertEqual([c['operation'] for c in calls], ['read', 'read'] + ['write'] * search_calls + ['read'] * 2)
-                self.assertTrue(all(c['target'] == ((1, 1) if c['operation'] == 'write' else (0, 0)) for c in calls))
+                self.assertEqual([c['operation'] for c in calls], ['read'] * (4 + search_calls))
+                self.assertTrue(all(c['target'] == (0, 0) for c in calls))
                 self.verify_records(output, summary, calls, phases, rejected_estimation=rejected)
                 first, second = self.verify_estimates(output, summary, calls[-2:], rejected_estimation=rejected)
                 self.assertEqual(first, second)
                 self.assertEqual(first['proposal']['weights'], [.1, .9])
                 np.testing.assert_array_equal(first['proposal']['means'][0], summary['nominal_parameters'])
                 self.assertNotEqual(first['proposal']['means'][0], first['proposal']['means'][1])
-                self.assertEqual((summary['auxiliary_write_submitted'], summary['auxiliary_write_returned']),
-                                 (search_calls, search_calls))
-                self.assertEqual(summary['timing_failures'], 2 + 1 + 4)
-                with (output / 'auxiliary_write_samples.csv').open(newline='') as file:
-                    aux = list(csv.DictReader(file))
-                self.assertEqual([row['batch'] for row in aux], [c['batch'] for c in calls if c['operation'] == 'write'])
-                self.assertTrue(all(row['search_condition'] == 'within_search_threshold' for row in aux))
+                self.assertEqual((summary['auxiliary_write_submitted'], summary['auxiliary_write_returned']), (0, 0))
+                self.assertEqual(summary['timing_failures'], complete_cost)
+                self.assertFalse((output / 'auxiliary_write_samples.csv').exists())
+                self.assertEqual(summary['settings']['failure_region_search']['operation'],'read')
+                self.assertEqual(summary['settings']['failure_region_search']['target'],[0,0])
                 print(f'HSCS budget={budget} unit={unit} requests={complete_cost+rejected} '
-                      f'submitted={complete_cost} returned={complete_cost} writes={search_calls} formal=4')
+                      f'submitted={complete_cost} returned={complete_cost} writes=0 read_search={search_calls} formal=4')
+
+    def test_removed_switch_and_read_command_contract(self):
+        import copy
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'workbench/fusion'))
+        import server
+        from yield_estimation.evaluation.run_diagnostics import plan
+        envelope=server.read_config();envelope['estimators']=[dict(id='hscs',algorithm='hscs',mode='legacy')]
+        normalized=normalize_experiment(envelope)
+        old=copy.deepcopy(envelope);old['estimators'][0]['allow_hscs_mixed_search']=True
+        with self.assertRaisesRegex(ValueError,'auxiliary-write search has been removed'):normalize_experiment(old)
+        old['estimators'][0]['allow_hscs_mixed_search']=False
+        imported=normalize_experiment(old)
+        self.assertNotIn('allow_hscs_mixed_search',imported['estimators'][0])
+        commands=plan(self.directory/'unused.json',self.directory,['hscs'],2,1,1)
+        self.assertEqual(len(commands),1);self.assertNotIn('--allow-hscs-mixed-search',commands[0][1])
+        self.assertEqual(normalized['experiment']['circuit']['operation'],'read')
+        html=(Path(__file__).resolve().parents[1]/'workbench/fusion/public/index.html').read_text()
+        self.assertNotIn('id="mixed"',html)
+
+    def test_independent_write_search_is_still_write_at_selected_cell(self):
+        from yield_estimation.model_lib.HSCS import HSCS
+        means=np.ones(3);bounds=np.stack([means+.2,means-.2])
+        a=HSCS(None,None,means,3,initialization_bounds=bounds,search_origin='nominal',IS_bound_on=False)
+        a.operation='write';a.read_target=(0,1);a.threshold=.7e-9;calls=[]
+        def measured(x,**kwargs):calls.append(kwargs);return np.ones((len(x),1))*1e-9
+        a._simulate=measured
+        a.find_min_norm(np.array([[1.1,1.,1.]]),np.array([[1.,0.,0.]]),1,means,find_MN_sam_num=1)
+        self.assertEqual(len(calls),5)
+        self.assertTrue(all(c==dict(operation='write',target_row=0,target_col=1) for c in calls))
 
     def test_hscs_budget_ends_during_search_without_formal_estimate(self):
         output, summary, calls = self.run_case('hscs-search-stop', 'hscs', 4)
         self.assertEqual(summary['status'], 'no_estimation_samples')
-        self.assertIn('Used 4/4; next write_search batch needs 1', summary['detail'])
-        self.verify_records(output, summary, calls, ['initialization', 'recheck', 'write_search'])
+        self.assertIn('Used 4/4; next failure_region_search batch needs 1', summary['detail'])
+        self.verify_records(output, summary, calls, ['initialization', 'recheck', 'failure_region_search'])
         self.verify_estimates(output, summary, [])
-        print('HSCS stopped in auxiliary search: requests/submitted/returned=4/4/4 formal=0 estimate=None')
+        print('HSCS stopped in read-only search: requests/submitted/returned=4/4/4 formal=0 estimate=None')
 
 
 if __name__ == '__main__':

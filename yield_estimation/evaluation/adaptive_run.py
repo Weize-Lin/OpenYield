@@ -18,13 +18,12 @@ from yield_estimation.evaluation.run import (
 from yield_estimation.model_lib.AIS import AIS
 from yield_estimation.model_lib.ACS import ACS
 from yield_estimation.model_lib.HSCS import HSCS
-from yield_estimation.evaluation.mixed_search import RecordedMixedSearchTestbench
 from yield_estimation.model_lib._recorded_algorithm import AlgorithmBudgetReached
 from yield_estimation.evaluation.mnis_run import weight_summary, sampling_diagnostics
 
 
 def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
-        algorithm_name="ais", proposal_variance=1.0, allow_hscs_mixed_search=False):
+        algorithm_name="ais", proposal_variance=1.0):
     if algorithm_name not in ("ais", "acs", "hscs"):
         raise ValueError("Choose ais, acs or hscs")
     if not math.isfinite(proposal_variance) or proposal_variance <= 0:
@@ -37,9 +36,6 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
     options = evaluation_circuit_options(config)
     operation = options["operation"]
     rule = MeasurementRule(operation, config)
-    mixed_search = algorithm_name == "hscs" and operation == "read"
-    if mixed_search and not allow_hscs_mixed_search:
-        raise ValueError("HSCS uses auxiliary writes to guide read estimation; explicitly allow mixed search")
     validate_algorithm_case(options, algorithm_name, config)
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -48,10 +44,8 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
                     estimation_batch=estimation_batch, strict_budget=True,
                     skip_zero_target=False, legacy_clipping=False,
                     proposal_variance=proposal_variance, algorithm=algorithm_name,
-                    auxiliary_search=(dict(operation="write", target=[rows - 1, cols - 1], threshold_ns=config["threshold_ns"],
-                                           find_samples=1, ratio=0.1, final_operation="read", final_target=options["target"])
-                                      if mixed_search else None))
-    if algorithm_name == "hscs" and not mixed_search:
+                    search_measurement_policy="configured_operation_and_target_no_auxiliary_write")
+    if algorithm_name == "hscs":
         settings["failure_region_search"] = dict(operation=operation, target=options["target"],
                                                  threshold=rule.threshold_value, unit=rule.unit)
     (output / "run_config.json").write_text(json.dumps(config, indent=2))
@@ -77,8 +71,7 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
         if "research" in config:
             research = ResearchRun(config, output, target, summary, rule)
         bounds = configured_initialization(config, target, summary)
-        recorder_class = RecordedMixedSearchTestbench if mixed_search else RecordedAccessTestbench
-        recorder = recorder_class(bench, output, config)
+        recorder = RecordedAccessTestbench(bench, output, config)
         if research and research.profile["mode"] == "variant":
             proposal = research.profile["proposal"]
             if proposal["covariance"] == "target_diagonal":
@@ -184,13 +177,8 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
         "request_*.npz 保留每次请求，estimation_*.npz 和 estimation_draws.csv 保留估算密度与标签。",
         "samples.csv 记录实际仿真。原公式结果在 original_estimate，对数核对值另列。",
         "这是接入测试，不是算法排名。少量样本下即使进程成功，也可能没有可靠估计。"]
-    if mixed_search:
-        text += ["", f"辅助写测试：提交 {summary['auxiliary_write_submitted']}，返回 {summary['auxiliary_write_returned']}。",
-                 f"读 {options['target']} 找点；写 {[rows - 1, cols - 1]} 辅助选位置；最终估计读 {options['target']} 的失效概率。",
-                 "写测试计入总预算，在 auxiliary_write_samples.csv 单列；不计入读失效条数或估算分母。",
-                 "沿用原来的同一门限用于辅助写搜索；这不是独立的写良率测试，也未声称这种选点策略有效。",
-                 "原算法的球面搜索几何未重新设计；参数范围或仿真证据不满足要求时如实停止。"]
-    if algorithm_name == "hscs" and not mixed_search:
+    if algorithm_name == "hscs":
+        text += ["", "HSCS搜索使用与本次测评相同的操作、目标单元和判据；读测评不再调用末行末列辅助写。旧混用搜索的结果应使用原记录源码复现；这不是未经改变的历史HSCS策略。"]
         text += ["", f"该用例使用 {operation} 进行初始化、失效区域搜索和最终估算，"
                  "搜索样本计入预算，最终概率仅用估算阶段的样本计算。"]
     (output / "report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
@@ -210,11 +198,10 @@ def main():
     p.add_argument("--estimation-batch", type=int, default=1)
     p.add_argument("--algorithm", choices=("ais", "acs", "hscs"), required=True)
     p.add_argument("--proposal-variance", type=float, default=1.0)
-    p.add_argument("--allow-hscs-mixed-search", action="store_true")
     a = p.parse_args()
     try:
         return run(read_config(a.config), a.output_dir, a.initial_batch, a.initial_failures, a.estimation_batch,
-                   a.algorithm, a.proposal_variance, a.allow_hscs_mixed_search)
+                   a.algorithm, a.proposal_variance)
     except (OSError, ValueError) as exc:
         p.exit(2, str(exc) + "\n")
 

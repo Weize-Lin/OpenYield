@@ -68,8 +68,6 @@ def normalize_experiment(config):
         profile = child["research"]["estimator"]
         options = evaluation_circuit_options(child)
         validate_algorithm_case(options, profile["algorithm"], child)
-        if profile["algorithm"] == "hscs" and options["operation"] == "read" and not profile.get("allow_hscs_mixed_search"):
-            raise ValueError("HSCS read uses auxiliary writes: set allow_hscs_mixed_search explicitly")
         if profile["mode"] == "reference" and options["variation_mode"] != "custom":
             raise ValueError("Reference direct MC requires custom sampling; use mode legacy for simulator-managed or nominal runs")
     return result
@@ -135,8 +133,7 @@ def run_experiment(config, output_dir, *, reference_runs=()):
         name = profile["algorithm"]
         (_, command), = plan(child_path, folder, [name], profile.get("initial_batch", 2),
                              profile.get("initial_failures", 1), profile.get("estimation_batch", 1),
-                             profile.get("proposal", {}).get("legacy_variance", 1.),
-                             profile.get("allow_hscs_mixed_search", False))
+                             profile.get("proposal", {}).get("legacy_variance", 1.))
         write_json(folder / "command.json", command)
         row = result_row(profile, seed, relative, name, None, {"status": "not_started"})
         trials.append(row)

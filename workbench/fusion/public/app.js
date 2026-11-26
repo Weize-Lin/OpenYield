@@ -756,9 +756,6 @@
     $("threshold-label").textContent = snm ? "裕量下限 / mV" : "延迟或输出周期上限 / ns";
     const onlyMC = $("variation").value !== "custom" || Number($("equivalent").value) !== 0;
     names.slice(1).forEach((name) => { $("alg-" + name).disabled = onlyMC; if (onlyMC) $("alg-" + name).checked = false; });
-    const mixed = $("operation").value === "read" && $("alg-hscs").checked;
-    $("mixed").disabled = !mixed; $("mixed-note").hidden = !mixed;
-    if (!mixed) $("mixed").checked = false;
   }
   function assertConfig(config) {
     if (!config || !config.experiment || typeof config.experiment.case !== "string" || !Array.isArray(config.estimators) || !Array.isArray(config.seeds)) throw new Error("配置需包含 experiment.case、estimators 数组和 seeds 数组。");
@@ -778,9 +775,6 @@
     $("seeds").value = config.seeds.join(", ");
     names.forEach((name) => { $("alg-" + name).checked = config.estimators.some((profile) => profile.algorithm === name); });
     restrictions();
-    $("mixed").checked = !$("mixed").disabled && config.estimators.some((profile) => profile.allow_hscs_mixed_search === true);
-    const mixedValues = config.estimators.filter((p) => p.algorithm === "hscs").map((p) => Boolean(p.allow_hscs_mixed_search));
-    $("mixed").indeterminate = !$("mixed").disabled && mixedValues.includes(true) && mixedValues.includes(false);
     $("profile-list").replaceChildren(...config.estimators.map((p, i) => node("p", "", `${i + 1}. ${p.id || p.name || p.algorithm} · ${p.algorithm} · ${p.mode || "默认模式"}`)));
     state.touched.clear();
   }
@@ -842,7 +836,6 @@
         const copy = clone(profile);
         if (copy.algorithm === "mc" && (previousVariation !== $("variation").value || !copy.mode)) copy.mode = e.u0_positive ? "reference" : "legacy";
         // Unrelated budget edits must not flatten per-profile HSCS settings.
-        if (copy.algorithm === "hscs" && (state.touched.has("mixed") || $("mixed").disabled)) copy.allow_hscs_mixed_search = $("mixed").checked;
         return copy;
       });
       applyConfig(config);
