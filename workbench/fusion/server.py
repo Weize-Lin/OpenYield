@@ -160,6 +160,9 @@ class LocalJobs:
         self.threads = {}
         self.lock = threading.RLock()
         self.closing = False
+        if not self.demo:
+            from accuracy import Reviews
+            self.reviews = Reviews(self)
         source = self.demo_root if self.demo else self.output_root
         for path in sorted(source.glob("*/job.json")):
             job = read_json(path)
@@ -764,6 +767,11 @@ def make_handler(jobs, token):
                         self.send_data(dict(token=token, template=original, presets=choices, revision=source_snapshot()["git_revision"], backend_source=source_snapshot(), demo=False,
                                             reference=str(reference) if (reference / "run_summary.json").is_file() else "",
                                             output_root=str(jobs.output_root), jobs=jobs.listing(), catalog=jobs.catalog()))
+                elif url.path in ("/accuracy", "/accuracy.js") and not jobs.demo:
+                    name, mime = ("accuracy.html", "text/html") if url.path == "/accuracy" else ("accuracy.js", "text/javascript")
+                    self.send_data((STATIC/name).read_bytes(), content_type=mime+"; charset=utf-8")
+                elif url.path == "/api/accuracy" and not jobs.demo:
+                    self.send_data(jobs.reviews.records())
                 elif url.path == "/api/jobs":
                     self.send_data(dict(jobs=jobs.listing()))
                 elif url.path == "/api/job":
@@ -826,7 +834,23 @@ def make_handler(jobs, token):
                 request = json.loads(self.rfile.read(length))
                 if not isinstance(request, dict):
                     raise ValueError("请求必须是 JSON 对象。")
-                if self.path == "/api/upload":
+                if self.path == "/api/accuracy/start" and not jobs.demo:
+                    _, choices = presets()
+                    hold = copy.deepcopy(next(p["config"] for p in choices if p["id"]=="smoke"))
+                    any_mnis = next(p["config"] for p in choices if p["id"]=="comparison")["estimators"][0]
+                    configs = [hold, read_config()]
+                    for c in configs:
+                        c["experiment"]["batch_size"] = 8
+                    result = {"id": jobs.reviews.start(configs, any_mnis)}
+                elif self.path == "/api/accuracy/decide" and not jobs.demo:
+                    result = jobs.reviews.decide(request.get("id"), request.get("choice"))
+                elif self.path == "/api/accuracy/check" and not jobs.demo:
+                    from accuracy import rule_check
+                    from yield_estimation.evaluation.uploaded import checked_source
+                    profile = jobs.upload(request)["profile"]
+                    path = checked_source(jobs.output_root/"_algorithms", profile["plugin_sha256"])
+                    result = dict(profile=profile, check=rule_check(path))
+                elif self.path == "/api/upload":
                     result = jobs.upload(request)
                 elif self.path == "/api/validate":
                     result = jobs.validate(request["config"])
@@ -854,7 +878,7 @@ def make_handler(jobs, token):
                     self.send_data(dict(error="未知操作。"), 404)
                     return
                 self.send_data(result)
-            except (KeyError, ValueError, OSError, TypeError) as exc:
+            except (KeyError, ValueError, OSError, TypeError, OverflowError) as exc:
                 self.send_data(dict(error=str(exc)), 400)
 
     return Handler

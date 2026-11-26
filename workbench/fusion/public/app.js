@@ -1040,6 +1040,7 @@
       ["preset", "apply-preset", "settings-fields", "import", "export", "fill-form", "json"].forEach((id) => { $(id).disabled = false; });
       state.ready = true;
       $("upload-panel").hidden = Boolean(DEMO || state.context?.demo);
+      $("accuracy-link").hidden = $("upload-panel").hidden;
       $("revision").textContent = `版本 ${context.revision || "未记录"}`; $("revision").title = `输出根目录：${context.output_root || "未记录"}`;
       renderCatalog(); renderView(); syncButtons();
       await refreshJobs(true);
