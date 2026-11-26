@@ -104,7 +104,12 @@ VDIN2 DIN2 VSS PULSE(0V {vdd}V .3ns .1ns .1ns 4ns 20ns)
         self.assertNotEqual(r['comparison'],'支持原判断')
 
     def test_missing_required_signal_does_not_become_success(self):
-        with self.assertRaisesRegex(ValueError,'Missing waveform'):self.transient(missing='OUT')
+        r=self.transient(missing='OUT')
+        self.assertEqual(r['comparison'],'证据不足')
+        self.assertEqual(r['original']['label'],'pass')
+        self.assertIn('q',r['evidence']['waveform']['nodes'])
+        self.assertNotIn('out',r['evidence']['waveform']['nodes'])
+        self.assertTrue(r['evidence']['waveform']['missing_nodes'])
 
     def test_original_recovery_requirement_is_checked_from_raw_voltage(self):
         r=self.transient(restore=.05)
@@ -118,6 +123,29 @@ VDIN2 DIN2 VSS PULSE(0V {vdd}V .3ns .1ns .1ns 4ns 20ns)
         r=self.transient(restore=.05,missing='RESTORE')
         self.assertEqual(r['comparison'],'证据不足')
         self.assertTrue(any('Missing saved restore node' in x['detail'] for x in r['issues']))
+
+    def test_missing_control_retains_data_timing_and_unknown_control(self):
+        r=self.transient(missing='PRE')
+        self.assertEqual(r['comparison'],'证据不足')
+        self.assertEqual(r['original']['label'],'pass')
+        self.assertEqual(r['circuit_observation'],'functional_pass')
+        self.assertEqual(r['timing_observation'],'pass')
+        self.assertIsNone(r['evidence']['controls']['precharge_off_during_wordline'])
+        self.assertNotIn('precharge',r['evidence']['waveform']['nodes'])
+        self.assertIn('out',r['evidence']['waveform']['nodes'])
+
+    def test_unreadable_wrapper_preserves_prior_evidence_and_standard_shape(self):
+        from unittest.mock import patch
+        case=dict(id='42',row=1)
+        def broken(case,root,cache,out):
+            out['original']={'label':'timing_failure'}
+            out['evidence']['simulation']={'state':'completed_by_saved_evidence'}
+            raise ValueError('fixed malformed saved event')
+        with patch.object(common,'_verify',side_effect=broken):r=common.verify(case,self.root,{})
+        self.assertEqual(r['original']['label'],'timing_failure')
+        self.assertIn('simulation',r['evidence']);self.assertEqual(r['row'],1)
+        self.assertEqual(r['timing_observation'],'not_established')
+        self.assertEqual(r['comparison'],'证据不足')
 
     def test_event_occurrence_counts_can_measure_period(self):
         t=np.arange(0.,21.);y=((t>=2)&(t<5)|(t>=12)&(t<15)).astype(float)
@@ -267,8 +295,38 @@ EV2 V2 VSS VOL='-U+sqrt(2)*V(XSRAM_6T_CELL_DISCONNECT_0_0:QD)'
         deck='.include /original/models.spice\nMONE D G S B NMOS\n'
         r=sampled_input(case,self.root,{'model':p},deck)
         self.assertEqual(r['parameters']['NMOS:VTH0'],.4)
+        p.write_text('.model NMOS nmos level=54\n\n* technology\n+ vth0=.4\n* physical parameters\n\n+ u0=.04\n+ voffl=0 voff=-.1\n.model PMOS pmos vth0=-.4 u0=.02 voff=-.12\n')
+        r=sampled_input(case,self.root,{'model':p},deck)
+        self.assertEqual(r['parameters']['NMOS:VTH0'],.4)
+        self.assertEqual(r['parameters']['NMOS:U0'],.04)
+        self.assertEqual(r['parameters']['NMOS:VOFF'],-.1)
+        p.write_text('.model NMOS nmos level=54\n* missing u0 is not a default\n+ vth0=.4 voff=-.1\n')
+        with self.assertRaisesRegex(ValueError,'not explicitly saved'):sampled_input(case,self.root,{'model':p},deck)
         case['recorded_inputs_unchanged']=False
         with self.assertRaisesRegex(ValueError,'unchanged'):sampled_input(case,self.root,{'model':p},deck)
+
+
+class TargetProbeExportTests(unittest.TestCase):
+    def test_real_generated_decks_print_interior_column_and_row_controls(self):
+        from contextlib import redirect_stdout
+        import io
+        from unittest.mock import patch
+        sys.path.insert(0,str(ROOT))
+        from yield_estimation.evaluation.run import build_evaluation_case,evaluation_circuit_options,normalize_config
+        class BeforeSolver(RuntimeError):pass
+        for cell,op,row in [('6t','read',1),('10t','write',0)]:
+            with self.subTest(cell=cell),tempfile.TemporaryDirectory() as temp,redirect_stdout(io.StringIO()):
+                folder=Path(temp)
+                config=normalize_config(dict(case='sram_'+cell+'_'+op,corner='TT',vdd=1.,temperature_c=27,relative_std=.05,u0_positive=True,threshold_ns=1,batch_size=1,budget=1,seed=17,circuit=dict(array=[2,4,False],target=[row,2],cell_type='SRAM_'+cell.upper()+'_CELL',real_cell_mode=0,variation_mode='custom')))
+                options=evaluation_circuit_options(config)
+                with patch('utils.xyce.execute_xyce',side_effect=BeforeSolver('No circuit solve')) as blocked:
+                    means,process,bench=build_evaluation_case(config,options,folder,{})
+                    with self.assertRaises(BeforeSolver):bench.run_mc_simulation(operation=op,target_row=row,target_col=2,mc_runs=1,temperature=27,vars=process.sample(1),process_param_format='.17g')
+                self.assertEqual(blocked.call_count,1)
+                deck=next(folder.glob('*.sp')).read_text().upper()
+                printed='\n'.join(line for line in deck.splitlines() if line.startswith('.PRINT TRAN'))
+                for node in ('PRE_LINE_TAP2','W_EN_LINE_TAP2','S_EN_LINE_TAP2','SA_ISO_LINE_TAP2','WL_EN_LINE_TAP'+str(row)):
+                    self.assertIn('V('+node+')',printed)
 
 
 if __name__=='__main__':unittest.main()

@@ -125,8 +125,16 @@ def margin_observation(out,case,text,u,signal,threshold,issue,complete):
     if not ev1 or not ev2 or ev1[1]!=ev2[1] or not ev1[1].upper().startswith('X'+prefix):
         issue('unsupported','Unrecognized disconnected-cell rotated DC construction');out['comparison']='不支持';return out
     binding=instance_pins(lines,ev1[1]);out['evidence']['node_bindings']={'dc_cell':{k:v for k,v in binding.items() if k!='body'}}
-    v1,v2=signal('V1'),signal('V2')
-    out['evidence']['waveform']['nodes']=dict(v1='V1',v2='V2')
+    curves={};missing=[]
+    for role,node in (('v1','V1'),('v2','V2')):
+        try:curves[role]=signal(node)
+        except ValueError:
+            issue('evidence_missing','缺少必要波形节点：'+node+'；不补造裕量曲线。')
+            missing.append(dict(role=role,node=node))
+    out['evidence']['waveform']['nodes']={k:k.upper() for k in curves}
+    out['evidence']['waveform']['missing_nodes']=missing
+    if missing:return out
+    v1,v2=curves['v1'],curves['v2']
     result=write_margin_profile(u,v1,v2,vdd) if op=='write_snm' else io.geometric_snm(u,v1,v2,vdd)
     out['evidence']['margin']=dict(operation=op,biases=biases,definition='Independent saved write-constriction numerical check' if op=='write_snm' else 'Independent axis-aligned butterfly-square geometry; no endpoint fallback',geometry=result,threshold_v=threshold.get('effective_v'))
     out['circuit_observation']='dc_margin_only'
@@ -171,8 +179,15 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
             if b['pins']['Q'] in latch['pins'].values():sense_nodes.append(b['pins']['EN'])
         if len(sense_nodes)!=1:issue('evidence_missing','Cannot identify the sense amplifier actually connected to OUT');return out
         nodes['sense']=sense_nodes[0];nodes['out']='OUT'
-    signals={k:signal(n) for k,n in nodes.items()}
-    out['evidence']['waveform']['nodes']=nodes
+    signals={};missing=[]
+    for role,node in nodes.items():
+        try:signals[role]=signal(node)
+        except ValueError:
+            missing.append(dict(role=role,node=node))
+            issue('evidence_missing','缺少必要波形节点：'+node+'（'+role+'）；保留已有证据，不补造信号。')
+    out['evidence']['waveform']['nodes']={k:nodes[k] for k in signals}
+    out['evidence']['waveform']['missing_nodes']=missing
+    if any(k not in signals for k in ('q','qb')+(('out',) if op!='write' else ())):return out
     out['evidence']['node_bindings']={k:{key:value for key,value in b.items() if key!='body'} for k,b in [('core',core_binding),('cell',cell_binding)]}
     def at(role,when):
         hi=int(np.searchsorted(t,when));lo=hi-1
@@ -194,14 +209,15 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
             issue('verification_condition_conflict','Expected data is not complementary supply rails');return out
         boundary=re.search(r'(?im)^\.meas\s+TRAN\s+VBOUNDARY_ERROR_'+cycle+r'[^\n]*\bAT=(\S+)',text)
         if not boundary:issue('evidence_missing','Missing saved access boundary');return out
-        beginning=numeric(boundary[1]);mask=(t>=beginning)&(t<when);wl=mask&(signals['wordline']>=.8*vdd)
-        controls=dict(wordline_high_observed=bool(wl.any()),precharge_off_during_wordline=bool(wl.any() and (signals['precharge'][wl]>=.8*vdd).all()))
+        beginning=numeric(boundary[1]);mask=(t>=beginning)&(t<when)
+        wl=mask&(signals['wordline']>=.8*vdd) if 'wordline' in signals else np.zeros(len(t),dtype=bool)
+        controls=dict(wordline_high_observed=bool(wl.any()) if 'wordline' in signals else None,precharge_off_during_wordline=bool(wl.any() and (signals['precharge'][wl]>=.8*vdd).all()) if 'precharge' in signals else None)
         if kind=='read':
-            wr=[e for e in edges(t,signals['wordline'],.5*vdd,True) if beginning<=e['value']<when]
-            sr=[e for e in edges(t,signals['sense'],.5*vdd,True) if beginning<=e['value']<when]
-            controls.update(write_disabled=bool((signals['write_enable'][mask]<=.2*vdd).all()),sense_high_observed=bool((signals['sense'][mask]>=.8*vdd).any()),sense_after_wordline=bool(wr and sr and wr[0]['value']<sr[0]['value']))
+            wr=[e for e in edges(t,signals['wordline'],.5*vdd,True) if beginning<=e['value']<when] if 'wordline' in signals else []
+            sr=[e for e in edges(t,signals['sense'],.5*vdd,True) if beginning<=e['value']<when] if 'sense' in signals else []
+            controls.update(write_disabled=bool((signals['write_enable'][mask]<=.2*vdd).all()) if 'write_enable' in signals else None,sense_high_observed=bool((signals['sense'][mask]>=.8*vdd).any()) if 'sense' in signals else None,sense_after_wordline=bool(wr and sr and wr[0]['value']<sr[0]['value']) if 'sense' in signals and 'wordline' in signals else None)
         else:
-            controls.update(write_enabled_during_wordline=bool(wl.any() and (signals['write_enable'][wl]>=.8*vdd).all()))
+            controls.update(write_enabled_during_wordline=bool(wl.any() and (signals['write_enable'][wl]>=.8*vdd).all()) if 'write_enable' in signals else None)
             pulse=re.search(r'(?im)^VDIN'+str(col)+r'\s+DIN'+str(col)+r'\s+\S+[^\n]*PULSE\(([^)]+)\)',text)
             if not pulse:issue('evidence_missing','No saved write-data stimulus for selected column')
             else:
@@ -260,7 +276,7 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
         else:item['state']='original_limit_unavailable'
         restoration.append(item)
     out['evidence']['restoration']=restoration
-    out['evidence']['accesses']=observations;out['evidence']['observation']=dict(observations[0]['states'],**{k:at(k,observations[0]['observation_s']) for k in ('bl','blb')})
+    out['evidence']['accesses']=observations;out['evidence']['observation']=dict(observations[0]['states'],**{k:at(k,observations[0]['observation_s']) for k in ('bl','blb') if k in signals})
     out['evidence']['controls']=observations[0]['controls']
     if not uncertain:out['circuit_observation']='functional_failure' if failed else 'functional_pass'
     elif failed:out['circuit_observation']='functional_failure'
@@ -271,7 +287,8 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
     a,level,edge,count,b,level2,edge2,count2=event.groups()
     if a.upper()!=('OUT' if op=='read&write' else 'WL_EN') or b.upper()!=('OUT' if op!='write' else q.upper()):
         issue('verification_condition_conflict','Delay nodes do not match the selected operation/target');return out
-    triggers=edges(t,signal(a),numeric(level),edge.upper()=='RISE');targets=edges(t,signal(b),numeric(level2),edge2.upper()=='RISE')
+    triggers=edges(t,signal(a),numeric(level),edge.upper()=='RISE') if a.upper() in {n.upper() for k,n in nodes.items() if k in signals} else []
+    targets=edges(t,signal(b),numeric(level2),edge2.upper()=='RISE') if b.upper() in {n.upper() for k,n in nodes.items() if k in signals} else []
     trigger=triggers[int(count)-1] if 0<int(count)<=len(triggers) else None;target=targets[int(count2)-1] if 0<int(count2)<=len(targets) else None
     native=io.measures(files['measurement']).get(metric);prior=(out.get('original') or {}).get('metric_s')
     d=dict(trigger=trigger,target=target,native_s=native,threshold_s=threshold.get('effective_s'),definition=event[0],bracket_meaning='Saved event endpoints, not solver error bounds')
@@ -316,8 +333,18 @@ def sampled_input(case,root,files,text):
         for spec in case['model_inputs']:
             if spec['include'] not in included:raise ValueError('Model snapshot was not an actual deck include')
             model_text=files[spec['role']].read_text()
-            folded=re.sub(r'\n\s*\+',' ',model_text)
-            for name,body in re.findall(r'(?im)^\.model\s+(\S+)\s+([^\n]+)',folded):models[name.upper()]=body
+            active=None
+            for line in model_text.splitlines():
+                card=line.strip()
+                if not card or card.startswith('*'):continue
+                match=re.match(r'(?i)^\.model\s+(\S+)\s+(.+)',card)
+                if match:
+                    active=match[1].upper()
+                    if active in models:raise ValueError('Ambiguous duplicate model in input snapshots: '+active)
+                    models[active]=match[2]
+                elif card.startswith('+') and active is not None:
+                    models[active]+=' '+card[1:]
+                else:active=None
         realized={}
         for fields in (line.split() for line in text.splitlines() if line.upper().startswith('M')):
             if len(fields)<6:continue

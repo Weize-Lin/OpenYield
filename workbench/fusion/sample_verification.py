@@ -156,7 +156,12 @@ def index_run(directory):
                     case['expected_original_record']=(entry.get('original_judgment') or {}).get('saved_csv_record')
                     if (entry.get('native_measurement') or {}).get('sha256'):
                         case['sha256']['measurement']=entry['native_measurement']['sha256']
-                    if entry.get('waveform_segment')!=row or entry.get('saved_draw_row')!=row or entry.get('actual_table_row')!=row:
+                    # Nominal / simulator-managed runs have no external .data row.
+                    # Keep the recorded null; do not turn it into a fabricated row.
+                    expects_table = circuit.get('variation_mode', 'custom') == 'custom' or evidence.get('actual_table') is not None
+                    expected_table_row = row if expects_table else None
+                    wrong_draw = evidence.get('draw_matrix') is not None and entry.get('saved_draw_row') != row
+                    if entry.get('waveform_segment') != row or wrong_draw or entry.get('actual_table_row') != expected_table_row:
                         case['record_identity_issue']='Batch record row mapping disagrees with the original sample'
                 else:
                     case['record_identity_issue']='Batch record has no unique matching sample and row'
@@ -301,9 +306,7 @@ class SampleChecks:
                 item["status"]="processing";save(folder/"check.json",data)
                 try: result=v.verify(case,root,cache)
                 except (OSError,ValueError,KeyError,IndexError,TypeError) as exc:
-                    result=dict(id=case["id"],comparison="证据不足",original=None,rule=data["rule"],
-                        circuit_observation="not_established",timing_observation="not_established",evidence={},sources={},
-                        conflict_categories=[],issues=[dict(kind="unreadable_evidence",detail=str(exc))])
+                    result=v.unreadable_result(case,root,exc)
                 data["results"].append(result);item["status"]="complete"
                 v.write_results(folder,data["results"])
                 save(folder/"evidence.json",dict(results=data["results"],rule=data["rule"],new_solver_calls=0))
@@ -363,6 +366,7 @@ class SampleChecks:
             precharge="预充电控制",sense="感放使能",bl="位线BL",blb="互补位线BLB",write_enable="写驱动使能",v1="旋转扫描V1",v2="旋转扫描V2")
         names={k:v for k,v in names.items() if k in e["nodes"]}
         signals={role:block[:,header.index("V("+e["nodes"][role].upper()+")")] for role in names}
+        if not signals:raise ValueError("没有已确认的可用节点，无法绘图；缺失信号不会显示为零电压或空白图。")
         # Display-only extrema-preserving reduction. The verifier above used every saved point.
         indices={0,len(t)-1}
         for a in range(0,len(t),max(1,len(t)//300)):
@@ -372,7 +376,9 @@ class SampleChecks:
         return dict(sample=sample,segment=segment,total_segments=len(blocks),original_points=len(t),display_points=len(ix),
             time_unit="V" if axis=="{U}" else "ns",axis_label="直流扫描U" if axis=="{U}" else "时间",voltage_unit="V",time=[float(t[i]*(1 if axis=="{U}" else 1e9)) for i in ix],
             signals=[dict(role=k,label=names[k],node=e["nodes"][k],values=[float(y[i]) for i in ix]) for k,y in signals.items()],
-            note="仅画面按区间保留极值；核验使用原始全部保存点。插值与密集打印不证明求解精度。")
+            missing_signals=e.get("missing_nodes", []),
+            note=("必要控制信号未保存；这里只显示已有信号，不补造缺失节点，也不代表完整核验通过。 " if e.get("missing_nodes") else "") +
+                 "仅画面按区间保留极值；核验使用原始全部保存点。插值与密集打印不证明求解精度。")
 
     def close(self):
         for event in self.events.values():event.set()

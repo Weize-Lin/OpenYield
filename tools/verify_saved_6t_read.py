@@ -170,10 +170,30 @@ def supported_contract(c):
     return type(v) in (int,float) and math.isfinite(v) and v>0
 
 
-def verify(case, root, cache):
-    out=dict(id=case["id"],row=case.get("row"),rule=RULE,original=None,issues=[],
+def empty_result(case):
+    return dict(id=case["id"],row=case.get("row"),rule=RULE,original=None,issues=[],
              comparison="证据不足",conflict_categories=[],circuit_observation="not_established",timing_observation="not_established",
              evidence={},sources={},recorded_provenance=case.get("recorded_provenance",{}),limitations=["Voltage/time conclusions concern saved waveform samples; no numerical convergence or continuous-circuit error bound is proved."])
+
+
+def unreadable_result(case, root, exc, out=None):
+    out=empty_result(case) if out is None else out
+    if out.get('original') is None:
+        try:out['original']=original_record(case,root)
+        except (OSError,ValueError,KeyError,TypeError):pass
+    if not out.get('conflict_categories'):out['comparison']='证据不足'
+    out['issues'].append(dict(kind='unreadable_evidence',detail=str(exc)))
+    return out
+
+
+def verify(case, root, cache):
+    out=empty_result(case)
+    try:return _verify(case,root,cache,out)
+    except (OSError,ValueError,KeyError,IndexError,TypeError) as exc:
+        return unreadable_result(case,root,exc,out)
+
+
+def _verify(case, root, cache, out):
     def issue(kind,detail):
         out["issues"].append(dict(kind=kind,detail=detail))
         category={"identity_conflict":"input_identity","verification_condition_conflict":"verification_condition",
@@ -482,9 +502,8 @@ def main():
     before={str(p):io.sha(p) for p in root.rglob("*") if p.is_file() and not p.is_relative_to(out)}
     for case in manifest["cases"]:
         try:results.append(verify(case,root,cache))
-        except (OSError,ValueError,KeyError,IndexError) as exc:
-            results.append(dict(id=case.get("id"),comparison="证据不足",conflict_categories=[],circuit_observation="not_established",
-                                original=None,rule=RULE,issues=[dict(kind="unreadable_evidence",detail=str(exc))],evidence={}))
+        except (OSError,ValueError,KeyError,IndexError,TypeError) as exc:
+            results.append(unreadable_result(case,root,exc))
     unchanged=all(Path(p).is_file() and io.sha(p)==digest for p,digest in before.items())
     if not unchanged:raise RuntimeError("Input evidence changed")
     summary=dict(rule=rule_for_cases(manifest["cases"]),verifier_sha256=io.sha(Path(__file__)),manifest_sha256=io.sha(args.manifest) if args.manifest else hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest(),

@@ -209,6 +209,23 @@ class SampleWebTests(unittest.TestCase):
         self.assertEqual(r['comparison'],'存在冲突')
         self.assertIn('input_identity',r['conflict_categories'])
 
+    def test_nominal_and_managed_null_table_rows_are_not_fabricated(self):
+        folder=self.native_fixture()
+        config=folder/'run_config.json';original=sv.load(config)
+        ledger=folder/'batch_0000/batch_evidence.json';data=sv.load(ledger)
+        data['actual_table']=None;data['draw_matrix']=None
+        for entry in data['samples']:entry['actual_table_row']=None
+        sv.save(ledger,data)
+        for mode in ('nominal','shared','per-device'):
+            altered=copy.deepcopy(original);altered['circuit']['variation_mode']=mode;sv.save(config,altered)
+            cases,_=sv.index_run(folder)
+            self.assertTrue(all('record_identity_issue' not in c for c in cases))
+        data['samples'][0]['waveform_segment']=1;sv.save(ledger,data)
+        cases,_=sv.index_run(folder);self.assertIn('record_identity_issue',cases[0])
+        data['samples'][0]['waveform_segment']=0;sv.save(ledger,data)
+        altered['circuit']['variation_mode']='custom';sv.save(config,altered)
+        cases,_=sv.index_run(folder);self.assertIn('record_identity_issue',cases[0])
+
     def test_unfinalized_recording_is_insufficient_not_support(self):
         folder=self.native_fixture();p=folder/'batch_0000/batch_evidence.json';d=sv.load(p)
         d['state']='submitted';sv.save(p,d)
