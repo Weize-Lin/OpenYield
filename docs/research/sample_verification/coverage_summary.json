@@ -1,0 +1,36 @@
+{
+  "source_baseline": "14416ceb1fa6032ab4c335217dabe9e67fce5882",
+  "accounting": {
+    "evaluation_records": 62,
+    "unique_physical_fingerprints": 60,
+    "physical_duplicates": 2,
+    "already_used_development_records": 50,
+    "old_geometry_matches": 1,
+    "new_circuit_simulations": 0,
+    "comparison_counts": {
+      "支持原判断": 48,
+      "定义不同": 6,
+      "证据不足": 8
+    }
+  },
+  "original_files_checked": 317,
+  "originals_unchanged": true,
+  "real_new_simulations": 0,
+  "software_regressions": 80,
+  "initial_targeted_anomalies": 12,
+  "anomaly_tests_included_in_80": true,
+  "new_mux_software_examples": 4,
+  "planned_only": {
+    "tasks": 4,
+    "submitted_parameter_rows": 10,
+    "batches": 4,
+    "solve_processes": 12,
+    "attempted_parameter_rows": 30,
+    "version_queries": 4,
+    "task_seconds": 180,
+    "task_grace_seconds": 10,
+    "suite_seconds": 900,
+    "suite_grace_seconds": 30
+  },
+  "full_raw_data_public": false
+}

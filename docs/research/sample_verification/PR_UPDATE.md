@@ -34,7 +34,7 @@
 
 [当前操作与支持表](https://github.com/Weize-Lin/OpenYield/blob/codex/deliver-sample-verification/docs/research/sample_verification/OPERATIONS.md) · [单任务实际验收](https://github.com/Weize-Lin/OpenYield/blob/codex/deliver-sample-verification/docs/research/sample_verification/TARGET_PROBE_RESULT.md) · [三项修复](https://github.com/Weize-Lin/OpenYield/blob/codex/deliver-sample-verification/docs/research/sample_verification/REPAIRS.md)。
 
-本次结果归档后无新生产代码，不能把后来文档提交号冒称真实执行源码。软件测试、保存材料条数、重复复查与新求解样本分开记录。
+14416ce结果归档当时无新生产代码；随后本轮覆盖新增了SEL选择核验，属于新的生产变更，尚未真实求解。不能把旧真实验收冒称新SEL逻辑已通过。软件测试、保存材料条数、重复复查与新求解样本分开记录。
 
 ## 当前限制和交付边界
 
@@ -45,3 +45,13 @@
 - 历史案例固定标签及Release不移动。旧辅助写成本不删改，不用本次整合覆盖已公开结果。
 
 当前没有新的具体核验功能阻塞，本提交组集中更新现有PR供审查。允许普通推送，不允许正式合并；合并前等待用户确认。本轮完成核验器交付后停止，不开展师兄分支整合、算法排查或额外网页扩展。
+
+## 后续覆盖盘点与四组待批准补证
+
+以14416ce为起点，离线核查62条记录（60份不同输入/波形指纹），其中51条旧记录复查、11条新增核查的旧样本；新增Xyce为0。48条支持原判断、6条定义不同、8条不足全部保留，原317个文件未变。近327.65mV的两侧点仍无法确定，未改公式或门限。
+
+发现并修复列复用读未核对SEL的真实代码缺口：旧版软件反例在SEL选错但数据全0时仍支持原判断；新版保留原标签并返回不足，错目标引脚返回条件冲突，缺信号保留已有波形。只增加所选组SEL的PRINT、独立绑定/控制检查及中文波形标签。新增4个软件案例，修复后80项相关回归通过；已有36条瞬态材料结论不变。
+
+新版SEL逻辑目前只有软件与生成网表证据，未有真实MUX波形验收。准备4组/10行新参数：10T中间列读3、6T中间列写3、10T名义快照1、6T列复用读3；含重试最多12次求解/30行尝试，另最多4次版本查询，串行CPU、单任务180+10秒、整轮900+30秒。尚未获本轮执行授权，因此未运行，也不因软件通过就建议直接合并。
+
+[覆盖表与具体发现](https://github.com/Weize-Lin/OpenYield/blob/codex/deliver-sample-verification/docs/research/sample_verification/COVERAGE_REVIEW.md) · [完整待批准清单](https://github.com/Weize-Lin/OpenYield/blob/codex/deliver-sample-verification/docs/research/sample_verification/COVERAGE_PLAN.md) · [全部逐样本结果](https://github.com/Weize-Lin/OpenYield/blob/codex/deliver-sample-verification/docs/research/sample_verification/coverage_samples.csv)。

@@ -73,3 +73,5 @@ python tools/verify_saved_6t_read.py \
 [三项原始有限验收](CLOSEOUT_RESULT.md)、[对应修复](REPAIRS.md)及[单任务补证](TARGET_PROBE_RESULT.md)分别保留执行版本和不同证据。最后一项只新增1行，全部结果保留，没有追加组合追求全覆盖。
 
 本阶段按上述范围收尾。读测评辅助写已在b9cd45d单独移除，见[策略与证据](../READ_SEARCH_POLICY.md)，不重复开发，也不把MC验收当作新版HSCS的算法效果证据。本轮交付后停止，不开展师兄分支整合或算法排查。
+
+下一轮覆盖盘点、已有62条记录检查及SEL缺口修复见[COVERAGE_REVIEW.md](COVERAGE_REVIEW.md)，真实补证待批准清单见[COVERAGE_PLAN.md](COVERAGE_PLAN.md)。列复用新逻辑目前仅软件与生成网表验证，尚未完成真实运行。

@@ -724,6 +724,10 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             # first/last/far probes do not identify that target's voltage.
             index = self.target_row if name in self._ROW_CONTROLS else self.target_col
             probes += [name, taps[0], taps[-1], self.control_tap(name), self.control_tap(name, index)]
+        if self.choose_columnmux:
+            group_start = (self.target_col // self.mux_in) * self.mux_in
+            for index in range(self.mux_in):
+                probes += [f'SEL{index}', f'SEL{index}_line_tap{group_start}']
         for bit in range(max(1, ceil(log2(self.num_rows)))):
             probes += [f'A_dff{bit}', f'XDECODER:A{bit}_line_far']
         if self.operation in ('write', 'read&write'):

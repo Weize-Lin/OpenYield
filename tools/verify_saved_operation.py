@@ -171,14 +171,29 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
     # Peripheral probe nodes come from actual error cards/pin bindings, never the old column 1 constants.
     for name,role,pin in ((f'XPRECHARGE_{col}','precharge','ENB'),(f'XWRITEDRIVER_{col}','write_enable','EN')):
         binding=instance_pins(lines,name);nodes[role]=binding['pins'][pin]
-    sense_nodes=[]
+    sense_nodes=[];sense_bindings=[];mux_selected={}
     if op!='write':
         latch=instance_pins(lines,'XD_LATCH')
         for name in re.findall(r'(?im)^(XSENSEAMP_\d+)\s',text):
             b=instance_pins(lines,name)
-            if b['pins']['Q'] in latch['pins'].values():sense_nodes.append(b['pins']['EN'])
+            if b['pins']['Q'] in latch['pins'].values():
+                sense_nodes.append(b['pins']['EN']);sense_bindings.append(b['pins'])
         if len(sense_nodes)!=1:issue('evidence_missing','Cannot identify the sense amplifier actually connected to OUT');return out
         nodes['sense']=sense_nodes[0];nodes['out']='OUT'
+        if c.get('column_mux'):
+            sa=sense_bindings[0];muxes=[]
+            for name in re.findall(r'(?im)^(XCOLUMNMUX2_\d+)\s',text):
+                binding=instance_pins(lines,name)['pins']
+                if binding['SA_IN']==sa['IN'] and binding['SA_INB']==sa['INB']:muxes.append((name,binding))
+            if len(muxes)!=1:
+                issue('evidence_missing','Cannot bind the selected sense amplifier to its saved column mux');return out
+            name,mux=muxes[0];selected=col%2
+            if not all(re.match(pin+str(col)+r'(?:_|$)',mux[pin+str(selected)],re.I) for pin in ('BL','BLB')):
+                issue('verification_condition_conflict','Column mux input does not correspond to the experiment target column');return out
+            for index in range(2):
+                role='mux_select'+str(index);nodes[role]=mux['SEL'+str(index)];mux_selected[role]=(index==selected)
+            out['evidence']['column_mux']=dict(instance=name,target_column=col,selected_input=selected,
+                selector_nodes={role:nodes[role] for role in mux_selected},input_pins=mux)
     signals={};missing=[]
     for role,node in nodes.items():
         try:signals[role]=signal(node)
@@ -212,6 +227,8 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
         beginning=numeric(boundary[1]);mask=(t>=beginning)&(t<when)
         wl=mask&(signals['wordline']>=.8*vdd) if 'wordline' in signals else np.zeros(len(t),dtype=bool)
         controls=dict(wordline_high_observed=bool(wl.any()) if 'wordline' in signals else None,precharge_off_during_wordline=bool(wl.any() and (signals['precharge'][wl]>=.8*vdd).all()) if 'precharge' in signals else None)
+        if mux_selected:
+            controls['target_column_selected']=all(bool((signals[role][mask]>=.8*vdd).all()) if selected else bool((signals[role][mask]<=.2*vdd).all()) for role,selected in mux_selected.items()) if all(role in signals for role in mux_selected) else None
         if kind=='read':
             wr=[e for e in edges(t,signals['wordline'],.5*vdd,True) if beginning<=e['value']<when] if 'wordline' in signals else []
             sr=[e for e in edges(t,signals['sense'],.5*vdd,True) if beginning<=e['value']<when] if 'sense' in signals else []

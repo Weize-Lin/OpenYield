@@ -29,7 +29,7 @@ class SavedOperationTests(unittest.TestCase):
                 out['comparison']='存在冲突'
         return out,issue
 
-    def transient(self,op='read',tag='6T',vdd=1.2,missing=None,wrong_data=False,restore=None):
+    def transient(self,op='read',tag='6T',vdd=1.2,missing=None,wrong_data=False,restore=None,mux=None):
         # Minimal schematic only establishes pin names; arrays below are SOFTWARE waves.
         core=f'XSRAM_{tag}_CORE_2X4';cell=f'XSRAM_{tag}_CELL_1_2';q=f'{core}:{cell}:Q';qb=q+'B'
         text=f'''.subckt SRAM_{tag}_CELL_1_2 VDD VSS BL BLB WL
@@ -79,6 +79,12 @@ VDIN2 DIN2 VSS PULSE(0V {vdd}V .3ns .1ns .1ns 4ns 20ns)
             signals['RESTORE']=np.full(len(t),vdd-restore)
             case['outcome_rule_source']={'value':'read_outcomes_v1'}
             if restore>.02*vdd:out['original']['label']='read_functional_failure'
+        if mux:
+            text+='\n.subckt MUX VDD VSS SA_IN SA_INB SEL0 SEL1 BL0 BL1 BLB0 BLB1\n.ends\nXCOLUMNMUX2_1 VDD VSS B BB SEL0 SEL1 '+('BL0' if mux=='wrong_pin' else 'BL2')+' BL3 BLB2 BLB3 MUX\n'
+            case['contract']['column_mux']=True
+            signals['SEL0']=np.full(len(t),0. if mux=='wrong' else vdd)
+            signals['SEL1']=vdd-signals['SEL0']
+            if mux=='missing':missing='SEL0'
         def signal(n):
             if n==missing:raise ValueError('Missing waveform node: '+n)
             return signals[n]
@@ -97,6 +103,26 @@ VDIN2 DIN2 VSS PULSE(0V {vdd}V .3ns .1ns .1ns 4ns 20ns)
     def test_10t_structure_has_its_own_node_prefix(self):
         r=self.transient('read','10T');self.assertEqual(r['comparison'],'支持原判断')
         self.assertIn('10T_CELL_1_2',r['evidence']['waveform']['nodes']['q'])
+
+    def test_mux_selected_column_uses_actual_selector_nodes(self):
+        r=self.transient(mux='correct');self.assertEqual(r['comparison'],'支持原判断')
+        self.assertEqual(r['evidence']['column_mux']['target_column'],2)
+        self.assertEqual(r['evidence']['waveform']['nodes']['mux_select0'],'SEL0')
+        self.assertTrue(r['evidence']['accesses'][0]['controls']['target_column_selected'])
+
+    def test_mux_wrong_selection_cannot_support_even_if_data_are_zero(self):
+        r=self.transient(mux='wrong');self.assertEqual(r['comparison'],'证据不足')
+        self.assertEqual(r['original']['label'],'pass')
+        self.assertFalse(r['evidence']['accesses'][0]['controls']['target_column_selected'])
+
+    def test_mux_missing_selection_keeps_partial_wave_and_label(self):
+        r=self.transient(mux='missing');self.assertEqual(r['comparison'],'证据不足')
+        self.assertEqual(r['original']['label'],'pass');self.assertIn('q',r['evidence']['waveform']['nodes'])
+        self.assertIsNone(r['evidence']['accesses'][0]['controls']['target_column_selected'])
+
+    def test_mux_wrong_column_binding_is_condition_conflict(self):
+        r=self.transient(mux='wrong_pin');self.assertEqual(r['comparison'],'存在冲突')
+        self.assertIn('verification_condition',r['conflict_categories'])
 
     def test_data_condition_conflict_is_not_circuit_failure(self):
         r=self.transient('write',wrong_data=True)
@@ -322,10 +348,10 @@ class TargetProbeExportTests(unittest.TestCase):
         sys.path.insert(0,str(ROOT))
         from yield_estimation.evaluation.run import build_evaluation_case,evaluation_circuit_options,normalize_config
         class BeforeSolver(RuntimeError):pass
-        for cell,op,row in [('6t','read',1),('10t','write',0)]:
+        for cell,op,row,mux in [('6t','read',1,False),('10t','write',0,False),('6t','read',1,True),('10t','read',1,True)]:
             with self.subTest(cell=cell),tempfile.TemporaryDirectory() as temp,redirect_stdout(io.StringIO()):
                 folder=Path(temp)
-                config=normalize_config(dict(case='sram_'+cell+'_'+op,corner='TT',vdd=1.,temperature_c=27,relative_std=.05,u0_positive=True,threshold_ns=1,batch_size=1,budget=1,seed=17,circuit=dict(array=[2,4,False],target=[row,2],cell_type='SRAM_'+cell.upper()+'_CELL',real_cell_mode=0,variation_mode='custom')))
+                config=normalize_config(dict(case='sram_'+cell+'_'+op,corner='TT',vdd=1.,temperature_c=27,relative_std=.05,u0_positive=True,threshold_ns=1,batch_size=1,budget=1,seed=17,circuit=dict(array=[2,4,mux],target=[row,2],cell_type='SRAM_'+cell.upper()+'_CELL',real_cell_mode=0,variation_mode='custom')))
                 options=evaluation_circuit_options(config)
                 with patch('utils.xyce.execute_xyce',side_effect=BeforeSolver('No circuit solve')) as blocked:
                     means,process,bench=build_evaluation_case(config,options,folder,{})
@@ -335,6 +361,8 @@ class TargetProbeExportTests(unittest.TestCase):
                 printed='\n'.join(line for line in deck.splitlines() if line.startswith('.PRINT TRAN'))
                 for node in ('PRE_LINE_TAP2','W_EN_LINE_TAP2','S_EN_LINE_TAP2','SA_ISO_LINE_TAP2','WL_EN_LINE_TAP'+str(row)):
                     self.assertIn('V('+node+')',printed)
+                if mux:
+                    self.assertIn('V(SEL0_LINE_TAP2)',printed);self.assertIn('V(SEL1_LINE_TAP2)',printed)
 
 
 if __name__=='__main__':unittest.main()

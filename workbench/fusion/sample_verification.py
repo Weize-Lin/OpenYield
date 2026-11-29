@@ -362,7 +362,7 @@ class SampleChecks:
         segment=e["selected_segment"]
         if len(blocks)!=e["segments"]:raise ValueError("波形段数量变化。")
         block=blocks[segment];axis=e.get("axis","TIME");t=block[:,header.index(axis)]
-        names=dict(q="存储节点Q",qb="互补存储节点QB",out="读输出OUT",wordline="单元字线",wl_en="字线使能",
+        names=dict(mux_select0="列选择SEL0",mux_select1="列选择SEL1",q="存储节点Q",qb="互补存储节点QB",out="读输出OUT",wordline="单元字线",wl_en="字线使能",
             precharge="预充电控制",sense="感放使能",bl="位线BL",blb="互补位线BLB",write_enable="写驱动使能",v1="旋转扫描V1",v2="旋转扫描V2")
         names={k:v for k,v in names.items() if k in e["nodes"]}
         signals={role:block[:,header.index("V("+e["nodes"][role].upper()+")")] for role in names}
