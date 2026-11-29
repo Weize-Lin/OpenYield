@@ -109,16 +109,24 @@ VDIN2 DIN2 VSS PULSE(0V {vdd}V .3ns .1ns .1ns 4ns 20ns)
         self.assertEqual(r['evidence']['column_mux']['target_column'],2)
         self.assertEqual(r['evidence']['waveform']['nodes']['mux_select0'],'SEL0')
         self.assertTrue(r['evidence']['accesses'][0]['controls']['target_column_selected'])
+        self.assertEqual(r['evidence']['column_mux']['selection_observations'][0]['state'],'target_column_selected')
 
     def test_mux_wrong_selection_cannot_support_even_if_data_are_zero(self):
         r=self.transient(mux='wrong');self.assertEqual(r['comparison'],'证据不足')
         self.assertEqual(r['original']['label'],'pass')
         self.assertFalse(r['evidence']['accesses'][0]['controls']['target_column_selected'])
+        observed=r['evidence']['column_mux']['selection_observations'][0]
+        self.assertEqual(observed['state'],'wrong_column_observed');self.assertEqual(observed['observed_column'],3)
+        self.assertTrue(any('明确选择第3列' in issue['detail'] for issue in r['issues']))
+        self.assertFalse(any('缺少列选择信号：' in issue['detail'] for issue in r['issues']))
 
     def test_mux_missing_selection_keeps_partial_wave_and_label(self):
         r=self.transient(mux='missing');self.assertEqual(r['comparison'],'证据不足')
         self.assertEqual(r['original']['label'],'pass');self.assertIn('q',r['evidence']['waveform']['nodes'])
         self.assertIsNone(r['evidence']['accesses'][0]['controls']['target_column_selected'])
+        self.assertEqual(r['evidence']['column_mux']['selection_observations'][0]['state'],'selection_signal_missing')
+        self.assertTrue(any('缺少列选择信号：' in issue['detail'] for issue in r['issues']))
+        self.assertFalse(any('明确选择第3列' in issue['detail'] for issue in r['issues']))
 
     def test_mux_wrong_column_binding_is_condition_conflict(self):
         r=self.transient(mux='wrong_pin');self.assertEqual(r['comparison'],'存在冲突')

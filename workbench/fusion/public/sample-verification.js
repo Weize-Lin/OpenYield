@@ -80,7 +80,7 @@ window.FusionSampleChecks = (() => {
       detail.append(node("p","hint",r.original?.basis === "previous_saved_replay_report_not_a_production_label"
         ? "此条原判断来自已保存的重放报告，并非当时平台的逐样本原标签；不能冒充新增的平台标签验证。"
         : `原判断来源：${r.original?.basis||"未记录"}`));
-      for(const [title,data] of [["原合格要求及文件/字段来源",r.evidence?.threshold_binding],["原裕量定义、数值与独立结果对照",r.evidence?.margin?.definition_comparison],["独立裕量几何与偏置",r.evidence?.margin],["访问、保持与恢复依据",{accesses:r.evidence?.accesses,restoration:r.evidence?.restoration}],["关键电压与时间（V、s）",{baseline:r.evidence?.baseline,observation:r.evidence?.observation,delay:r.evidence?.delay}],
+      for(const [title,data] of [["原合格要求及文件/字段来源",r.evidence?.threshold_binding],["原裕量定义、数值与独立结果对照",r.evidence?.margin?.definition_comparison],["独立裕量几何与偏置",r.evidence?.margin],["访问、保持与恢复依据",{accesses:r.evidence?.accesses,restoration:r.evidence?.restoration,column_mux:r.evidence?.column_mux}],["关键电压与时间（V、s）",{baseline:r.evidence?.baseline,observation:r.evidence?.observation,delay:r.evidence?.delay}],
         ["输入参数及实际文件位置",{input:r.evidence?.input_row,mapping:r.evidence?.mapping,sources:r.sources}], ["冲突类别、规则与缺口",{rule:r.rule,categories:r.conflict_categories,issues:r.issues}]]){
         const d=node("details");d.append(node("summary","",title),node("pre","",ctx.pretty(data)));detail.append(d);
       }

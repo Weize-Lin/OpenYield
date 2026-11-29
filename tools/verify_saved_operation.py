@@ -229,6 +229,28 @@ def transient_observation(out,case,text,t,loc,signal,threshold,issue,complete,fi
         controls=dict(wordline_high_observed=bool(wl.any()) if 'wordline' in signals else None,precharge_off_during_wordline=bool(wl.any() and (signals['precharge'][wl]>=.8*vdd).all()) if 'precharge' in signals else None)
         if mux_selected:
             controls['target_column_selected']=all(bool((signals[role][mask]>=.8*vdd).all()) if selected else bool((signals[role][mask]<=.2*vdd).all()) for role,selected in mux_selected.items()) if all(role in signals for role in mux_selected) else None
+            selection=dict(cycle=int(cycle),window_s=[beginning,when],target_column=col,
+                expected_high_node=next(nodes[role] for role,selected in mux_selected.items() if selected),
+                missing_nodes=[nodes[role] for role in mux_selected if role not in signals],levels={})
+            for role in mux_selected:
+                if role in signals and mask.any():
+                    y=signals[role][mask]
+                    selection['levels'][role]=dict(node=nodes[role],minimum_v=float(y.min()),maximum_v=float(y.max()),
+                        logic='high' if (y>=.8*vdd).all() else 'low' if (y<=.2*vdd).all() else 'not_stable_logic')
+            if selection['missing_nodes']:
+                selection['state']='selection_signal_missing'
+                issue('evidence_missing','缺少列选择信号：'+', '.join(selection['missing_nodes'])+'；无法确认目标第'+str(col)+'列是否接通，不是已观察到选错列。列号从0开始。')
+            elif not mask.any():
+                selection['state']='selection_window_missing'
+                issue('evidence_missing','列选择观察窗口没有保存点，不能判断选择电平。')
+            elif all(selection['levels'][role]['logic']==('low' if selected else 'high') for role,selected in mux_selected.items()):
+                selection.update(state='wrong_column_observed',observed_column=col//2*2+1-col%2)
+                issue('evidence_missing','已保存的SEL电平明确选择第'+str(selection['observed_column'])+'列，任务目标是第'+str(col)+'列（列号从0开始）；即使OUT值相同，也不能确认目标单元读出。不是缺少选择信号。')
+            elif not controls['target_column_selected']:
+                selection['state']='selection_levels_mismatch'
+                issue('evidence_missing','已保存的SEL电平不满足目标列选择要求，或存在中间电平/切换；这不是缺少信号，也不能直接认定稳定选中了另一列。')
+            else:selection['state']='target_column_selected'
+            out['evidence']['column_mux'].setdefault('selection_observations',[]).append(selection)
         if kind=='read':
             wr=[e for e in edges(t,signals['wordline'],.5*vdd,True) if beginning<=e['value']<when] if 'wordline' in signals else []
             sr=[e for e in edges(t,signals['sense'],.5*vdd,True) if beginning<=e['value']<when] if 'sense' in signals else []
