@@ -29,9 +29,17 @@ def finite_number(value, name):
 
 
 def normalize_estimator(estimator, base_directory, budget):
+    estimator = dict(estimator)
+    if "allow_hscs_mixed_search" in estimator:
+        if estimator.get("algorithm") != "hscs":
+            raise ValueError("Removed HSCS search flag is not a setting for other algorithms")
+        # False in frozen historical hold configurations never enabled a call.
+        # Retain import compatibility, but expose no new execution switch.
+        if estimator.pop("allow_hscs_mixed_search") is not False:
+            raise ValueError("HSCS auxiliary-write search has been removed. Historical runs remain readable; new read searches use the configured read target. Do not silently replay old mixed-search settings.")
     require_keys(estimator, ("id", "algorithm", "mode", "initialization", "center_selection",
                              "initial_pool", "proposal", "initial_batch", "initial_failures",
-                             "estimation_batch", "estimation_draws", "allow_hscs_mixed_search",
+                             "estimation_batch", "estimation_draws",
                              "hscs_search_origin", "hscs_search_max_simulations"), "estimator")
     result = dict(estimator)
     name = result.get("algorithm")
@@ -53,10 +61,8 @@ def normalize_estimator(estimator, base_directory, budget):
         if set(result) - {"id", "algorithm", "mode"}:
             raise ValueError("Direct MC uses experiment settings, with no seed or proposal strategies")
         return result
-    if ({"allow_hscs_mixed_search", "hscs_search_origin", "hscs_search_max_simulations"} & result.keys()) and name != "hscs":
+    if ({"hscs_search_origin", "hscs_search_max_simulations"} & result.keys()) and name != "hscs":
         raise ValueError("HSCS search options are only valid for HSCS")
-    if "allow_hscs_mixed_search" in result and type(result["allow_hscs_mixed_search"]) is not bool:
-        raise ValueError("allow_hscs_mixed_search must be boolean")
     for key, default in (("initial_batch", 2), ("initial_failures", 1), ("estimation_batch", 1)):
         result[key] = positive_int(result.get(key, default), key)
     if "estimation_draws" in result:

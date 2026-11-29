@@ -1,3 +1,5 @@
+> 当前读测评已移除HSCS辅助写选项和实际调用，保留同操作/同目标的搜索及独立写测评。见[读搜索策略变更与离线证据](../../docs/research/READ_SEARCH_POLICY.md)。三项真实电路验收及未通过的核验范围见[有限验收结果](../../docs/research/sample_verification/CLOSEOUT_RESULT.md)。下文历史整合与固定案例说明保留，不代表本次新版HSCS已做真实仿真。
+
 # OpenYield Fusion 良率评测工作台
 
 Fusion 把现有 OpenYield 实验和分析入口接成跨电路工作台。算法、工艺与失效判定仍由
@@ -162,6 +164,10 @@ python workbench/fusion/tools/build_demo.py --job <任务ID> \
 ## 归属与范围
 
 OpenYield 原项目及双方协作贡献继续按 Apache-2.0 保留，见 `NOTICE`、Git 历史及原有说明。
-整合没有改变 MC/MNIS/AIS/ACS/HSCS 的算法策略、模型或门限，没有接入 TabPFN/GPU、代码上传或服务器部署。
+Fusion最初整合时没有改变 MC/MNIS/AIS/ACS/HSCS 的算法策略、模型或门限；后续HSCS读搜索变更见本页顶部说明，没有接入 TabPFN/GPU、代码上传或服务器部署。
 离线接入检查和后续真实验收分别留档；新工作台已完成上述两个 MC 任务的 Xyce 闭环。
 这不覆盖所有配置、其他四种算法或真实异常分支，也不构成算法精度认证。
+
+## 样本核验首版（待合入）
+
+现有任务详情新增只读核验，原标签和良率不回写。请先读[启动、新任务、旧结果与支持范围](SAMPLE_VERIFICATION.md)；研发审查见[完整整合说明](../../docs/research/sample_verification/INTEGRATION.md)。当前只在本地交付分支可用，尚未进入日常开发版。

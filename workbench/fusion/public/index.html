@@ -7,7 +7,8 @@
   <title>OpenYield · 科研工作台</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <script src="/sample-verification.js" defer></script>
+<script src="/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -108,8 +109,6 @@
               <p class="hint">预算与抽样上限原先相同时，仅修改预算会同步两者；单独设置过的抽样上限不会被覆盖。</p>
               <h4>启用算法</h4><div id="algorithms" class="algorithms"></div>
               <p class="hint">同算法可保留多个策略 ID，沿用 JSON 中的顺序。取消算法会在写入时移除该算法的全部策略。</p>
-              <label class="check"><input id="mixed" type="checkbox">启用 HSCS 历史辅助写搜索</label>
-              <p id="mixed-note" class="hint" hidden>仅供读测评。辅助写在末行末列，沿用读门限且占用预算；方法合理性需单独研究。</p>
               <div id="profile-list" class="profile-list"></div>
               <button type="submit" class="secondary">将表单写入 JSON</button>
             </fieldset>
@@ -148,6 +147,7 @@
         <div id="detail-tabs" class="tabs" role="tablist" aria-label="证据类型">
           <button id="tab-summary" type="button" role="tab" aria-selected="true" aria-controls="detail-panel" data-kind="summary">概览</button>
           <button id="tab-samples" type="button" role="tab" aria-selected="false" aria-controls="detail-panel" data-kind="samples" tabindex="-1">样本</button>
+          <button id="tab-verification" type="button" role="tab" aria-selected="false" aria-controls="detail-panel" data-kind="verification" tabindex="-1">样本核验</button>
           <button id="tab-config" type="button" role="tab" aria-selected="false" aria-controls="detail-panel" data-kind="config" tabindex="-1">配置</button>
           <button id="tab-report" type="button" role="tab" aria-selected="false" aria-controls="detail-panel" data-kind="report" tabindex="-1">原报告</button>
           <button id="tab-log" type="button" role="tab" aria-selected="false" aria-controls="detail-panel" data-kind="log" tabindex="-1">日志</button>

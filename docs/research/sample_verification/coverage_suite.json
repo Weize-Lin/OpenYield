@@ -1,0 +1,238 @@
+{
+  "name": "核验器四个具体覆盖缺口",
+  "experiments": [
+    {
+      "name": "ten_read_mid",
+      "config": {
+        "schema_version": 1,
+        "experiment": {
+          "case": "sram_10t_read",
+          "corner": "TT",
+          "vdd": 1.0,
+          "temperature_c": 27,
+          "relative_std": 0.05,
+          "u0_positive": true,
+          "threshold_ns": 1,
+          "batch_size": 3,
+          "circuit": {
+            "array": [
+              2,
+              3,
+              false
+            ],
+            "corner": "TT",
+            "cell_type": "SRAM_10T_CELL",
+            "cell_6t": null,
+            "operation": "read",
+            "variation_mode": "custom",
+            "real_cell_mode": 0,
+            "w_rc": true,
+            "target": [
+              1,
+              1
+            ],
+            "interconnect_config": null,
+            "vdd": 1.0,
+            "temperature_c": 27
+          }
+        },
+        "budget_unit": "xyce_samples",
+        "budget_per_algorithm": 3,
+        "max_algorithm_draws": 3,
+        "seeds": [
+          2026112901
+        ],
+        "estimators": [
+          {
+            "id": "mc",
+            "algorithm": "mc",
+            "mode": "reference"
+          }
+        ],
+        "execution": {
+          "task_timeout_seconds": 180,
+          "experiment_timeout_seconds": 200,
+          "task_kill_grace_seconds": 10,
+          "experiment_kill_grace_seconds": 10,
+          "order": "estimator_major"
+        }
+      },
+      "references": []
+    },
+    {
+      "name": "six_write_mid",
+      "config": {
+        "schema_version": 1,
+        "experiment": {
+          "case": "sram_6t_write",
+          "corner": "TT",
+          "vdd": 1.0,
+          "temperature_c": 27,
+          "relative_std": 0.05,
+          "u0_positive": true,
+          "threshold_ns": 1,
+          "batch_size": 3,
+          "circuit": {
+            "array": [
+              2,
+              4,
+              false
+            ],
+            "corner": "TT",
+            "cell_type": "SRAM_6T_CELL",
+            "cell_6t": null,
+            "operation": "write",
+            "variation_mode": "custom",
+            "real_cell_mode": 0,
+            "w_rc": true,
+            "target": [
+              1,
+              2
+            ],
+            "interconnect_config": null,
+            "vdd": 1.0,
+            "temperature_c": 27
+          }
+        },
+        "budget_unit": "xyce_samples",
+        "budget_per_algorithm": 3,
+        "max_algorithm_draws": 3,
+        "seeds": [
+          2026112902
+        ],
+        "estimators": [
+          {
+            "id": "mc",
+            "algorithm": "mc",
+            "mode": "reference"
+          }
+        ],
+        "execution": {
+          "task_timeout_seconds": 180,
+          "experiment_timeout_seconds": 200,
+          "task_kill_grace_seconds": 10,
+          "experiment_kill_grace_seconds": 10,
+          "order": "estimator_major"
+        }
+      },
+      "references": []
+    },
+    {
+      "name": "ten_nominal_snapshot",
+      "config": {
+        "schema_version": 1,
+        "experiment": {
+          "case": "sram_10t_read",
+          "corner": "TT",
+          "vdd": 1.0,
+          "temperature_c": 27,
+          "relative_std": 0.05,
+          "u0_positive": false,
+          "threshold_ns": 1,
+          "batch_size": 1,
+          "circuit": {
+            "array": [
+              2,
+              3,
+              false
+            ],
+            "corner": "TT",
+            "cell_type": "SRAM_10T_CELL",
+            "cell_6t": null,
+            "operation": "read",
+            "variation_mode": "nominal",
+            "real_cell_mode": 0,
+            "w_rc": true,
+            "target": [
+              1,
+              1
+            ],
+            "interconnect_config": null,
+            "vdd": 1.0,
+            "temperature_c": 27
+          }
+        },
+        "budget_unit": "xyce_samples",
+        "budget_per_algorithm": 1,
+        "max_algorithm_draws": 1,
+        "seeds": [
+          2026112903
+        ],
+        "estimators": [
+          {
+            "id": "mc",
+            "algorithm": "mc",
+            "mode": "legacy"
+          }
+        ],
+        "execution": {
+          "task_timeout_seconds": 180,
+          "experiment_timeout_seconds": 200,
+          "task_kill_grace_seconds": 10,
+          "experiment_kill_grace_seconds": 10,
+          "order": "estimator_major"
+        }
+      },
+      "references": []
+    },
+    {
+      "name": "six_read_mux",
+      "config": {
+        "schema_version": 1,
+        "experiment": {
+          "case": "sram_6t_read",
+          "corner": "TT",
+          "vdd": 1.0,
+          "temperature_c": 27,
+          "relative_std": 0.05,
+          "u0_positive": true,
+          "threshold_ns": 1,
+          "batch_size": 3,
+          "circuit": {
+            "array": [
+              2,
+              4,
+              true
+            ],
+            "corner": "TT",
+            "cell_type": "SRAM_6T_CELL",
+            "cell_6t": null,
+            "operation": "read",
+            "variation_mode": "custom",
+            "real_cell_mode": 0,
+            "w_rc": true,
+            "target": [
+              1,
+              2
+            ],
+            "interconnect_config": null,
+            "vdd": 1.0,
+            "temperature_c": 27
+          }
+        },
+        "budget_unit": "xyce_samples",
+        "budget_per_algorithm": 3,
+        "max_algorithm_draws": 3,
+        "seeds": [
+          2026112904
+        ],
+        "estimators": [
+          {
+            "id": "mc",
+            "algorithm": "mc",
+            "mode": "reference"
+          }
+        ],
+        "execution": {
+          "task_timeout_seconds": 180,
+          "experiment_timeout_seconds": 200,
+          "task_kill_grace_seconds": 10,
+          "experiment_kill_grace_seconds": 10,
+          "order": "estimator_major"
+        }
+      },
+      "references": []
+    }
+  ],
+  "time_limit_seconds": 900
+}

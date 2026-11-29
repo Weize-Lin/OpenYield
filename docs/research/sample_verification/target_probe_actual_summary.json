@@ -1,0 +1,138 @@
+{
+  "job": "f744c6fdc7f34af99f383003cf508a6b",
+  "check": "46942981d0de4875950f3e8e2e8922b1",
+  "configuration_matches_frozen": true,
+  "actual_input_shape": [
+    1,
+    144
+  ],
+  "actual_input_equals_table": true,
+  "required_nodes": [
+    {
+      "node": "PRE_LINE_TAP2",
+      "column_index": 57,
+      "minimum_v": -0.0107263481,
+      "maximum_v": 0.919208601,
+      "saved_points": 1901
+    },
+    {
+      "node": "W_EN_LINE_TAP2",
+      "column_index": 62,
+      "minimum_v": -0.0120328416,
+      "maximum_v": 0.017459507,
+      "saved_points": 1901
+    },
+    {
+      "node": "S_EN_LINE_TAP2",
+      "column_index": 67,
+      "minimum_v": -0.0100421384,
+      "maximum_v": 0.916407885,
+      "saved_points": 1901
+    },
+    {
+      "node": "SA_ISO_LINE_TAP2",
+      "column_index": 72,
+      "minimum_v": -0.0108167209,
+      "maximum_v": 0.919205386,
+      "saved_points": 1901
+    },
+    {
+      "node": "WL_EN_LINE_TAP1",
+      "column_index": 75,
+      "minimum_v": -0.00982971106,
+      "maximum_v": 0.918813426,
+      "saved_points": 1901
+    }
+  ],
+  "verifier_node_bindings": {
+    "q": "XSRAM_6T_CORE_2X4:XSRAM_6T_CELL_1_2:Q",
+    "qb": "XSRAM_6T_CORE_2X4:XSRAM_6T_CELL_1_2:QB",
+    "wl_en": "WL_EN",
+    "wordline": "XSRAM_6T_CORE_2X4:WL1_tap2",
+    "bl": "XSRAM_6T_CORE_2X4:BL2_tap1",
+    "blb": "XSRAM_6T_CORE_2X4:BLB2_tap1",
+    "precharge": "PRE_line_tap2",
+    "write_enable": "w_en_line_tap2",
+    "sense": "s_en_line_tap2",
+    "out": "OUT"
+  },
+  "extra_saved_probes_note": "SA_ISO_LINE_TAP2 and WL_EN_LINE_TAP1 are saved; verifier uses selected cell wordline and canonical global WL_EN for original delay definition, not an invented additional control rule.",
+  "original_label": {
+    "sample": "1",
+    "batch": "batch_0000",
+    "xyce_run": "0",
+    "read_delay_s": "1.301256e-09",
+    "outcome": "timing_failure"
+  },
+  "comparison": "支持原判断",
+  "circuit_observation": "functional_pass",
+  "timing_observation": "failure",
+  "delay": {
+    "trigger": {
+      "value": 3.8379420153721854e-09,
+      "lo": 3.83e-09,
+      "hi": 3.84e-09
+    },
+    "target": {
+      "value": 5.139240677224823e-09,
+      "lo": 5.13e-09,
+      "hi": 5.14e-09
+    },
+    "native_s": 1.301256e-09,
+    "threshold_s": 1e-09,
+    "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.45 RISE=1 TARG V(OUT)=0.45 FALL=1",
+    "bracket_meaning": "Saved event endpoints, not solver error bounds",
+    "bracket_s": [
+      1.2900000000000003e-09,
+      1.3099999999999998e-09
+    ],
+    "interpolated_s": 1.3012986618526375e-09
+  },
+  "original_files_checked": 44,
+  "original_changed": [],
+  "web_cli_entire_results_equal": true,
+  "downloads": [
+    {
+      "name": "samples.csv",
+      "sha256": "5005d85b7969a0b61b67bda5d47131501d9d47eb8b95107c7ff92ac6463f6ffd",
+      "bytes": 680,
+      "saved_equal": true
+    },
+    {
+      "name": "check.json",
+      "sha256": "8cfdc55fea23c8622db4c355da2c30a37d1becb1cae321962a6bb11f7ef9e691",
+      "bytes": 28861,
+      "saved_equal": true
+    }
+  ],
+  "new_solver_executions_during_verification": 0,
+  "resources": {
+    "submitted_rows": 1,
+    "returned_rows": 1,
+    "batches": 1,
+    "solve_processes": 1,
+    "attempted_parameter_rows": 1,
+    "retries": 0,
+    "version_queries": 1,
+    "solve_wall_seconds": 19.289774267999974,
+    "estimator_wall_seconds": null,
+    "web_job_elapsed_seconds": 34.756539
+  },
+  "raw_solver_completed_rows_field": null,
+  "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+  "solver_sha256": "13971579e5902562364d9b5bb53ad23ab19990907b44fe93a887d71cd9b7480e",
+  "limitations": [
+    "Single designated task, not yield or algorithm accuracy evidence.",
+    "Old missing control columns remain absent.",
+    "No new HSCS algorithm experiment or senior branch integration."
+  ],
+  "execution_revision": "5c9761ea23b7fd99ebffbbb4ba2412b4b5502830",
+  "execution_clean": true,
+  "execution_date_beijing": "2026-11-26",
+  "archived_date_beijing": "2026-11-29",
+  "config_file": "target_probe_config.json",
+  "config_sha256": "9488d2398ce34db6ab151fb1c2f45cce377a13de24ca1c8fbf736219677b3ff5",
+  "actual_receipt_sha256": "5d1da1a8b3263879fbe829b64d15ad819162bdca5114e8e03c5d0731b9ed98ff",
+  "full_evidence_public": false,
+  "public_evidence_scope": "Small saved numeric summary only; not sufficient to reconstruct the unpublished complete run."
+}

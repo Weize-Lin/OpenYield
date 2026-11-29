@@ -1,0 +1,1229 @@
+{
+  "job": "86be9f7ceff14be683bf3a69155dfafa",
+  "execution_source": "1eab51c160d0a56469c9b55255ff88d96cfe1e89",
+  "execution_clean": true,
+  "frozen_configuration_sha256": "cbc83ee9c16762924d8b53ad96edeed1561180a44cb24508fca03246b4075db7",
+  "frozen_receipt_sha256": "2df1703e8d6987f0f415e746baceeaf306f025d16aa0fb6138650d9cf8827555",
+  "cost": {
+    "wall_seconds": 247.304431,
+    "submissions": 10,
+    "solve_processes": 4,
+    "attempted_rows": 10,
+    "retries": 0,
+    "version_queries": 4,
+    "bytes_in_task": 49785813
+  },
+  "unchanged_original_files": 167,
+  "new_solver_calls_during_verification": 0,
+  "reason_fix_source": "1a7680cb949c54e80315ac62727bab3dc90fcbbf",
+  "full_evidence_status": "Retained locally; not a published raw waveform package",
+  "groups": [
+    {
+      "group": "A",
+      "name": "ten_read_mid",
+      "samples": 3,
+      "status": "complete",
+      "allowed_seconds": 899.9999984609999,
+      "source": "1eab51c160d0a56469c9b55255ff88d96cfe1e89",
+      "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+      "solver_sha256": "13971579e5902562364d9b5bb53ad23ab19990907b44fe93a887d71cd9b7480e",
+      "solver_version": "Xyce DEVELOPMENT-202312200606-(Public_Release-7.4.0-36-gb7bb12d8)-opensource"
+    },
+    {
+      "group": "B",
+      "name": "six_write_mid",
+      "samples": 3,
+      "status": "complete",
+      "allowed_seconds": 828.7918621829999,
+      "source": "1eab51c160d0a56469c9b55255ff88d96cfe1e89",
+      "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+      "solver_sha256": "13971579e5902562364d9b5bb53ad23ab19990907b44fe93a887d71cd9b7480e",
+      "solver_version": "Xyce DEVELOPMENT-202312200606-(Public_Release-7.4.0-36-gb7bb12d8)-opensource"
+    },
+    {
+      "group": "C",
+      "name": "ten_nominal_snapshot",
+      "samples": 1,
+      "status": "complete",
+      "allowed_seconds": 756.259290572,
+      "source": "1eab51c160d0a56469c9b55255ff88d96cfe1e89",
+      "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+      "solver_sha256": "13971579e5902562364d9b5bb53ad23ab19990907b44fe93a887d71cd9b7480e",
+      "solver_version": "Xyce DEVELOPMENT-202312200606-(Public_Release-7.4.0-36-gb7bb12d8)-opensource"
+    },
+    {
+      "group": "D",
+      "name": "six_read_mux",
+      "samples": 3,
+      "status": "complete",
+      "allowed_seconds": 726.854104199,
+      "source": "1eab51c160d0a56469c9b55255ff88d96cfe1e89",
+      "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+      "solver_sha256": "13971579e5902562364d9b5bb53ad23ab19990907b44fe93a887d71cd9b7480e",
+      "solver_version": "Xyce DEVELOPMENT-202312200606-(Public_Release-7.4.0-36-gb7bb12d8)-opensource"
+    }
+  ],
+  "samples": [
+    {
+      "group": "A",
+      "sample": "1",
+      "original_label": "pass",
+      "original_metric_s": 7.231798e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 0,
+      "segments": 3,
+      "points": 2101,
+      "wave_sha256": "bc1c1cd6712ef0e81edb826df294e320927e44c49c6c04ce26e93b350d5d8699",
+      "segment_sha256": "c0302a264345f80865ae1f264f00529add4a1cb90a21b8968afdfa8364b88187",
+      "delay": {
+        "trigger": {
+          "value": 3.608145783042612e-09,
+          "lo": 3.6e-09,
+          "hi": 3.61e-09
+        },
+        "target": {
+          "value": 4.332015526663653e-09,
+          "lo": 4.33e-09,
+          "hi": 4.34e-09
+        },
+        "native_s": 7.231798e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.199999999999996e-10,
+          7.400000000000003e-10
+        ],
+        "interpolated_s": 7.23869743621041e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            3e-09,
+            7.8e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                5.18220034e-06,
+                5.18077072e-06
+              ],
+              "lines": [
+                781,
+                782
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999989666,
+                0.999989665
+              ],
+              "lines": [
+                781,
+                782
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.23218568e-05,
+                2.23219829e-05
+              ],
+              "lines": [
+                781,
+                782
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_10T_CORE_2X3:WL1_tap1",
+              "range_v": [
+                -0.00523334414,
+                1.00999268
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap1",
+              "range_v": [
+                -0.00486758843,
+                1.00074201
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap1",
+              "range_v": [
+                -0.00557306342,
+                0.999996705
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap1",
+              "range_v": [
+                -0.0173521879,
+                0.000891043884
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "A",
+      "sample": "2",
+      "original_label": "pass",
+      "original_metric_s": 7.231667e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 1,
+      "segments": 3,
+      "points": 2101,
+      "wave_sha256": "bc1c1cd6712ef0e81edb826df294e320927e44c49c6c04ce26e93b350d5d8699",
+      "segment_sha256": "d97d8305bfe3c22a1ef269597c19c64a2ec7525c909cd7288fe2ea569d24e1cc",
+      "delay": {
+        "trigger": {
+          "value": 3.6081447270604008e-09,
+          "lo": 3.6e-09,
+          "hi": 3.61e-09
+        },
+        "target": {
+          "value": 4.332059999670811e-09,
+          "lo": 4.33e-09,
+          "hi": 4.34e-09
+        },
+        "native_s": 7.231667e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.199999999999996e-10,
+          7.400000000000003e-10
+        ],
+        "interpolated_s": 7.239152726104099e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            3e-09,
+            7.8e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                7.41487905e-06,
+                7.41488126e-06
+              ],
+              "lines": [
+                2882,
+                2883
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999989733,
+                0.999989733
+              ],
+              "lines": [
+                2882,
+                2883
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.23220697e-05,
+                2.23220915e-05
+              ],
+              "lines": [
+                2882,
+                2883
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_10T_CORE_2X3:WL1_tap1",
+              "range_v": [
+                -0.00523237305,
+                1.01027604
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap1",
+              "range_v": [
+                -0.00486759433,
+                1.00074485
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap1",
+              "range_v": [
+                -0.00564260701,
+                0.999996631
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap1",
+              "range_v": [
+                -0.0173405079,
+                0.000884353033
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "A",
+      "sample": "3",
+      "original_label": "pass",
+      "original_metric_s": 7.231067e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 2,
+      "segments": 3,
+      "points": 2101,
+      "wave_sha256": "bc1c1cd6712ef0e81edb826df294e320927e44c49c6c04ce26e93b350d5d8699",
+      "segment_sha256": "671b27915bf2ef15423ad3ccde15b822c28de3efbb4703ff8cc820c0c789935d",
+      "delay": {
+        "trigger": {
+          "value": 3.608145197241667e-09,
+          "lo": 3.6e-09,
+          "hi": 3.61e-09
+        },
+        "target": {
+          "value": 4.3320526803208014e-09,
+          "lo": 4.33e-09,
+          "hi": 4.34e-09
+        },
+        "native_s": 7.231067e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.199999999999996e-10,
+          7.400000000000003e-10
+        ],
+        "interpolated_s": 7.239074830791345e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            3e-09,
+            7.8e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                7.00646393e-06,
+                7.00349901e-06
+              ],
+              "lines": [
+                4983,
+                4984
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999990469,
+                0.999990466
+              ],
+              "lines": [
+                4983,
+                4984
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.23220853e-05,
+                2.23221293e-05
+              ],
+              "lines": [
+                4983,
+                4984
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_10T_CORE_2X3:WL1_tap1",
+              "range_v": [
+                -0.00523249134,
+                1.00995282
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap1",
+              "range_v": [
+                -0.00486759057,
+                1.0007413
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap1",
+              "range_v": [
+                -0.00575294621,
+                0.999996618
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap1",
+              "range_v": [
+                -0.0172982678,
+                0.000938734676
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "B",
+      "sample": "1",
+      "original_label": "pass",
+      "original_metric_s": 1.065986e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 0,
+      "segments": 3,
+      "points": 1901,
+      "wave_sha256": "00fc2d6445d5473a281d6e79858a84bf6fd55de46d2149ca91606199724d6ba6",
+      "segment_sha256": "9038c52713022e4a1d6e5c237386c0fc65977cfa80c7f638f833fdc0db0d8951",
+      "delay": {
+        "trigger": {
+          "value": 3.728218009092591e-09,
+          "lo": 3.72e-09,
+          "hi": 3.73e-09
+        },
+        "target": {
+          "value": 3.8358814521332275e-09,
+          "lo": 3.83e-09,
+          "hi": 3.84e-09
+        },
+        "native_s": 1.065986e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TWRITE_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(XSRAM_6T_CORE_2x4:XSRAM_6T_CELL_1_2:Q)=0.90 RISE=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          1.0000000000000007e-10,
+          1.2e-10
+        ],
+        "interpolated_s": 1.0766344304063615e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            2.8e-09,
+            7.12e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999984969,
+                0.99998497
+              ],
+              "lines": [
+                713,
+                714
+              ]
+            },
+            "qb": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.20373274e-05,
+                2.19902088e-05
+              ],
+              "lines": [
+                713,
+                714
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_6T_CORE_2X4:WL1_tap2",
+              "range_v": [
+                -0.00903082754,
+                1.00220412
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap2",
+              "range_v": [
+                -0.0102908997,
+                1.0017667
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap2",
+              "range_v": [
+                -0.00734515827,
+                1.00092424
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "B",
+      "sample": "2",
+      "original_label": "pass",
+      "original_metric_s": 1.013876e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 1,
+      "segments": 3,
+      "points": 1901,
+      "wave_sha256": "00fc2d6445d5473a281d6e79858a84bf6fd55de46d2149ca91606199724d6ba6",
+      "segment_sha256": "672c6d9969921b2616a8d4e508d64887dac86ec0e8c782e66590ea41a451fc92",
+      "delay": {
+        "trigger": {
+          "value": 3.728217868226125e-09,
+          "lo": 3.72e-09,
+          "hi": 3.73e-09
+        },
+        "target": {
+          "value": 3.829801739662538e-09,
+          "lo": 3.82e-09,
+          "hi": 3.83e-09
+        },
+        "native_s": 1.013876e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TWRITE_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(XSRAM_6T_CORE_2x4:XSRAM_6T_CELL_1_2:Q)=0.90 RISE=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          8.999999999999948e-11,
+          1.1000000000000024e-10
+        ],
+        "interpolated_s": 1.0158387143641242e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            2.8e-09,
+            7.12e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999982124,
+                0.999982124
+              ],
+              "lines": [
+                2614,
+                2615
+              ]
+            },
+            "qb": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.13196949e-05,
+                2.12732859e-05
+              ],
+              "lines": [
+                2614,
+                2615
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_6T_CORE_2X4:WL1_tap2",
+              "range_v": [
+                -0.00903072765,
+                1.00208596
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap2",
+              "range_v": [
+                -0.0102909007,
+                1.00176671
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap2",
+              "range_v": [
+                -0.00734522103,
+                1.00090888
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "B",
+      "sample": "3",
+      "original_label": "pass",
+      "original_metric_s": 1.05864e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 2,
+      "segments": 3,
+      "points": 1901,
+      "wave_sha256": "00fc2d6445d5473a281d6e79858a84bf6fd55de46d2149ca91606199724d6ba6",
+      "segment_sha256": "abcdd85018da030088065874a6b5c93af9257d48d3da687acb1e4a28fe56f876",
+      "delay": {
+        "trigger": {
+          "value": 3.728217575713592e-09,
+          "lo": 3.72e-09,
+          "hi": 3.73e-09
+        },
+        "target": {
+          "value": 3.835192751683514e-09,
+          "lo": 3.83e-09,
+          "hi": 3.84e-09
+        },
+        "native_s": 1.05864e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TWRITE_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(XSRAM_6T_CORE_2x4:XSRAM_6T_CELL_1_2:Q)=0.90 RISE=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          1.0000000000000007e-10,
+          1.2e-10
+        ],
+        "interpolated_s": 1.0697517596992189e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            2.8e-09,
+            7.12e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999983433,
+                0.999983433
+              ],
+              "lines": [
+                4515,
+                4516
+              ]
+            },
+            "qb": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.16989049e-05,
+                2.16518557e-05
+              ],
+              "lines": [
+                4515,
+                4516
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_6T_CORE_2X4:WL1_tap2",
+              "range_v": [
+                -0.00903093054,
+                1.002204
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap2",
+              "range_v": [
+                -0.0102909019,
+                1.00176675
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap2",
+              "range_v": [
+                -0.0073453569,
+                1.00094107
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "C",
+      "sample": "1",
+      "original_label": "pass",
+      "original_metric_s": 7.231244e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 0,
+      "segments": 1,
+      "points": 2101,
+      "wave_sha256": "0129d5594282c7002caa629878fd52ee95b8b3eb94123dd1ecb7cf007a17e77c",
+      "segment_sha256": "ccc2d08328332675c1c275fe44334f62cc6c01f03fdeec01b42dfd0c03632cf8",
+      "delay": {
+        "trigger": {
+          "value": 3.608145177175423e-09,
+          "lo": 3.6e-09,
+          "hi": 3.61e-09
+        },
+        "target": {
+          "value": 4.33204061842292e-09,
+          "lo": 4.33e-09,
+          "hi": 4.34e-09
+        },
+        "native_s": 7.231244e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.199999999999996e-10,
+          7.400000000000003e-10
+        ],
+        "interpolated_s": 7.238954412474975e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            3e-09,
+            7.8e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                6.5036682e-06,
+                6.50255959e-06
+              ],
+              "lines": [
+                781,
+                782
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999989327,
+                0.999989326
+              ],
+              "lines": [
+                781,
+                782
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.22361967e-05,
+                2.22440059e-05
+              ],
+              "lines": [
+                781,
+                782
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_10T_CORE_2X3:WL1_tap1",
+              "range_v": [
+                -0.00523241089,
+                1.01032162
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap1",
+              "range_v": [
+                -0.00486759247,
+                1.00074653
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap1",
+              "range_v": [
+                -0.00574487212,
+                1.00000709
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap1",
+              "range_v": [
+                -0.0173168247,
+                0.000860431857
+              ]
+            }
+          },
+          "raw_selectors": {}
+        }
+      ],
+      "column_mux": null
+    },
+    {
+      "group": "D",
+      "sample": "1",
+      "original_label": "pass",
+      "original_metric_s": 7.464109e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 0,
+      "segments": 3,
+      "points": 2001,
+      "wave_sha256": "4a11f80bc2ab4a632c0e65cb2f0dfbbb421f710c6d9863892cb95523de381f24",
+      "segment_sha256": "4d77146b940aadf3f26047b7ed947b76bfb15574f05a38bf669147a9fbf8afff",
+      "delay": {
+        "trigger": {
+          "value": 3.5067766826113193e-09,
+          "lo": 3.5e-09,
+          "hi": 3.51e-09
+        },
+        "target": {
+          "value": 4.254135161688169e-09,
+          "lo": 4.25e-09,
+          "hi": 4.26e-09
+        },
+        "native_s": 7.464109e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.399999999999999e-10,
+          7.599999999999999e-10
+        ],
+        "interpolated_s": 7.473584790768499e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            2.9e-09,
+            7.46e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.67372045e-06,
+                2.67376823e-06
+              ],
+              "lines": [
+                747,
+                748
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999987443,
+                0.999987443
+              ],
+              "lines": [
+                747,
+                748
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.23245868e-05,
+                2.23243642e-05
+              ],
+              "lines": [
+                747,
+                748
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_6T_CORE_2X4:WL1_tap2",
+              "range_v": [
+                -0.00502981422,
+                1.00985436
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap2",
+              "range_v": [
+                -0.00904166883,
+                1.00024384
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap2",
+              "range_v": [
+                -0.00201061804,
+                0.999996651
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap2",
+              "range_v": [
+                -0.0123902533,
+                0.000802965994
+              ]
+            }
+          },
+          "raw_selectors": {
+            "mux_select0": {
+              "node": "SEL0_line_tap2",
+              "range_v": [
+                0.999997335,
+                1.00000111
+              ]
+            },
+            "mux_select1": {
+              "node": "SEL1_line_tap2",
+              "range_v": [
+                -1.78330134e-06,
+                6.12697791e-07
+              ]
+            }
+          }
+        }
+      ],
+      "column_mux": {
+        "instance": "XCOLUMNMUX2_1",
+        "target_column": 2,
+        "selected_input": 0,
+        "selector_nodes": {
+          "mux_select0": "SEL0_line_tap2",
+          "mux_select1": "SEL1_line_tap2"
+        },
+        "input_pins": {
+          "VDD": "VDD",
+          "VSS": "VSS",
+          "SA_IN": "SA_IN1",
+          "SA_INB": "SA_INB1",
+          "SEL0": "SEL0_line_tap2",
+          "SEL1": "SEL1_line_tap2",
+          "BL0": "BL2_periph_tap2",
+          "BL1": "BL3_periph_tap2",
+          "BLB0": "BLB2_periph_tap2",
+          "BLB1": "BLB3_periph_tap2"
+        }
+      }
+    },
+    {
+      "group": "D",
+      "sample": "2",
+      "original_label": "pass",
+      "original_metric_s": 7.463761e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 1,
+      "segments": 3,
+      "points": 2001,
+      "wave_sha256": "4a11f80bc2ab4a632c0e65cb2f0dfbbb421f710c6d9863892cb95523de381f24",
+      "segment_sha256": "e3c01f734d7519c20b069d5d14f09d3bb1c868cdff515417467070eed1477a3b",
+      "delay": {
+        "trigger": {
+          "value": 3.5067768330333618e-09,
+          "lo": 3.5e-09,
+          "hi": 3.51e-09
+        },
+        "target": {
+          "value": 4.254069232458667e-09,
+          "lo": 4.25e-09,
+          "hi": 4.26e-09
+        },
+        "native_s": 7.463761e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.399999999999999e-10,
+          7.599999999999999e-10
+        ],
+        "interpolated_s": 7.472923994253048e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            2.9e-09,
+            7.46e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.2066733e-06,
+                2.20682057e-06
+              ],
+              "lines": [
+                2748,
+                2749
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999991039,
+                0.999991039
+              ],
+              "lines": [
+                2748,
+                2749
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.24720772e-05,
+                2.24762357e-05
+              ],
+              "lines": [
+                2748,
+                2749
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_6T_CORE_2X4:WL1_tap2",
+              "range_v": [
+                -0.0050202855,
+                1.00969256
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap2",
+              "range_v": [
+                -0.00904166787,
+                1.00024813
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap2",
+              "range_v": [
+                -0.00186947083,
+                1.00000329
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap2",
+              "range_v": [
+                -0.0123917085,
+                0.000841082895
+              ]
+            }
+          },
+          "raw_selectors": {
+            "mux_select0": {
+              "node": "SEL0_line_tap2",
+              "range_v": [
+                0.999997075,
+                1.00000111
+              ]
+            },
+            "mux_select1": {
+              "node": "SEL1_line_tap2",
+              "range_v": [
+                -1.80413763e-06,
+                6.1271375e-07
+              ]
+            }
+          }
+        }
+      ],
+      "column_mux": {
+        "instance": "XCOLUMNMUX2_1",
+        "target_column": 2,
+        "selected_input": 0,
+        "selector_nodes": {
+          "mux_select0": "SEL0_line_tap2",
+          "mux_select1": "SEL1_line_tap2"
+        },
+        "input_pins": {
+          "VDD": "VDD",
+          "VSS": "VSS",
+          "SA_IN": "SA_IN1",
+          "SA_INB": "SA_INB1",
+          "SEL0": "SEL0_line_tap2",
+          "SEL1": "SEL1_line_tap2",
+          "BL0": "BL2_periph_tap2",
+          "BL1": "BL3_periph_tap2",
+          "BLB0": "BLB2_periph_tap2",
+          "BLB1": "BLB3_periph_tap2"
+        }
+      }
+    },
+    {
+      "group": "D",
+      "sample": "3",
+      "original_label": "pass",
+      "original_metric_s": 7.463717e-10,
+      "comparison": "支持原判断",
+      "circuit": "functional_pass",
+      "performance": "pass",
+      "segment": 2,
+      "segments": 3,
+      "points": 2001,
+      "wave_sha256": "4a11f80bc2ab4a632c0e65cb2f0dfbbb421f710c6d9863892cb95523de381f24",
+      "segment_sha256": "e031e3e11400b42c027f001e02dc20b29d9d579db5235e631018166f0f39ce4b",
+      "delay": {
+        "trigger": {
+          "value": 3.5067768269429095e-09,
+          "lo": 3.5e-09,
+          "hi": 3.51e-09
+        },
+        "target": {
+          "value": 4.254089955875138e-09,
+          "lo": 4.25e-09,
+          "hi": 4.26e-09
+        },
+        "native_s": 7.463717e-10,
+        "threshold_s": 1e-09,
+        "definition": ".meas TRAN TREAD_TOTAL TRIG V(WL_EN)=0.5 RISE=1 TARG V(OUT)=0.5 FALL=1",
+        "bracket_meaning": "Saved event endpoints, not solver error bounds",
+        "bracket_s": [
+          7.399999999999999e-10,
+          7.599999999999999e-10
+        ],
+        "interpolated_s": 7.473131289322286e-10
+      },
+      "raw_observations": [
+        {
+          "cycle": 0,
+          "window_s": [
+            2.9e-09,
+            7.46e-09
+          ],
+          "raw_adjacent_states": {
+            "q": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                5.04589384e-06,
+                5.0460166e-06
+              ],
+              "lines": [
+                4749,
+                4750
+              ]
+            },
+            "qb": {
+              "expected_v": 1.0,
+              "adjacent_v": [
+                0.999982369,
+                0.999982369
+              ],
+              "lines": [
+                4749,
+                4750
+              ]
+            },
+            "out": {
+              "expected_v": 0.0,
+              "adjacent_v": [
+                2.23206642e-05,
+                2.23207898e-05
+              ],
+              "lines": [
+                4749,
+                4750
+              ]
+            }
+          },
+          "raw_controls": {
+            "wordline": {
+              "node": "XSRAM_6T_CORE_2X4:WL1_tap2",
+              "range_v": [
+                -0.00502080623,
+                1.00967973
+              ]
+            },
+            "precharge": {
+              "node": "PRE_line_tap2",
+              "range_v": [
+                -0.00904167054,
+                1.00024864
+              ]
+            },
+            "sense": {
+              "node": "s_en_line_tap2",
+              "range_v": [
+                -0.00203700479,
+                0.999996518
+              ]
+            },
+            "write_enable": {
+              "node": "w_en_line_tap2",
+              "range_v": [
+                -0.0123757761,
+                0.000858942078
+              ]
+            }
+          },
+          "raw_selectors": {
+            "mux_select0": {
+              "node": "SEL0_line_tap2",
+              "range_v": [
+                0.999997088,
+                1.0000011
+              ]
+            },
+            "mux_select1": {
+              "node": "SEL1_line_tap2",
+              "range_v": [
+                -1.8394143e-06,
+                6.12716301e-07
+              ]
+            }
+          }
+        }
+      ],
+      "column_mux": {
+        "instance": "XCOLUMNMUX2_1",
+        "target_column": 2,
+        "selected_input": 0,
+        "selector_nodes": {
+          "mux_select0": "SEL0_line_tap2",
+          "mux_select1": "SEL1_line_tap2"
+        },
+        "input_pins": {
+          "VDD": "VDD",
+          "VSS": "VSS",
+          "SA_IN": "SA_IN1",
+          "SA_INB": "SA_INB1",
+          "SEL0": "SEL0_line_tap2",
+          "SEL1": "SEL1_line_tap2",
+          "BL0": "BL2_periph_tap2",
+          "BL1": "BL3_periph_tap2",
+          "BLB0": "BLB2_periph_tap2",
+          "BLB1": "BLB3_periph_tap2"
+        }
+      }
+    }
+  ]
+}

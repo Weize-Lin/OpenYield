@@ -2,8 +2,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const names = ["mc", "mnis", "ais", "acs", "hscs"];
-  const kinds = ["summary", "samples", "config", "report", "log", "circuit"];
-  const kindNames = { summary: "概览", samples: "样本", config: "配置", report: "原报告", log: "日志", circuit: "电路证据" };
+  const kinds = ["summary", "samples", "config", "report", "log", "circuit", "verification"];
+  const kindNames = { summary: "概览", samples: "样本", config: "配置", report: "原报告", log: "日志", circuit: "电路证据", verification: "样本核验" };
   const DEMO = window.DEMO_DATA || null;
   function demoBlob(entry) {
     if (entry.base64) {
@@ -640,6 +640,12 @@
     });
     $("detail-panel").setAttribute("aria-labelledby", `tab-${kind}`);
     const container = $("detail-content"); container.replaceChildren();
+    if (kind === "verification") {
+      await window.FusionSampleChecks.mount(container, { api, queryURL, node, button, downloadLink, pretty,
+        job: modal.job.id, group: modal.g, run: modal.r, readOnly: state.context?.demo,
+        current: () => sequence === state.modalSequence && $("detail-dialog").open });
+      return;
+    }
     if (kind === "summary") renderRunSummary(container, modal);
     if (kind === "samples") container.append(node("p", "notice subtle", "样本为测量记录，非波形验证。按原字段展示失效 / 分类状态；缺失记录不等于零。每页 50 条。"));
     const loading = node("p", "hint", `正在读取${kindNames[kind]}文件…`); container.append(loading);
@@ -750,9 +756,6 @@
     $("threshold-label").textContent = snm ? "裕量下限 / mV" : "延迟或输出周期上限 / ns";
     const onlyMC = $("variation").value !== "custom" || Number($("equivalent").value) !== 0;
     names.slice(1).forEach((name) => { $("alg-" + name).disabled = onlyMC; if (onlyMC) $("alg-" + name).checked = false; });
-    const mixed = $("operation").value === "read" && $("alg-hscs").checked;
-    $("mixed").disabled = !mixed; $("mixed-note").hidden = !mixed;
-    if (!mixed) $("mixed").checked = false;
   }
   function assertConfig(config) {
     if (!config || !config.experiment || typeof config.experiment.case !== "string" || !Array.isArray(config.estimators) || !Array.isArray(config.seeds)) throw new Error("配置需包含 experiment.case、estimators 数组和 seeds 数组。");
@@ -772,9 +775,6 @@
     $("seeds").value = config.seeds.join(", ");
     names.forEach((name) => { $("alg-" + name).checked = config.estimators.some((profile) => profile.algorithm === name); });
     restrictions();
-    $("mixed").checked = !$("mixed").disabled && config.estimators.some((profile) => profile.allow_hscs_mixed_search === true);
-    const mixedValues = config.estimators.filter((p) => p.algorithm === "hscs").map((p) => Boolean(p.allow_hscs_mixed_search));
-    $("mixed").indeterminate = !$("mixed").disabled && mixedValues.includes(true) && mixedValues.includes(false);
     $("profile-list").replaceChildren(...config.estimators.map((p, i) => node("p", "", `${i + 1}. ${p.id || p.name || p.algorithm} · ${p.algorithm} · ${p.mode || "默认模式"}`)));
     state.touched.clear();
   }
@@ -836,7 +836,6 @@
         const copy = clone(profile);
         if (copy.algorithm === "mc" && (previousVariation !== $("variation").value || !copy.mode)) copy.mode = e.u0_positive ? "reference" : "legacy";
         // Unrelated budget edits must not flatten per-profile HSCS settings.
-        if (copy.algorithm === "hscs" && (state.touched.has("mixed") || $("mixed").disabled)) copy.allow_hscs_mixed_search = $("mixed").checked;
         return copy;
       });
       applyConfig(config);

@@ -227,14 +227,11 @@ class HSCS(RecordedAlgorithm, nn.Module):
         """
             return the min_norm point of each cluster
         """
-        if self.operation == "read":
-            if not all(type(n) is int and n > 0 for n in (self.num_rows, self.num_cols)):
-                raise ValueError("HSCS mixed search needs explicit positive num_rows and num_cols")
-            search_operation = "write"
-            search_row, search_col = self.num_rows - 1, self.num_cols - 1
-        else:
-            search_operation = self.operation
-            search_row, search_col = self.read_target
+        # Search the same failure event and selected cell as the estimate.
+        # Earlier read runs searched writes at the last cell; reproduce those
+        # historical results from their recorded source revision, not this path.
+        search_operation = self.operation
+        search_row, search_col = self.read_target
         spend_num = 0
         dim = self.feature_num
         min_norm_points = []
@@ -392,7 +389,7 @@ class HSCS(RecordedAlgorithm, nn.Module):
         self.x_labels, self.centroids, self.k = self.weighted_sphere_Kmeans(cluster_points, self.k, self.weights)
 
         # get min norm points
-        self.phase = "write_search" if self.operation == "read" else "failure_region_search"
+        self.phase = "failure_region_search"
         min_norm_points, spend_num = self.find_min_norm(self.x_samples, self.centroids, self.k, means,find_MN_sam_num=find_MN_sam_num)
 
         ratio = ratio
