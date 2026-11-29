@@ -1,6 +1,6 @@
 # OpenYield V2.2.6
 
-**科研工作台入口：** 现有日常开发分支是 `codex/benchmark-oct01`，见 [Fusion指南](workbench/fusion/README.md)。本地候选分支 `codex/deliver-sample-verification` 增加了[只读样本核验首版](workbench/fusion/SAMPLE_VERIFICATION.md)，当前尚未推送/合入；需在包含该候选的工作目录使用。批准合入后仍使用原日常分支与启动方式。原公开案例固定版本不变。
+**科研工作台入口：** 日常开发分支为 `codex/benchmark-oct01`，见 [Fusion指南](workbench/fusion/README.md)。当前核验器扩展通过候选分支 `codex/deliver-sample-verification` 的 [PR #2](https://github.com/Weize-Lin/OpenYield/pull/2)交付，尚未正式合入；请在该候选分支中使用。[使用方式与支持表](docs/research/sample_verification/OPERATIONS.md)及[实际网页验收](docs/research/sample_verification/TARGET_PROBE_RESULT.md)可直接查看。原公开案例固定版本不变。
 
 OpenYield builds transistor-level 6T and 10T SRAM netlists, runs DC and transient analyses with Xyce, and provides circuit-backed and offline sizing optimizers. The compiler models distributed RC wiring and samples independent local `vth0`, `u0`, and `voff` variation for each retained MOS by default.
 

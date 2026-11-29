@@ -40,4 +40,4 @@ CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS
   python -m unittest discover -s tests -p test_adaptive_production_contract.py -v
 ```
 
-第二阶段的代码和必要离线检查到此完成。没有新版HSCS真实电路运行或算法精度结论；需要时另行申请明确资源，不自动追加仿真。第一阶段两处未通过的核验衔接缺口见[sample_verification/CLOSEOUT_RESULT.md](sample_verification/CLOSEOUT_RESULT.md)，没有靠辅助写移除掩盖这些缺口。师兄分支尚未合并。
+第二阶段的代码和必要离线检查到此完成。没有新版HSCS真实电路运行或算法精度结论；需要时另行申请明确资源，不自动追加仿真。原三项验收暴露的核验衔接缺口和旧结果见[sample_verification/CLOSEOUT_RESULT.md](sample_verification/CLOSEOUT_RESULT.md)；随后已完成[具体修复及限定补证](sample_verification/TARGET_PROBE_RESULT.md)，没有靠辅助写移除掩盖缺口。此次新MC补证仍不属于新版HSCS真实验证。师兄分支尚未合并。

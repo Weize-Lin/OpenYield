@@ -1,4 +1,4 @@
-> 当前具体缺口修复和待确认的单任务补证见[REPAIRS.md](../../docs/research/sample_verification/REPAIRS.md)，不需翻阅私人项目日志。
+> 扩展版当前支持表见[OPERATIONS.md](../../docs/research/sample_verification/OPERATIONS.md)。三项具体修复及已完成的单任务补证见[REPAIRS.md](../../docs/research/sample_verification/REPAIRS.md)和[实际结果](../../docs/research/sample_verification/TARGET_PROBE_RESULT.md)，不需翻阅私人项目日志。
 
 > 包含配置化扩展的新源码请先看[按实验操作核验](../../docs/research/sample_verification/OPERATIONS.md)。下文保留7eaf30f首版的范围与验收说明，不将历史范围冒充扩展版。
 
@@ -8,7 +8,7 @@
 
 ## 当前分支与使用入口
 
-当前是待整合的本地交付分支 `codex/deliver-sample-verification`，尚未推送、尚未合入 `codex/benchmark-oct01`。
+当前交付分支为 `codex/deliver-sample-verification`，通过[PR #2](https://github.com/Weize-Lin/OpenYield/pull/2)审查，尚未正式合入 `codex/benchmark-oct01`。
 因此当前日常开发分支还没有这项核验首版；需在包含本提交的工作目录使用。
 经用户批准合入后，日常继续选择 `codex/benchmark-oct01`，启动方法相同，不另建第二套平台。
 历史公开案例的固定标签不移动。
@@ -26,6 +26,8 @@ bash workbench/fusion/start.sh
 普通任务自动读取 run_config.json、samples.csv 及 batch_* 文件。无需用户填写机器路径、门限或波形段。
 
 ## 新建实验后直接核验
+
+当前配置化范围和各操作证据见上方OPERATIONS链接；下面的3×2是保留的首版入门配置，不是扩展版唯一范围。
 
 从“配置实验”选择3×2 6T、读、目标(1,1)、1 V、mode0、无列复用、custom抽样，按研究目的填写MC预算/种子和原延迟要求。该窄范围还要求2.5 ns基线、7.12 ns观察和19 ns结束的当前协议。
 也可导入[已实测流程配置](../../docs/research/sample_verification/new_task_config.json)：一个MC种子、2条样本、1 ns流程要求。它是功能演练配置，不是推荐良率分析预算或工业规格。导入该示例后，将页面“整场限时”设为120秒、参考留空；这些页面启动字段不在config.json里。
@@ -65,10 +67,10 @@ python workbench/fusion/sample_verification.py \
 
 输出目录必须是新目录。复算先核对工具和原输入哈希。原检查若取消或部分失败，只复算当时已完成项，不冒称完成全部原计划。
 
-## 支持边界
+## 首版历史规则与兼容
 
-沿用 tools/verify_saved_6t_read.py 的 saved_6t_read0_3x2_v2_threshold_bound 规则：3×2 6T、mode0、无列复用、目标(1,1)、读0、理想1 V，2.5 ns基线、7.12 ns观察、19 ns结束，以及规则所列的网表和延迟事件定义。
-这不是所有6T读操作，也不是10T、写、保持裕量或任意时间协议的通用检查。
+旧登记清单仍沿用 tools/verify_saved_6t_read.py 的 saved_6t_read0_3x2_v2_threshold_bound 规则：3×2 6T、mode0、无列复用、目标(1,1)、读0、理想1 V，2.5 ns基线、7.12 ns观察、19 ns结束，以及规则所列的网表和延迟事件定义。
+这条旧登记规则不是通用检查；原生任务的扩展路径已分别处理读、写、序列和裕量，当前支持证据见OPERATIONS表。
 材料存在不等于结果一定可确认。缺节点、缺原标签/原要求、映射冲突或保存点靠近门限，都可能无法确认。
 只读演示站点不创建检查，也不假装支持包中没有的原始波形。
 
@@ -77,7 +79,7 @@ python workbench/fusion/sample_verification.py \
 工作台自动读取所选output-root下的已有job.json。默认是启动仓库的outputs/fusion_workbench。
 查看其他已存在的工作台任务，可启动时传 `--output-root /path/to/existing/jobs`；不需要重新运行电路。
 输出不会因为Git切分支或合并自动搬到另一个仓库目录。要看本地旧任务，应选择它真实保存的位置，原源码/模型/求解器记录仍按原值显示。
-公开保持裕量案例继续使用原[固定Release](https://github.com/Weize-Lin/OpenYield/releases/tag/hold-snm-workflow-bd09101)。SNM不属于当前读样本核验范围；能查看该案例不等于能核验其中每个样本。
+公开保持裕量案例继续使用原[固定Release](https://github.com/Weize-Lin/OpenYield/releases/tag/hold-snm-workflow-bd09101)。能查看该固定案例不等于包内每个样本都有完整核验材料；是否可以核验应按其实际配置、索引和波形检查。
 只读网页演示 `python workbench/fusion/server.py --demo workbench/fusion/demo_data --port 8767` 不创建核验，也不伪造未包含的波形。
 
 ## 已有材料的可追溯登记
