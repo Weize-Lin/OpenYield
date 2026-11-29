@@ -237,7 +237,19 @@ class SampleChecks:
             reasons = []
             supported = (v.supported_contract(case.get("contract",{})) and case.get("structure_identified",False)) if case.get("from_experiment") else case.get("contract") == v.SUPPORTED
             if not supported: reasons.append("不支持：实验类型、阵列/目标或供电记录不完整；需要核对实际网表与数据，不能猜测条件。")
-            for role in (("deck","table","matrix","waveform","solver_log") if case.get("contract",{}).get("operation","").endswith("_snm") else ("deck", "table", "matrix", "measurement", "waveform", "solver_log")):
+            roles = ["deck", "waveform", "solver_log"]
+            if not case.get("contract", {}).get("operation", "").endswith("_snm"):
+                roles.append("measurement")
+            mode = case.get("experiment_config", {}).get("circuit", {}).get("variation_mode", "custom")
+            if not case.get("from_experiment") or mode == "custom":
+                roles += ["table", "matrix"]
+            elif mode == "nominal":
+                if not case.get("model_inputs"):
+                    reasons.append("缺少材料：求解前模型快照")
+                roles += [spec["role"] for spec in case.get("model_inputs", [])]
+            elif mode in ("shared", "per-device"):
+                roles.append("sampled_parameters")
+            for role in roles:
                 if role not in case.get("files", {}) or not safe(directory, case["files"][role]).is_file():
                     reasons.append("缺少材料："+role)
             if not case.get("original") or not safe(directory, case["original"]["file"]).is_file():

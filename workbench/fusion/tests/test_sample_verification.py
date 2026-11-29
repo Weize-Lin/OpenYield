@@ -80,6 +80,44 @@ class SampleWebTests(unittest.TestCase):
         self.assertEqual(r['circuit_observation'],'functional_pass')
         self.assertEqual(r['comparison'],'证据不足')
 
+    def test_nominal_availability_uses_snapshot_not_external_parameter_table(self):
+        folder=self.checks.directory(self.identifier,0,0)
+        cases,origin=sv.index_run(folder);case=copy.deepcopy(cases[2])
+        case.update(from_experiment=True,structure_identified=True,
+            experiment_config={"circuit":{"variation_mode":"nominal"}},
+            model_inputs=[{"role":"input_model_0","include":"fixture_model.spice"}])
+        case['files'].pop('table');case['files'].pop('matrix')
+        snapshot=folder/'fixture_model.spice';snapshot.write_text('* software fixture model snapshot\n')
+        case['files']['input_model_0']=snapshot.name
+        with patch.object(sv,'index_run',return_value=([case],origin)):
+            item=self.checks.availability(self.identifier,0,0)['samples'][0]
+            self.assertTrue(item['ready'],item['reasons'])
+            snapshot.unlink()
+            missing=self.checks.availability(self.identifier,0,0)['samples'][0]
+            self.assertFalse(missing['ready']);self.assertIn('缺少材料：input_model_0',missing['reasons'])
+            self.assertNotIn('缺少材料：table',missing['reasons'])
+            case['model_inputs']=[]
+            self.assertIn('缺少材料：求解前模型快照',self.checks.availability(self.identifier,0,0)['samples'][0]['reasons'])
+
+    def test_input_availability_keeps_custom_table_and_native_res_requirements(self):
+        folder=self.checks.directory(self.identifier,0,0)
+        cases,origin=sv.index_run(folder);case=copy.deepcopy(cases[2])
+        case.update(from_experiment=True,structure_identified=True,
+            experiment_config={"circuit":{"variation_mode":"custom"}})
+        case['files'].pop('table');case['files'].pop('matrix')
+        with patch.object(sv,'index_run',return_value=([case],origin)):
+            item=self.checks.availability(self.identifier,0,0)['samples'][0]
+            self.assertIn('缺少材料：table',item['reasons']);self.assertIn('缺少材料：matrix',item['reasons'])
+            for mode in ('shared','per-device'):
+                case['experiment_config']['circuit']['variation_mode']=mode
+                item=self.checks.availability(self.identifier,0,0)['samples'][0]
+                self.assertIn('缺少材料：sampled_parameters',item['reasons'])
+                self.assertNotIn('缺少材料：table',item['reasons'])
+                saved=folder/'fixture.res';saved.write_text('STEP NMOS:U0\n0 .04\n')
+                case['files']['sampled_parameters']=saved.name
+                self.assertTrue(self.checks.availability(self.identifier,0,0)['samples'][0]['ready'])
+                case['files'].pop('sampled_parameters');saved.unlink()
+
     def test_native_run_automatic_adapter_without_special_manifest(self):
         # This control is a saved native run; no archival manifest is supplied.
         ident=register(self.output,'普通原生记录',run_directory=self.source/'control')

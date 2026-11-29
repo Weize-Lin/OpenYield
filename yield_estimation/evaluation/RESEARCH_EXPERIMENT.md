@@ -60,7 +60,7 @@ print(result["trials"])
 - **MNIS** 填 `center_selection.rule`，选择一个点做正式抽样中心。
 - **AIS** 填 `initial_pool.rule` 与 `initial_pool.count`，选出一组起点，然后由现有 AIS 更新。正式批大小必须能整除为每个初始点同样多的样本。
 - **ACS** 同样接收一组起点，仍由 ACS 构造混合分布，并把后续发现的失效点加入。
-- **HSCS** 接收一组起点，继续聚类和搜索。`hscs_search_origin` 可用 `nominal` 或 `legacy`。可用 `hscs_search_max_simulations` 单独限制搜索。做读操作时，须显式设 `allow_hscs_mixed_search: true`。读测评时，HSCS 用末行末列的写仿真来指导搜索，辅助写沿用读门限的数值来筛选搜索方向。正式估算只看目标单元的读结果，表里分别记录 `write_search` 和 `estimation`。辅助写单独落在 `auxiliary_write_samples.csv`。
+- **HSCS** 接收一组起点，继续聚类和搜索。`hscs_search_origin` 可用 `nominal` 或 `legacy`。可用 `hscs_search_max_simulations` 单独限制搜索。当前搜索使用本次所选操作、目标和判据，读测评不执行辅助写；搜索仍计入预算，并与正式估算分母分开。历史末行末列辅助写策略已停用，旧结果中的write_search和auxiliary_write_samples.csv保留历史含义，使用原记录源码复现；新配置启用allow_hscs_mixed_search=true会被明确拒绝。独立写测评继续可用。
 
 三种选点规则分别是 `discovery_order`、`nearest_raw`、`nearest_standardized`。后者会先把每个参数离名义值的差除以该参数在工艺分布中的标准差。调整它会改变不同参数在比较距离时的影响。
 

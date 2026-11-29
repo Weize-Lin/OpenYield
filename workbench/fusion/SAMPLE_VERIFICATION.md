@@ -8,9 +8,8 @@
 
 ## 当前分支与使用入口
 
-当前交付分支为 `codex/deliver-sample-verification`，通过[PR #2](https://github.com/Weize-Lin/OpenYield/pull/2)审查，尚未正式合入 `codex/benchmark-oct01`。
-因此当前日常开发分支还没有这项核验首版；需在包含本提交的工作目录使用。
-经用户批准合入后，日常继续选择 `codex/benchmark-oct01`，启动方法相同，不另建第二套平台。
+核验器已通过[PR #2](https://github.com/Weize-Lin/OpenYield/pull/2)普通合并（206ccec）进入 `codex/benchmark-oct01`，直接使用日常开发分支。本机沿用 `/home/shammy/projects/OpenYield-fusion`，无需另建项目或继续切换候选目录。
+旧结果保留原位置；本机默认历史任务在该目录的outputs/fusion_workbench，新任务完成后可在同一任务直接核验。
 历史公开案例的固定标签不移动。
 
 ## 启动和进入

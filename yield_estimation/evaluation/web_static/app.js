@@ -63,10 +63,6 @@ function restrictions() {
     $(`alg-${name}`).disabled = onlyMC;
     if (onlyMC) $(`alg-${name}`).checked = false;
   }
-  const mixed = $("operation").value === "read" && $("alg-hscs").checked;
-  $("mixed").disabled = !mixed;
-  $("mixed-note").hidden = !mixed;
-  if (!mixed) $("mixed").checked = false;
 }
 function fill(config) {
   const e = config.experiment,
@@ -100,9 +96,6 @@ function fill(config) {
       (x) => x.algorithm === name,
     );
   restrictions();
-  $("mixed").checked = config.estimators.some(
-    (x) => x.allow_hscs_mixed_search === true,
-  );
 }
 $("settings").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -159,9 +152,6 @@ $("settings").addEventListener("submit", (event) => {
       const copy = structuredClone(profile);
       if (copy.algorithm === "mc") {
         copy.mode = e.u0_positive ? "reference" : "legacy";
-      }
-      if (copy.algorithm === "hscs") {
-        copy.allow_hscs_mixed_search = $("mixed").checked;
       }
       return copy;
     });
