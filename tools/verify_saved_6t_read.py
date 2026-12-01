@@ -11,6 +11,10 @@ import numpy as np
 import sample_audit as io
 from check_saved_read_control import instance_pins
 
+# All local calculation modules, including the dynamically loaded Hold geometry.
+CALCULATION_DEPENDENCIES = ("sample_audit.py", "check_saved_read_control.py",
+                            "verify_saved_operation.py", "hold_polyline_geometry.py")
+
 RULE = "saved_6t_read0_3x2_v3_record_anchors"
 CORE = "XSRAM_6T_CORE_3X2"
 CELL = CORE + ":XSRAM_6T_CELL_1_1"
@@ -507,7 +511,9 @@ def main():
     unchanged=all(Path(p).is_file() and io.sha(p)==digest for p,digest in before.items())
     if not unchanged:raise RuntimeError("Input evidence changed")
     summary=dict(rule=rule_for_cases(manifest["cases"]),verifier_sha256=io.sha(Path(__file__)),manifest_sha256=io.sha(args.manifest) if args.manifest else hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest(),
-                 dependency_hashes={p:io.sha(Path(__file__).parent/p) for p in ("sample_audit.py","check_saved_read_control.py","verify_saved_operation.py")},results=results,checked=len(results),
+                 dependency_hashes={p:io.sha(Path(__file__).parent/p) for p in CALCULATION_DEPENDENCIES},
+                 input_adapter_hashes={"workbench/fusion/sample_verification.py":io.sha(Path(__file__).resolve().parents[1]/"workbench/fusion/sample_verification.py")} if args.run_dir else {},
+                 results=results,checked=len(results),
                  evidence_unchanged=unchanged,new_solver_calls=0,yield_estimate=None)
     io.dump(out/"evidence.json",summary)
     write_results(out,results)

@@ -290,7 +290,7 @@ class SampleChecks:
             check = uuid.uuid4().hex
             folder = self.folder(job,check);folder.mkdir(parents=True,exist_ok=False)
             v=verifier(self.repository)
-            files = [Path(v.__file__), self.repository/"tools/sample_audit.py", self.repository/"tools/check_saved_read_control.py",self.repository/"tools/verify_saved_operation.py",Path(__file__)]
+            files = [Path(v.__file__), *(self.repository/"tools"/name for name in v.CALCULATION_DEPENDENCIES), Path(__file__)]
             data=dict(id=check,job=job,group=group,run=run,status="processing",created_at=datetime.now(timezone.utc).isoformat(),
                 selected=[c["id"] for c in chosen],items=[dict(id=c["id"],status="not_started") for c in chosen],
                 rule=v.rule_for_cases(chosen),tool_hashes={str(p.relative_to(self.repository)):sha(p) for p in files},
@@ -404,22 +404,31 @@ def replay_saved_check(check_file, output):
     if output==root or root in output.parents:
         raise ValueError('复算输出不能写入原证据目录。')
     v=verifier(Path(__file__).resolve().parents[2])
-    for name in ('tools/verify_saved_6t_read.py','tools/sample_audit.py','tools/check_saved_read_control.py','tools/verify_saved_operation.py'):
+    manifest=load(folder/'manifest.json');completed={i['id'] for i in data['items'] if i['status']=='complete'}
+    # Only replay completed selections; a cancelled unstarted Hold item is not evidence.
+    cases=[c for c in manifest['cases'] if c['id'] in completed]
+    recorded=data.get('tool_hashes',{})
+    geometry='tools/hold_polyline_geometry.py'
+    if any(c.get('contract',{}).get('operation')=='hold_snm' for c in cases) and geometry not in recorded:
+        raise ValueError('旧保持裕量核验记录未保存几何模块规则指纹，无法确认同版本复算。原记录保留；请使用原版本，或另建当前规则的核验记录，不能补写当前哈希冒充旧证据。')
+    required=['tools/verify_saved_6t_read.py', *('tools/'+name for name in v.CALCULATION_DEPENDENCIES), 'workbench/fusion/sample_verification.py']
+    # Earlier non-Hold records did not use the newly introduced geometry module.
+    if geometry not in recorded:required.remove(geometry)
+    for name in required:
+        if name not in recorded:raise ValueError('核验记录缺少计算依赖规则指纹：'+name+'；不能补造历史版本。')
         p=Path(__file__).resolve().parents[2]/name
-        if data['tool_hashes'].get(name)!=sha(p):raise ValueError('独立核验工具版本已变化，不能冒称相同版本复算。')
+        if recorded[name]!=sha(p):raise ValueError('独立核验工具规则指纹已变化，不能冒称相同版本复算：'+name)
     hashes=load(folder/'input_hashes.json')
     if not all(safe(root,p).is_file() and sha(safe(root,p))==h for p,h in hashes.items()):
         raise ValueError('原证据已变化，停止复算。')
-    manifest=load(folder/'manifest.json');completed={i['id'] for i in data['items'] if i['status']=='complete'}
-    # A cancelled/failed check is replayed only for items it actually completed.
-    cases=[c for c in manifest['cases'] if c['id'] in completed]
     output.mkdir(parents=True,exist_ok=False)
     results=[];cache={}
     for case in cases:
         for p in case.get('files',{}).values():safe(root,p)
         results.append(v.verify(case,root,cache))
     save(output/'evidence.json',dict(results=results,rule=data['rule'],new_solver_calls=0,
-        source_check=str(check_file),source_status=data['status'],not_replayed=[c['id'] for c in manifest['cases'] if c['id'] not in completed]))
+        source_check=str(check_file),source_status=data['status'],tool_hashes={name:recorded[name] for name in required},
+        not_replayed=[c['id'] for c in manifest['cases'] if c['id'] not in completed]))
     if results:v.write_results(output,results)
     print('CLI replay finished; only previously completed selections; no simulator.')
 

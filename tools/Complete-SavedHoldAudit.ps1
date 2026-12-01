@@ -1,4 +1,4 @@
-﻿param([switch]$CheckOnly,[switch]$Resume)
+﻿param([switch]$CheckOnly,[switch]$Resume,[string]$LogDirectory = '')
 $ErrorActionPreference = 'Stop'
 $workflowRoot = $PSScriptRoot
 $cfg = Get-Content -LiteralPath (Join-Path $workflowRoot 'workflow.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -30,7 +30,14 @@ function Save-TransferState { $state | ConvertTo-Json | Set-Content -LiteralPath
 Save-TransferState
 $localAttempt=$state.local_attempt
 New-Item -ItemType Directory -Path $localAttempt -Force | Out-Null
-$projectLog = 'D:\onedrive\Desktop\LifeOS\04-科研项目\科研\OpenYield\log'
+# Explicit argument, optional workflow setting, then a local writable default.
+if (-not $LogDirectory) {
+    if ($cfg.PSObject.Properties.Name -contains 'log_directory_windows' -and $cfg.log_directory_windows) {
+        $LogDirectory = [string]$cfg.log_directory_windows
+    } else { $LogDirectory = Join-Path $workflowRoot 'logs' }
+}
+$projectLog = [IO.Path]::GetFullPath($LogDirectory)
+New-Item -ItemType Directory -Path $projectLog -Force | Out-Null
 $markdown = Join-Path $projectLog ($now.ToString('yyyy-MM-dd') + '-Hold材料补齐与全量核验.md')
 $transcript = Join-Path $localAttempt 'powershell_transcript.txt'
 Start-Transcript -LiteralPath $transcript -Append | Out-Null

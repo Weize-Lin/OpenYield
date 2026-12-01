@@ -168,6 +168,6 @@ Fusion最初整合时没有改变 MC/MNIS/AIS/ACS/HSCS 的算法策略、模型�
 离线接入检查和后续真实验收分别留档；新工作台已完成上述两个 MC 任务的 Xyce 闭环。
 这不覆盖所有配置、其他四种算法或真实异常分支，也不构成算法精度认证。
 
-## 样本核验首版（待合入）
+## 样本核验（日常开发版）
 
-现有任务详情新增只读核验，原标签和良率不回写。请先读[启动、新任务、旧结果与支持范围](SAMPLE_VERIFICATION.md)；研发审查见[完整整合说明](../../docs/research/sample_verification/INTEGRATION.md)。当前只在本地交付分支可用，尚未进入日常开发版。
+核验器已合入`codex/benchmark-oct01`。在任务详情“查看证据 → 样本核验”检查保存数据，不启动Xyce、不回写原标签或良率。保持裕量与批量入口共用精细折线几何，已完成22,800条保存记录的离线核验。见[全量结果、规则指纹与回归命令](../../docs/research/sample_verification/HOLD_FULL_OFFLINE.md)、[启动和使用方式](SAMPLE_VERIFICATION.md)及[操作支持范围](../../docs/research/sample_verification/OPERATIONS.md)。旧检查仍保留其原版本；缺少新几何指纹的旧Hold记录不能冒称同版本复算。历史研发说明见[整合记录](../../docs/research/sample_verification/INTEGRATION.md)。
