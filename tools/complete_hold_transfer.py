@@ -1,6 +1,6 @@
 """Verify/install frozen missing evidence, then run the full existing batch entry."""
 from pathlib import Path,PurePosixPath
-import argparse,collections,csv,hashlib,json,os,shutil,subprocess,sys,tarfile,time
+import argparse,collections,csv,hashlib,json,os,re,shutil,subprocess,sys,tarfile,time
 
 def digest(p):
     h=hashlib.sha256()
@@ -53,7 +53,7 @@ def preflight(config):
     return repo,plan
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--config',type=Path,required=True);p.add_argument('--preflight',action='store_true');p.add_argument('--archive',type=Path);p.add_argument('--expected-sha');p.add_argument('--output-dir',type=Path);p.add_argument('--export-dir',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--config',type=Path,required=True);p.add_argument('--preflight',action='store_true');p.add_argument('--archive',type=Path);p.add_argument('--expected-sha');p.add_argument('--output-dir',type=Path);p.add_argument('--export-dir',type=Path);p.add_argument('--resume-records',type=Path);p.add_argument('--resume-config',type=Path);a=p.parse_args()
     config=json.loads(a.config.read_text());repo,plan=preflight(config)
     if a.preflight:return
     if not a.archive or not a.output_dir or not a.expected_sha:raise ValueError('Archive, SHA and output directory required')
@@ -63,6 +63,9 @@ def main():
     (a.output_dir/'transfer_install.json').write_text(json.dumps(receipt,indent=2)+'\n')
     print('Starting FULL 22800-record curve audit; there is no small-sample stop.',flush=True)
     cmd=[sys.executable,'-B',str(repo/'tools/audit_saved_hold.py'),'--material-root',config['materials_wsl'],'--runs-json',config['runs_wsl'],'--output-dir',str(a.output_dir/'audit'),'--previous23',config['previous23_wsl']]
+    if a.resume_records:
+        if not a.resume_config:raise ValueError('Resume needs original dependency config')
+        cmd+=['--resume-records',str(a.resume_records),'--resume-config',str(a.resume_config)]
     env=dict(os.environ,OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1');print('AUDIT COMMAND:',json.dumps(cmd),flush=True)
     with (a.output_dir/'full_audit_console.log').open('w') as log:
         process=subprocess.Popen(cmd,cwd=repo,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
@@ -71,7 +74,19 @@ def main():
     if code:raise RuntimeError('Full audit failed; partial records retained, exit='+str(code))
     summary=json.loads((a.output_dir/'audit/summary.json').read_text())
     if summary['counts']['records']!=22800:raise ValueError('Incomplete full run: expected 22800 records')
-    summary['transfer_install']=receipt;summary['total_transfer_install_audit_seconds']=time.monotonic()-start
+    summary['transfer_install']=receipt;
+    summary['resume_previous_jsonl']=str(a.resume_records) if a.resume_records else None
+    summary['resume_previous_config']=str(a.resume_config) if a.resume_config else None
+    previous_elapsed=None
+    if a.resume_records:
+        prior_log=a.resume_records.parent.parent/'full_audit_console.log'
+        if prior_log.is_file():
+            for line in prior_log.open():
+                m=re.search(r'AUDIT_PROGRESS.*elapsed=([0-9.]+)s',line)
+                if m:previous_elapsed=float(m[1])
+    summary['resume_previous_elapsed_seconds']=previous_elapsed
+    summary['resume_previous_records_sha256']=digest(a.resume_records) if a.resume_records else None
+    summary['total_transfer_install_audit_seconds']=time.monotonic()-start
     (a.output_dir/'completion.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
     text='# Hold材料补齐后的全量离线核验\n\n'+json.dumps(summary['counts'],ensure_ascii=False,indent=2)+'\n\n'
     text+='安装和核验耗时：'+str(summary['total_transfer_install_audit_seconds'])+'秒；不含前面的网络传输。\n\n'
