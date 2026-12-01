@@ -3,7 +3,7 @@
 在Windows PowerShell粘贴这一条，不要把输出重定向到文件：
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\onedrive\文档\ChatGPT\Openyield\.sample_review\visible_hold_transfer_20261201\继续补齐并全量核验Hold.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\onedrive\文档\ChatGPT\Openyield\.sample_review\visible_hold_transfer_20261201\继续补齐并全量核验Hold.ps1" -Resume
 ```
 
 命令执行顺序：
@@ -29,3 +29,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\onedrive\文档\Chat
 若连接、校验或核验失败，原文显示在终端，已有材料和部分结果保留，脚本停止，不自动重试、不显示全部完成。
 
 准备阶段已实际检查：PowerShell语法及本机CheckOnly入口、原生命令参数传递、5项离线文件夹测试、已有22800条记录的新分栏统计。尚未输入SSH密码、连接服务器、下载补包或执行补齐后的全量曲线核验，不能把准备通过说成最终结果。
+
+
+## 本次24.7%打包断线后的恢复
+
+旧流程的服务器打包依附SSH会话，断线可能中止打包；这是旧入口欠缺恢复能力。原实验文件没有因此丢失。现在恢复命令会核对旧请求的冻结计划：旧进程仍运行则等它；已有完整包则复用；确已中断才另打一次，旧半包不删。gzip半包不能直接从24.7%追加写成完整包。
+
+新的打包进程脱离SSH会话、把进度写到独立日志。网络再断后重新执行同一条带-Resume的命令，接回同一任务和日志，不重复打包已经完成的包。客户端active_transfer.json保存接续状态；不要删除它或并行启动多份恢复命令。
+
+注意：这解决服务器打包任务的断线保持。原生SCP下载中断时并不是字节级续传；恢复时复用服务器完整包，重新下载到新的缓存目录，之前半文件保留。已校验的本地完整包可直接复用。校验和全部22800条核验仍沿原入口，不新增求解或改门限。
+
+准备阶段实际执行8项离线软件检查，包括对本地模拟监视进程组发送SIGHUP、确认独立打包进程继续完成、复用完成缓存及保留旧半包；没有连接服务器。带-Resume -CheckOnly的本机PowerShell入口通过。实际服务器打包是否仍在运行、是否已有完整包，恢复命令才会检查，当前没有预先认定。
