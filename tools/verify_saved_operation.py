@@ -135,7 +135,17 @@ def margin_observation(out,case,text,u,signal,threshold,issue,complete):
     out['evidence']['waveform']['missing_nodes']=missing
     if missing:return out
     v1,v2=curves['v1'],curves['v2']
-    result=write_margin_profile(u,v1,v2,vdd) if op=='write_snm' else io.geometric_snm(u,v1,v2,vdd)
+    if op=='hold_snm':
+        from hold_polyline_geometry import geometric_snm
+        result=geometric_snm(u,v1,v2,vdd)
+        if result['status']!='geometric_diagnostic':
+            diagnostic=result
+            result=io.geometric_snm(u,v1,v2,vdd)
+            result['precision_method']='existing_raster_fallback'
+            result['polyline_unavailable']=diagnostic
+            out['limitations'].append('Monotone polyline contacts are not applicable; the existing raster diagnostic and its original coarse scale are retained.')
+    else:
+        result=write_margin_profile(u,v1,v2,vdd) if op=='write_snm' else io.geometric_snm(u,v1,v2,vdd)
     out['evidence']['margin']=dict(operation=op,biases=biases,definition='Independent saved write-constriction numerical check' if op=='write_snm' else 'Independent axis-aligned butterfly-square geometry; no endpoint fallback',geometry=result,threshold_v=threshold.get('effective_v'))
     out['circuit_observation']='dc_margin_only'
     out['limitations'].append('DC margin observations do not certify transient hold/read/write functionality.')
@@ -158,6 +168,16 @@ def margin_observation(out,case,text,u,signal,threshold,issue,complete):
         detail='Saved scalar agrees with the diagonal-gap formula but differs from independent square geometry; metric-definition discrepancy, not evidence of a mislabeled circuit' if gap_matches else 'Saved margin differs from independent '+('write-profile evaluation' if op=='write_snm' else 'square geometry')+' beyond diagnostic resolution; definition/scan review required'
         issue('measurement_conflict',detail)
     out['timing_observation']='threshold_unavailable' if limit is None else 'pass' if value-tol>=limit else 'failure' if value+tol<limit else 'boundary_unresolved'
+    if op=='hold_snm' and result.get('method')=='monotone_polyline_square_contacts':
+        low,high=result['comparison_interval_v']
+        out['limitations'].append('Hold decisions refer to the saved monotone polylines; scan thinning is not a bound on continuous-circuit error.')
+        if not result['numerically_stable'] or not result['thinning_complete']:
+            out['timing_observation']='boundary_unresolved'
+            issue('evidence_missing','Saved-polyline numerical stability or thinning diagnostics did not complete')
+        elif limit is not None:
+            out['timing_observation']='pass' if low>=limit else 'failure' if high<limit else 'boundary_unresolved'
+            if out['timing_observation']=='boundary_unresolved':
+                issue('evidence_missing','Saved-point thinning changes the threshold side; keep boundary unresolved, not a physical error bound')
     if definition_difference:out['timing_observation']='definition_not_comparable'
     if threshold['state']=='conflict':out['timing_observation']='condition_conflict'
     finish(out,complete,issue,'margin_failure')

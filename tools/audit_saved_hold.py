@@ -1,0 +1,151 @@
+"""Batch audit of saved hold-SNM runs. Reads evidence only; no circuit imports.
+
+Run plan entries contain project-relative run directories. Missing wave/deck
+records stay in the denominator of coverage, never become circuit failures.
+"""
+import argparse,collections,csv,hashlib,json,sys,time
+from pathlib import Path
+import numpy as np
+import sample_audit as io
+import verify_saved_6t_read as verifier
+
+
+def load(p):return json.loads(Path(p).read_text())
+def sha(p):return io.sha(p)
+def vector_hash(x):return hashlib.sha256(np.asarray(x,dtype='<f8').tobytes()).hexdigest()
+
+
+def phases(run,method,summary):
+    mapping={};issues=[]
+    requests=sorted(run.glob('request_[0-9]*.npz'))
+    if requests:
+        offset=0
+        for p in requests:
+            with np.load(p,allow_pickle=False) as data:
+                samples=data['samples'];phase=str(data['phase'].item());batch=f'batch_{offset:04d}'
+                saved=np.load(run/batch/'samples.npy',allow_pickle=False)
+                if not np.array_equal(samples,saved):issues.append('Request/input matrix differs: '+p.name)
+                for row in range(len(samples)):mapping[(batch,row)]=(phase,p.name)
+                offset+=len(samples)
+        return mapping,issues
+    if method in ('mc','repository_MC'):
+        for b in run.glob('batch_*'):
+            if b.is_dir():
+                for row in range(len(np.load(b/'samples.npy',allow_pickle=False))):mapping[(b.name,row)]=('estimation','MC run configuration/source; no initialization stage')
+        return mapping,issues
+    if method=='mnis':
+        init=load(run/'initialization.json');initial=init['simulated_rows'];recheck=summary['phase_samples']['recheck']
+        formal=[]
+        for p in sorted(run.glob('estimation_[0-9]*.npz')):
+            with np.load(p,allow_pickle=False) as d:
+                formal.extend((vector_hash(x),p.name) for x in d['samples'][d['support']])
+        cursor=0
+        for b in sorted((x for x in run.glob('batch_*') if x.is_dir()),key=lambda x:int(x.name.split('_')[-1])):
+            offset=int(b.name.split('_')[-1]);a=np.load(b/'samples.npy',allow_pickle=False)
+            for row,x in enumerate(a):
+                absolute=offset+row
+                if absolute<initial:phase,basis='initialization','initialization.json simulated_rows + original ordered MNIS loop'
+                elif absolute<initial+recheck:phase,basis='recheck','summary phase count + original ordered MNIS loop'
+                else:
+                    phase='estimation';basis=formal[cursor][1]
+                    if vector_hash(x)!=formal[cursor][0]:issues.append('Formal/input order differs: '+b.name)
+                    cursor+=1
+                mapping[(b.name,row)]=(phase,basis)
+        if cursor!=len(formal):issues.append('Formal record count differs from physical inputs')
+        return mapping,issues
+    return mapping,['No saved stage mapping for '+method]
+
+
+def run_audit(material_root,plan,output,previous=None):
+    started=time.perf_counter();output.mkdir(parents=True,exist_ok=False)
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'workbench/fusion'))
+    # A portable bundle also places sample_verification.py beside this script.
+    from sample_verification import index_run
+    entries=load(plan);entries=entries['runs'] if isinstance(entries,dict) else entries
+    old=set()
+    if previous:
+        for r in load(previous)['results']:
+            s=r['selection'];old.add((s['run'],s['batch'],s['row']))
+    groups=collections.defaultdict(collections.Counter);coverage=[];missing=set();curves_seen={};inputs_seen={};timings=[];complete=[];counts=collections.Counter();all_sources={};row_number=0
+    fields=['id','run','method','seed','sample','batch','row','phase','phase_basis','original_label','original_v','threshold_v','comparison','curve_checked','geometry_v','numeric_stability_change_v','thinning_sensitivity_v','reason','repeat_of_previous23','duplicate_curve_of','duplicate_input_of','native_exit','missing_files']
+    with (output/'samples.csv').open('w',newline='') as stream,(output/'all_records.jsonl').open('w') as details:
+        writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader()
+        for entry in entries:
+            run=material_root/entry['run'];config=load(run/'run_config.json');summary=load(run/'run_summary.json');method=entry.get('method',summary.get('algorithm','unknown'))
+            t_run=time.perf_counter();phase_map,phase_issues=phases(run,method,summary)
+            native,_=index_run(run);native_map={(c['original']['batch'],c['row'],c['original']['sample']):c for c in native}
+            labels=list(csv.DictReader((run/'samples.csv').open()));batches={};cache={};run_counts=collections.Counter()
+            for original in labels:
+                row_number+=1;batch=original['batch'];row=int(original['xyce_run']);identifier=str(row_number)
+                record=dict(id=identifier,run=entry['run'],method=method,seed=config.get('seed'),sample=original['sample'],batch=batch,row=row,
+                    phase=phase_map.get((batch,row),('unknown','missing stage mapping'))[0],phase_basis=phase_map.get((batch,row),('unknown','missing stage mapping'))[1],
+                    original_label=original['outcome'],original_v=float(original['hold_snm_v']),threshold_v=config.get('threshold_mv')/1000,
+                    comparison='证据不足',curve_checked=False,geometry_v=None,numeric_stability_change_v=None,thinning_sensitivity_v=None,reason='',
+                    repeat_of_previous23=(entry['run'],batch,row) in old,duplicate_curve_of=None,duplicate_input_of=None,native_exit=None,missing_files=[])
+                audit=dict(original_record=original,stage_issues=phase_issues)
+                try:
+                    c=native_map[(batch,row,original['sample'])];folder=run/batch
+                    if batch not in batches:
+                        ledger=load(folder/'batch_evidence.json');a=np.load(folder/'samples.npy',allow_pickle=False);table=folder/Path(ledger['actual_table']['path']).name
+                        parsed=[line[1:].split() for line in table.read_text().splitlines() if line.startswith('+')];exported=np.asarray(parsed[1:],float)
+                        common=[]
+                        for role,path in [('draw_matrix',folder/'samples.npy'),('actual_table',table)]:
+                            h=sha(path);all_sources[str(path)]=h
+                            if h!=ledger[role]['sha256']:common.append('Recorded input hash mismatch: '+role)
+                        if not np.array_equal(a,exported):common.append('Saved matrix differs from actual export')
+                        call=load(next(folder.glob('*.solver_attempts.json')));attempt=call['calls'][-1]['attempts'][-1]
+                        batches[batch]=(ledger,a,common,attempt)
+                    ledger,a,common,attempt=batches[batch]
+                    record['native_exit']=attempt.get('native_exit_code');record['duplicate_input_of']=inputs_seen.get(vector_hash(a[row]));inputs_seen.setdefault(vector_hash(a[row]),identifier)
+                    expected=[x for x in ledger['samples'] if x.get('zero_based_run')==row and str(x.get('sample'))==original['sample'] and x.get('batch')==batch]
+                    identity=list(common)
+                    if len(expected)!=1 or (expected[0].get('original_judgment') or {}).get('saved_csv_record')!=original:identity.append('Original label/row does not match saved batch judgment')
+                    binding=verifier.resolve_threshold(c,run);audit['threshold_binding']=binding;audit['input_common_checks']=dict(matrix_export_equal=not common,shape=list(a.shape));audit['attempt_state']=attempt.get('state')
+                    audit['solver_completed_rows']=ledger.get('solver_completed_rows')
+                    if identity or phase_issues:record['comparison']='存在冲突';record['reason']='输入/原标签/阶段对应冲突：'+'; '.join(identity+phase_issues)
+                    elif binding['state']=='conflict':record['comparison']='存在冲突';record['reason']='核验条件冲突：原门限来源不一致'
+                    # Native adapter cannot name a netlist omitted from the local
+                    # package. Use the ledger only to list that missing original.
+                    required=[folder/Path(ledger['netlist']['path']).name,folder/Path(ledger['waveform']['path']).name]
+                    needed=[p for p in required if not p.is_file()]
+                    record['missing_files']=[str(p.relative_to(material_root)) for p in needed];missing.update(record['missing_files'])
+                    if record['comparison']=='存在冲突':pass
+                    elif needed:
+                        record['reason']='缺少原始曲线和/或网表，不能独立判定裕量；已检查现有输入、门限及原标签对应'
+                    else:
+                        t=time.perf_counter();result=verifier.verify(c,run,cache);seconds=time.perf_counter()-t;timings.append(seconds)
+                        audit['verifier_result']=result;g=result.get('evidence',{}).get('margin',{}).get('geometry',{})
+                        record.update(comparison=result['comparison'],curve_checked='volts' in g,geometry_v=g.get('volts'),numeric_stability_change_v=g.get('numerical_stability_change_v'),thinning_sensitivity_v=g.get('thinning_sensitivity_v'),reason='; '.join(i['detail'] for i in result['issues']) or '保存折线几何、实际输入及原条件支持原判断')
+                        wave=required[1];header,blocks=cache[wave][:2];data=blocks[row]
+                        fingerprint=hashlib.sha256(data[:,[header.index(k) for k in ('{U}','V(V1)','V(V2)')]].tobytes()).hexdigest()
+                        record['duplicate_curve_of']=curves_seen.get(fingerprint);curves_seen.setdefault(fingerprint,identifier)
+                        for source in result.get('sources',{}).values():all_sources[source['file']]=source['sha256']
+                        complete.append(dict(record=record.copy(),evidence=audit,seconds=seconds))
+                except Exception as exc:
+                    record.update(comparison='程序错误',reason=type(exc).__name__+': '+str(exc));audit['exception']=record['reason']
+                record['missing_files']=';'.join(record['missing_files'])
+                writer.writerow(record);details.write(json.dumps(dict(record=record,evidence=audit),ensure_ascii=False,allow_nan=False)+'\n')
+                group=groups[(method,record['original_label'],record['phase'])];group['总数']+=1;group['已核验数']+=int(record['curve_checked']);group[record['comparison']]+=1
+                counts[record['comparison']]+=1;run_counts[record['comparison']]+=1;counts['records']+=1;counts['curve_checked']+=int(record['curve_checked']);counts['repeated23']+=int(record['repeat_of_previous23']);counts['duplicate_curve']+=record['duplicate_curve_of'] is not None
+            coverage.append(dict(run=entry['run'],method=method,seed=config.get('seed'),samples=len(labels),available_curve_batches=sum(bool(list(b.glob('*.prn'))) for b in run.glob('batch_*') if b.is_dir()),counts=dict(run_counts),phase_issues=phase_issues,seconds=time.perf_counter()-t_run))
+            stream.flush();details.flush();print('RUN',method,config.get('seed'),len(labels),dict(run_counts),round(coverage[-1]['seconds'],3),flush=True)
+    grouped=[]
+    columns=['总数','已核验数','支持原判断','存在冲突','定义不同','证据不足','程序错误','不支持']
+    for (method,label,phase),n in sorted(groups.items()):grouped.append(dict(algorithm=method,original_label=label,phase=phase,**{key:n[key] for key in columns}))
+    with (output/'grouped_counts.csv').open('w',newline='') as f:
+        w=csv.DictWriter(f,fieldnames=list(grouped[0]));w.writeheader();w.writerows(grouped)
+    unchanged=all(Path(p).is_file() and sha(p)==h for p,h in all_sources.items())
+    summary=dict(counts=dict(counts),runs=coverage,unique_curves=len(curves_seen),grouped=grouped,missing_files=sorted(missing),seconds=time.perf_counter()-started,
+        checked_curve_seconds=sum(timings),mean_checked_curve_seconds=float(np.mean(timings)) if timings else None,input_files_unchanged=unchanged,checked_hash_files=len(all_sources),new_solver_calls=0,
+        tool_hashes={name:sha(Path(verifier.__file__).parent/name) for name in ['audit_saved_hold.py','hold_polyline_geometry.py','verify_saved_6t_read.py','verify_saved_operation.py','sample_audit.py','check_saved_read_control.py']},
+        note='Coverage counts all original rows. Only records with saved curves receive independent geometric observations. Rechecks/repeats are reported separately; no yield estimate is computed.')
+    (output/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
+    (output/'checked_curve_evidence.json').write_text(json.dumps(complete,ensure_ascii=False,indent=2)+'\n')
+    (output/'missing_files.json').write_text(json.dumps(sorted(missing),indent=2)+'\n')
+    print('TOTAL',json.dumps({k:v for k,v in summary.items() if k not in ('runs','grouped','missing_files')},ensure_ascii=False),flush=True)
+    if not unchanged:raise RuntimeError('Input hashes changed')
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--material-root',type=Path,required=True);p.add_argument('--runs-json',type=Path,required=True);p.add_argument('--output-dir',type=Path,required=True);p.add_argument('--previous23',type=Path)
+    a=p.parse_args();run_audit(a.material_root.resolve(),a.runs_json,a.output_dir.resolve(),a.previous23)
