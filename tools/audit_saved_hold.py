@@ -56,22 +56,41 @@ def phases(run,method,summary):
     return mapping,['No saved stage mapping for '+method]
 
 
+def classify_record(record,result=None):
+    """Split insufficient evidence without changing the original comparison."""
+    if record['comparison']!='证据不足':return record['comparison']
+    if record.get('missing_files'):return '缺材料未核验'
+    result=result or {}
+    if any('No such file or directory' in x.get('detail','') or 'FileNotFoundError' in x.get('detail','') for x in result.get('issues',[])):
+        return '缺材料未核验'
+    e=result.get('evidence',{})
+    if (result.get('timing_observation')=='boundary_unresolved'
+        and e.get('simulation',{}).get('state')=='completed_by_saved_evidence'
+        and e.get('threshold_binding',{}).get('state')=='bound'):
+        return '材料齐全但边界无法确定'
+    return '其他证据不足'
+
+
 def run_audit(material_root,plan,output,previous=None):
     started=time.perf_counter();output.mkdir(parents=True,exist_ok=False)
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'workbench/fusion'))
     # A portable bundle also places sample_verification.py beside this script.
     from sample_verification import index_run
     entries=load(plan);entries=entries['runs'] if isinstance(entries,dict) else entries
+    expected_total=sum(sum(x.get('labels',{}).values()) for x in entries)
+    if not expected_total:expected_total=sum(len(list(csv.DictReader((material_root/x['run']/'samples.csv').open()))) for x in entries)
+    last_progress=time.perf_counter()
     old=set()
     if previous:
         for r in load(previous)['results']:
             s=r['selection'];old.add((s['run'],s['batch'],s['row']))
     groups=collections.defaultdict(collections.Counter);coverage=[];missing=set();curves_seen={};inputs_seen={};timings=[];complete=[];counts=collections.Counter();all_sources={};row_number=0
-    fields=['id','run','method','seed','sample','batch','row','phase','phase_basis','original_label','original_v','threshold_v','comparison','curve_checked','geometry_v','numeric_stability_change_v','thinning_sensitivity_v','reason','repeat_of_previous23','duplicate_curve_of','duplicate_input_of','native_exit','missing_files']
+    fields=['id','run','method','seed','sample','batch','row','phase','phase_basis','original_label','original_v','threshold_v','comparison','curve_checked','geometry_v','numeric_stability_change_v','thinning_sensitivity_v','reason','repeat_of_previous23','duplicate_curve_of','duplicate_input_of','native_exit','missing_files','verification_status']
     with (output/'samples.csv').open('w',newline='') as stream,(output/'all_records.jsonl').open('w') as details:
         writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader()
         for entry in entries:
             run=material_root/entry['run'];config=load(run/'run_config.json');summary=load(run/'run_summary.json');method=entry.get('method',summary.get('algorithm','unknown'))
+            print('RUN_START',method,config.get('seed'),'reading saved input index...',flush=True)
             t_run=time.perf_counter();phase_map,phase_issues=phases(run,method,summary)
             native,_=index_run(run);native_map={(c['original']['batch'],c['row'],c['original']['sample']):c for c in native}
             labels=list(csv.DictReader((run/'samples.csv').open()));batches={};cache={};run_counts=collections.Counter()
@@ -123,17 +142,23 @@ def run_audit(material_root,plan,output,previous=None):
                         complete.append(dict(record=record.copy(),evidence=audit,seconds=seconds))
                 except Exception as exc:
                     record.update(comparison='程序错误',reason=type(exc).__name__+': '+str(exc));audit['exception']=record['reason']
+                record['verification_status']=classify_record(record,audit.get('verifier_result'))
                 record['missing_files']=';'.join(record['missing_files'])
                 writer.writerow(record);details.write(json.dumps(dict(record=record,evidence=audit),ensure_ascii=False,allow_nan=False)+'\n')
                 group=groups[(method,record['original_label'],record['phase'])];group['总数']+=1;group['已核验数']+=int(record['curve_checked']);group[record['comparison']]+=1
+                if record['verification_status']!=record['comparison']:group[record['verification_status']]+=1;counts[record['verification_status']]+=1
                 counts[record['comparison']]+=1;run_counts[record['comparison']]+=1;counts['records']+=1;counts['curve_checked']+=int(record['curve_checked']);counts['repeated23']+=int(record['repeat_of_previous23']);counts['duplicate_curve']+=record['duplicate_curve_of'] is not None
+                now=time.perf_counter()
+                if now-last_progress>=5 or counts['records']==expected_total:
+                    print(f"AUDIT_PROGRESS {counts['records']}/{expected_total} ({100*counts['records']/expected_total:.1f}%) | curves={counts['curve_checked']} missing={counts['缺材料未核验']} boundary={counts['材料齐全但边界无法确定']} errors={counts['程序错误']} elapsed={now-started:.1f}s",flush=True);last_progress=now
             coverage.append(dict(run=entry['run'],method=method,seed=config.get('seed'),samples=len(labels),available_curve_batches=sum(bool(list(b.glob('*.prn'))) for b in run.glob('batch_*') if b.is_dir()),counts=dict(run_counts),phase_issues=phase_issues,seconds=time.perf_counter()-t_run))
             stream.flush();details.flush();print('RUN',method,config.get('seed'),len(labels),dict(run_counts),round(coverage[-1]['seconds'],3),flush=True)
     grouped=[]
-    columns=['总数','已核验数','支持原判断','存在冲突','定义不同','证据不足','程序错误','不支持']
+    columns=['总数','已核验数','支持原判断','存在冲突','定义不同','证据不足','程序错误','不支持','缺材料未核验','材料齐全但边界无法确定','其他证据不足']
     for (method,label,phase),n in sorted(groups.items()):grouped.append(dict(algorithm=method,original_label=label,phase=phase,**{key:n[key] for key in columns}))
     with (output/'grouped_counts.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(grouped[0]));w.writeheader();w.writerows(grouped)
+    for key in ['支持原判断','存在冲突','定义不同','证据不足','程序错误','不支持','缺材料未核验','材料齐全但边界无法确定','其他证据不足']:counts.setdefault(key,0)
     unchanged=all(Path(p).is_file() and sha(p)==h for p,h in all_sources.items())
     summary=dict(counts=dict(counts),runs=coverage,unique_curves=len(curves_seen),grouped=grouped,missing_files=sorted(missing),seconds=time.perf_counter()-started,
         checked_curve_seconds=sum(timings),mean_checked_curve_seconds=float(np.mean(timings)) if timings else None,input_files_unchanged=unchanged,checked_hash_files=len(all_sources),new_solver_calls=0,
