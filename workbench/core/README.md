@@ -15,3 +15,14 @@ python -m unittest discover -s workbench/core -p 'test_*.py' -v
 - `proposal`: evidence references and frozen-condition checks for proposal metadata; no patch application or adoption.
 
 Pass/fail refers to each check scope. A verifier can support an original physical-failure label. Missing densities, unsupported tasks and unresolved boundaries retain explicit feedback. JSON/Markdown, source identities and raw backend outputs are saved together. See the delivery documentation for frozen revisions and completed evidence paths. Example requests are under `examples/`.
+
+
+## Other-algorithm evidence extension (2026-12-02)
+
+- `acs`, `hscs`: unchanged native-class mathematical diagnostics with saved initialization, proposals and independent density replay.
+- `mnis-selection`: reconcile the new archive and per-seed display with old baselines, uncertainty and accounting retained.
+- `other-control`, `other-report`: direct-MC control and separately scoped diagnostic summaries.
+- `physical-probe`: prepare a frozen eight-trial cap32 plan; only explicit `--execute` runs Xyce.
+- `physical-replay`: read saved probes, reconstruct densities/contributions, and check paired initial evidence.
+
+Use `OPENYIELD_NUMERICAL_TESTS=1` with the existing numerical environment for the full test suite. New source fingerprints remain identical to the server production algorithms; diagnosis tools and configuration controls are archived separately.
