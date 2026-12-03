@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "kind": "known_answer_control",
+  "case": "x~N(0,I18), failure x[0]>1",
+  "truth": 0.15865525393145707,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "budget": 256,
+  "generator": "numpy.random.default_rng PCG64",
+  "new_xyce_calls": 0,
+  "algorithm": "direct_MC_control",
+  "rows": [
+    {
+      "seed": 0,
+      "actual": 256,
+      "formal": 256,
+      "failures": 36,
+      "estimate": 0.140625,
+      "absolute_error": 0.018030253931457074,
+      "status": "complete"
+    },
+    {
+      "seed": 1,
+      "actual": 256,
+      "formal": 256,
+      "failures": 30,
+      "estimate": 0.1171875,
+      "absolute_error": 0.041467753931457074,
+      "status": "complete"
+    },
+    {
+      "seed": 2,
+      "actual": 256,
+      "formal": 256,
+      "failures": 32,
+      "estimate": 0.125,
+      "absolute_error": 0.033655253931457074,
+      "status": "complete"
+    },
+    {
+      "seed": 3,
+      "actual": 256,
+      "formal": 256,
+      "failures": 44,
+      "estimate": 0.171875,
+      "absolute_error": 0.013219746068542926,
+      "status": "complete"
+    },
+    {
+      "seed": 4,
+      "actual": 256,
+      "formal": 256,
+      "failures": 35,
+      "estimate": 0.13671875,
+      "absolute_error": 0.021936503931457074,
+      "status": "complete"
+    },
+    {
+      "seed": 5,
+      "actual": 256,
+      "formal": 256,
+      "failures": 39,
+      "estimate": 0.15234375,
+      "absolute_error": 0.006311503931457074,
+      "status": "complete"
+    },
+    {
+      "seed": 6,
+      "actual": 256,
+      "formal": 256,
+      "failures": 55,
+      "estimate": 0.21484375,
+      "absolute_error": 0.056188496068542926,
+      "status": "complete"
+    },
+    {
+      "seed": 7,
+      "actual": 256,
+      "formal": 256,
+      "failures": 47,
+      "estimate": 0.18359375,
+      "absolute_error": 0.024938496068542926,
+      "status": "complete"
+    }
+  ],
+  "actual": 2048,
+  "mean": 0.1552734375,
+  "median": 0.146484375,
+  "mae": 0.02696850098286427,
+  "ranking_eligible": false,
+  "note": "Control uses the same case, seeds and cap; distinct algorithms do not share identical draws."
+}

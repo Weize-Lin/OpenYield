@@ -1,0 +1,148 @@
+{"at": "2026-12-02T03:13:48.814718+00:00", "stage": "run_start", "seed": 0, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:49.602976+00:00", "stage": "run_complete", "seed": 0, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:13:49.603056+00:00", "stage": "run_start", "seed": 1, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:49.829789+00:00", "stage": "run_complete", "seed": 1, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:13:49.829867+00:00", "stage": "run_start", "seed": 2, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:50.050059+00:00", "stage": "run_complete", "seed": 2, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 3.325659606664289e-43, "replay_passed": true}
+{"at": "2026-12-02T03:13:50.050131+00:00", "stage": "run_start", "seed": 3, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:50.254112+00:00", "stage": "run_complete", "seed": 3, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:13:50.254182+00:00", "stage": "run_start", "seed": 4, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:50.452325+00:00", "stage": "run_complete", "seed": 4, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:13:50.452397+00:00", "stage": "run_start", "seed": 5, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:50.659335+00:00", "stage": "run_complete", "seed": 5, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 5.283098082812973e-44, "replay_passed": true}
+{"at": "2026-12-02T03:13:50.659399+00:00", "stage": "run_start", "seed": 6, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:50.876118+00:00", "stage": "run_complete", "seed": 6, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 3.290501219730608e-42, "replay_passed": true}
+{"at": "2026-12-02T03:13:50.876185+00:00", "stage": "run_start", "seed": 7, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:51.072688+00:00", "stage": "run_complete", "seed": 7, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:13:51.072773+00:00", "stage": "run_start", "seed": 0, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:51.285641+00:00", "stage": "run_complete", "seed": 0, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.16336087119794873, "replay_passed": true}
+{"at": "2026-12-02T03:13:51.285740+00:00", "stage": "run_start", "seed": 1, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:51.503633+00:00", "stage": "run_complete", "seed": 1, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.04150014784164984, "replay_passed": true}
+{"at": "2026-12-02T03:13:51.503715+00:00", "stage": "run_start", "seed": 2, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:51.706441+00:00", "stage": "run_complete", "seed": 2, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.12190452468652382, "replay_passed": true}
+{"at": "2026-12-02T03:13:51.706503+00:00", "stage": "run_start", "seed": 3, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:51.908567+00:00", "stage": "run_complete", "seed": 3, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.23209819824537548, "replay_passed": true}
+{"at": "2026-12-02T03:13:51.908626+00:00", "stage": "run_start", "seed": 4, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:52.116017+00:00", "stage": "run_complete", "seed": 4, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.18493974354574352, "replay_passed": true}
+{"at": "2026-12-02T03:13:52.116092+00:00", "stage": "run_start", "seed": 5, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:52.321544+00:00", "stage": "run_complete", "seed": 5, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.2533033933111669, "replay_passed": true}
+{"at": "2026-12-02T03:13:52.321617+00:00", "stage": "run_start", "seed": 6, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:52.529640+00:00", "stage": "run_complete", "seed": 6, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.11757449861694018, "replay_passed": true}
+{"at": "2026-12-02T03:13:52.529700+00:00", "stage": "run_start", "seed": 7, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:13:52.735002+00:00", "stage": "run_complete", "seed": 7, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.19596491996459692, "replay_passed": true}
+{"at": "2026-12-02T03:13:52.735068+00:00", "stage": "run_start", "seed": 0, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:52.948959+00:00", "stage": "run_complete", "seed": 0, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.15032293873233746, "replay_passed": true}
+{"at": "2026-12-02T03:13:52.949032+00:00", "stage": "run_start", "seed": 1, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:53.167491+00:00", "stage": "run_complete", "seed": 1, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.09608433990228112, "replay_passed": true}
+{"at": "2026-12-02T03:13:53.167568+00:00", "stage": "run_start", "seed": 2, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:53.373123+00:00", "stage": "run_complete", "seed": 2, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.16475651260428653, "replay_passed": true}
+{"at": "2026-12-02T03:13:53.373188+00:00", "stage": "run_start", "seed": 3, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:53.584989+00:00", "stage": "run_complete", "seed": 3, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.16104322588356726, "replay_passed": true}
+{"at": "2026-12-02T03:13:53.585052+00:00", "stage": "run_start", "seed": 4, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:53.809398+00:00", "stage": "run_complete", "seed": 4, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.1736108479674978, "replay_passed": true}
+{"at": "2026-12-02T03:13:53.809463+00:00", "stage": "run_start", "seed": 5, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:54.016621+00:00", "stage": "run_complete", "seed": 5, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.11428058522363117, "replay_passed": true}
+{"at": "2026-12-02T03:13:54.016801+00:00", "stage": "run_start", "seed": 6, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:54.232770+00:00", "stage": "run_complete", "seed": 6, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.1616959108244545, "replay_passed": true}
+{"at": "2026-12-02T03:13:54.232841+00:00", "stage": "run_start", "seed": 7, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:13:54.443794+00:00", "stage": "run_complete", "seed": 7, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.13864959759972936, "replay_passed": true}
+{"at": "2026-12-02T03:13:54.446050+00:00", "stage": "study_complete", "runs": 24, "source_unchanged": true}
+{"at": "2026-12-02T03:16:08.426973+00:00", "stage": "run_start", "seed": 0, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.431250+00:00", "stage": "run_complete", "seed": 0, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.431310+00:00", "stage": "run_start", "seed": 1, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.434653+00:00", "stage": "run_complete", "seed": 1, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.434715+00:00", "stage": "run_start", "seed": 2, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.437657+00:00", "stage": "run_complete", "seed": 2, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 3.325659606664289e-43, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.437738+00:00", "stage": "run_start", "seed": 3, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.440939+00:00", "stage": "run_complete", "seed": 3, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.441047+00:00", "stage": "run_start", "seed": 4, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.444152+00:00", "stage": "run_complete", "seed": 4, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.444210+00:00", "stage": "run_start", "seed": 5, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.446896+00:00", "stage": "run_complete", "seed": 5, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 5.283098082812973e-44, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.446953+00:00", "stage": "run_start", "seed": 6, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.449772+00:00", "stage": "run_complete", "seed": 6, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 3.290501219730608e-42, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.449841+00:00", "stage": "run_start", "seed": 7, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.452747+00:00", "stage": "run_complete", "seed": 7, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.452800+00:00", "stage": "run_start", "seed": 0, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.455724+00:00", "stage": "run_complete", "seed": 0, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.16336087119794873, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.455787+00:00", "stage": "run_start", "seed": 1, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.458624+00:00", "stage": "run_complete", "seed": 1, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.04150014784164984, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.458684+00:00", "stage": "run_start", "seed": 2, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.461574+00:00", "stage": "run_complete", "seed": 2, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.12190452468652382, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.461628+00:00", "stage": "run_start", "seed": 3, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.464169+00:00", "stage": "run_complete", "seed": 3, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.23209819824537548, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.464228+00:00", "stage": "run_start", "seed": 4, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.467244+00:00", "stage": "run_complete", "seed": 4, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.18493974354574352, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.467309+00:00", "stage": "run_start", "seed": 5, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.470134+00:00", "stage": "run_complete", "seed": 5, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.2533033933111669, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.470200+00:00", "stage": "run_start", "seed": 6, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.473110+00:00", "stage": "run_complete", "seed": 6, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.11757449861694018, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.473182+00:00", "stage": "run_start", "seed": 7, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:16:08.476720+00:00", "stage": "run_complete", "seed": 7, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.19596491996459692, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.476783+00:00", "stage": "run_start", "seed": 0, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.479518+00:00", "stage": "run_complete", "seed": 0, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.15032293873233746, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.479580+00:00", "stage": "run_start", "seed": 1, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.481966+00:00", "stage": "run_complete", "seed": 1, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.09608433990228112, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.482044+00:00", "stage": "run_start", "seed": 2, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.485014+00:00", "stage": "run_complete", "seed": 2, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.16475651260428653, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.485106+00:00", "stage": "run_start", "seed": 3, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.488081+00:00", "stage": "run_complete", "seed": 3, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.16104322588356726, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.488143+00:00", "stage": "run_start", "seed": 4, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.490859+00:00", "stage": "run_complete", "seed": 4, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.1736108479674978, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.490963+00:00", "stage": "run_start", "seed": 5, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.493892+00:00", "stage": "run_complete", "seed": 5, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.11428058522363117, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.493955+00:00", "stage": "run_start", "seed": 6, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.496780+00:00", "stage": "run_complete", "seed": 6, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.1616959108244545, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.496833+00:00", "stage": "run_start", "seed": 7, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:16:08.499780+00:00", "stage": "run_complete", "seed": 7, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.13864959759972936, "replay_passed": true}
+{"at": "2026-12-02T03:16:08.502163+00:00", "stage": "study_complete", "runs": 24, "source_unchanged": true}
+{"at": "2026-12-02T03:18:09.142391+00:00", "stage": "metadata_enriched_no_sampling", "added": "proposal_semantics", "original_plan": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/plan.before_semantics_metadata.json"}
+{"at": "2026-12-02T03:18:09.674491+00:00", "stage": "run_start", "seed": 0, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.680226+00:00", "stage": "run_complete", "seed": 0, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.680279+00:00", "stage": "run_start", "seed": 1, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.684144+00:00", "stage": "run_complete", "seed": 1, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.684207+00:00", "stage": "run_start", "seed": 2, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.689134+00:00", "stage": "run_complete", "seed": 2, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 3.325659606664289e-43, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.689184+00:00", "stage": "run_start", "seed": 3, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.692805+00:00", "stage": "run_complete", "seed": 3, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.692859+00:00", "stage": "run_start", "seed": 4, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.696228+00:00", "stage": "run_complete", "seed": 4, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.696278+00:00", "stage": "run_start", "seed": 5, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.700314+00:00", "stage": "run_complete", "seed": 5, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 5.283098082812973e-44, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.700372+00:00", "stage": "run_start", "seed": 6, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.704018+00:00", "stage": "run_complete", "seed": 6, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 3.290501219730608e-42, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.704069+00:00", "stage": "run_start", "seed": 7, "variance": 1e-05, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.707420+00:00", "stage": "run_complete", "seed": 7, "variance": 1e-05, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.0, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.707470+00:00", "stage": "run_start", "seed": 0, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.711470+00:00", "stage": "run_complete", "seed": 0, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.16336087119794873, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.711520+00:00", "stage": "run_start", "seed": 1, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.714866+00:00", "stage": "run_complete", "seed": 1, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.04150014784164984, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.714923+00:00", "stage": "run_start", "seed": 2, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.719188+00:00", "stage": "run_complete", "seed": 2, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.12190452468652382, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.719253+00:00", "stage": "run_start", "seed": 3, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.723121+00:00", "stage": "run_complete", "seed": 3, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.23209819824537548, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.723181+00:00", "stage": "run_start", "seed": 4, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.726886+00:00", "stage": "run_complete", "seed": 4, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.18493974354574352, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.726934+00:00", "stage": "run_start", "seed": 5, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.730644+00:00", "stage": "run_complete", "seed": 5, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.2533033933111669, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.730694+00:00", "stage": "run_start", "seed": 6, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.734375+00:00", "stage": "run_complete", "seed": 6, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.11757449861694018, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.734430+00:00", "stage": "run_start", "seed": 7, "variance": 1.0, "target_fraction": 0.0}
+{"at": "2026-12-02T03:18:09.737964+00:00", "stage": "run_complete", "seed": 7, "variance": 1.0, "target_fraction": 0.0, "status": "budget_stopped", "estimate": 0.19596491996459692, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.738014+00:00", "stage": "run_start", "seed": 0, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.741680+00:00", "stage": "run_complete", "seed": 0, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.15032293873233746, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.741731+00:00", "stage": "run_start", "seed": 1, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.745066+00:00", "stage": "run_complete", "seed": 1, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.09608433990228112, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.745115+00:00", "stage": "run_start", "seed": 2, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.749088+00:00", "stage": "run_complete", "seed": 2, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.16475651260428653, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.749148+00:00", "stage": "run_start", "seed": 3, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.753067+00:00", "stage": "run_complete", "seed": 3, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.16104322588356726, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.753118+00:00", "stage": "run_start", "seed": 4, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.756733+00:00", "stage": "run_complete", "seed": 4, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.1736108479674978, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.756788+00:00", "stage": "run_start", "seed": 5, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.760288+00:00", "stage": "run_complete", "seed": 5, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.11428058522363117, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.760339+00:00", "stage": "run_start", "seed": 6, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.764330+00:00", "stage": "run_complete", "seed": 6, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.1616959108244545, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.764389+00:00", "stage": "run_start", "seed": 7, "variance": 1.0, "target_fraction": 0.5}
+{"at": "2026-12-02T03:18:09.768099+00:00", "stage": "run_complete", "seed": 7, "variance": 1.0, "target_fraction": 0.5, "status": "budget_stopped", "estimate": 0.13864959759972936, "replay_passed": true}
+{"at": "2026-12-02T03:18:09.775360+00:00", "stage": "study_complete", "runs": 24, "source_unchanged": true}

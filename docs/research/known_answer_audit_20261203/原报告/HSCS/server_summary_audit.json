@@ -1,0 +1,593 @@
+{
+  "schema_version": 1,
+  "scope": "existing_server_summary_only",
+  "archive": "/mnt/d/one drive/OneDrive/25自动化/学期任务/第三学期/自动化专业英语/JCIE报名/林同学分享/hold256_10seeds_20261128_analysis.tar.gz",
+  "archive_sha256": "35ce415eae763eebe319606e964fdcd86926afc677b27ca962ebb443d0ad741f",
+  "rows": [
+    {
+      "seed": 2026112801,
+      "status": "budget_stopped",
+      "estimate": 7.231480061547314e-07,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -4.2567599371424025,
+      "original_estimate": {
+        "pfail": 7.231480061547307e-07,
+        "FOM": 0.011825104837600211,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112801_hscs/hscs/seed_2026112801/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112802,
+      "status": "budget_stopped",
+      "estimate": 7.823457558932723e-06,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -3.910217908447708,
+      "original_estimate": {
+        "pfail": 7.823457558932728e-06,
+        "FOM": 0.011890731187013153,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112802_hscs/hscs/seed_2026112802/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112803,
+      "status": "budget_stopped",
+      "estimate": 2.7884422461869128e-11,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -4.104982097897539,
+      "original_estimate": {
+        "pfail": 2.7884422461869108e-11,
+        "FOM": 0.011893714136499662,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112803_hscs/hscs/seed_2026112803/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112804,
+      "status": "budget_stopped",
+      "estimate": 1.0350855529318654e-12,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -3.6732893012457453,
+      "original_estimate": {
+        "pfail": 1.0350855529318656e-12,
+        "FOM": 0.011762037080736377,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112804_hscs/hscs/seed_2026112804/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112805,
+      "status": "budget_stopped",
+      "estimate": 4.121611217178896e-08,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -3.7409636228595713,
+      "original_estimate": {
+        "pfail": 4.1216112171789e-08,
+        "FOM": 0.011890731043765422,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112805_hscs/hscs/seed_2026112805/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112806,
+      "status": "budget_stopped",
+      "estimate": 5.561395393029612e-09,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -4.7049058801638814,
+      "original_estimate": {
+        "pfail": 5.561395393029603e-09,
+        "FOM": 0.011731518909769936,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112806_hscs/hscs/seed_2026112806/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112807,
+      "status": "budget_stopped",
+      "estimate": 1.481530576209689e-07,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -4.734505079525427,
+      "original_estimate": {
+        "pfail": 1.48153057620969e-07,
+        "FOM": 0.011895462671520604,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112807_hscs/hscs/seed_2026112807/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112808,
+      "status": "budget_stopped",
+      "estimate": 8.699259238825146e-10,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -3.8058505862819483,
+      "original_estimate": {
+        "pfail": 8.699259238825137e-10,
+        "FOM": 0.7670639724112542,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112808_hscs/hscs/seed_2026112808/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112809,
+      "status": "budget_stopped",
+      "estimate": 3.491109804175201e-14,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -3.467019201336774,
+      "original_estimate": {
+        "pfail": 3.4911098041752077e-14,
+        "FOM": 0.011895176327762618,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112809_hscs/hscs/seed_2026112809/hscs/run_summary.json"
+    },
+    {
+      "seed": 2026112810,
+      "status": "budget_stopped",
+      "estimate": 3.514953478606708e-08,
+      "submitted": 256,
+      "returned": 256,
+      "formal": 246,
+      "phases": {
+        "initialization": {
+          "algorithm_charged_draws": 4,
+          "xyce_submitted": 4,
+          "xyce_returned": 4
+        },
+        "recheck": {
+          "algorithm_charged_draws": 1,
+          "xyce_submitted": 1,
+          "xyce_returned": 1
+        },
+        "failure_region_search": {
+          "algorithm_charged_draws": 5,
+          "xyce_submitted": 5,
+          "xyce_returned": 5
+        },
+        "estimation": {
+          "algorithm_charged_draws": 246,
+          "xyce_submitted": 246,
+          "xyce_returned": 246
+        }
+      },
+      "proposal": {
+        "covariance": "legacy",
+        "legacy_variance": 1e-05,
+        "std_scale": 1,
+        "target_fraction": 0
+      },
+      "initialization": {
+        "method": "uniform_box",
+        "radius_sigma": 3,
+        "max_simulations": 12,
+        "min_failed_candidates": 1,
+        "on_insufficient": "stop"
+      },
+      "selected_pool": {
+        "rule": "discovery_order",
+        "count": 1
+      },
+      "warnings": [
+        "low_observed_weight_mass"
+      ],
+      "log10_mean_weight": -4.3647762552156255,
+      "original_estimate": {
+        "pfail": 3.514953478606707e-08,
+        "FOM": 0.011890405099613225,
+        "samples": 256
+      },
+      "source_commit": "7eaf30fddca232f6169f16ff18efc7f91e3a4d74",
+      "path": "2026112810_hscs/hscs/seed_2026112810/hscs/run_summary.json"
+    }
+  ],
+  "count": 10,
+  "raw_density_files_found": [],
+  "mean_estimate": 8.777584545402304e-07,
+  "original_archive_unchanged": true,
+  "xyce_calls": 0
+}

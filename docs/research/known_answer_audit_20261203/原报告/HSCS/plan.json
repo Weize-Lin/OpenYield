@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "problem": "N(0,I18), fail iff x0>1",
+  "dimension": 18,
+  "truth": 0.15865525393145707,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "budget": 256,
+  "settings": [
+    {
+      "variance": 1e-05,
+      "target_fraction": 0.0
+    },
+    {
+      "variance": 1.0,
+      "target_fraction": 0.0
+    },
+    {
+      "variance": 1.0,
+      "target_fraction": 0.5
+    }
+  ],
+  "source_sha256": {
+    "yield_estimation/model_lib/HSCS.py": "d4c5d665cd2808d44c90c7dc02e13e2e8467fc7feaf5aebe323e706ac171b7b8",
+    "yield_estimation/model_lib/_recorded_algorithm.py": "6a00a7bc60c24d74a94c6aa85606108703f90d4030c5bbdfb5a58048df336117",
+    "yield_estimation/tool/Distribution/gmm_v2.py": "222b204d069196b84696c3f1d5ead53a9d20fe46d50f7170fe5d783dca14e21e",
+    "yield_estimation/tool/Distribution/defensive_mixture.py": "738f130a1fd947f1e20062fd45a88d75c920c449b18af4093aad3a30864e7f16"
+  },
+  "changes": "constructor proposal variance and existing DefensiveMixture only; instrumentation does not alter draws",
+  "operation_route": "hold_snm route to avoid read->write auxiliary search; mathematical predicate replaces circuit rule",
+  "initialization": "native uniform +/-3, first failure, batch4; no research cap except shared total budget",
+  "geometry_search_batch": 1,
+  "nominal_component_ratio": 0.1,
+  "xyce_calls": 0,
+  "proposal_semantics": [
+    {
+      "variance": 1e-05,
+      "outer_target_fraction": 0.0,
+      "native_nominal_component_ratio": 0.1,
+      "native_nominal_component_is_target": false,
+      "effective_exact_target_fraction": 0.0,
+      "scope": "only this N(0,I18) mathematical experiment"
+    },
+    {
+      "variance": 1.0,
+      "outer_target_fraction": 0.0,
+      "native_nominal_component_ratio": 0.1,
+      "native_nominal_component_is_target": true,
+      "effective_exact_target_fraction": 0.1,
+      "scope": "only this N(0,I18) mathematical experiment"
+    },
+    {
+      "variance": 1.0,
+      "outer_target_fraction": 0.5,
+      "native_nominal_component_ratio": 0.1,
+      "native_nominal_component_is_target": true,
+      "effective_exact_target_fraction": 0.55,
+      "scope": "only this N(0,I18) mathematical experiment"
+    }
+  ]
+}
