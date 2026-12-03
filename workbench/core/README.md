@@ -26,3 +26,12 @@ Pass/fail refers to each check scope. A verifier can support an original physica
 - `physical-replay`: read saved probes, reconstruct densities/contributions, and check paired initial evidence.
 
 Use `OPENYIELD_NUMERICAL_TESTS=1` with the existing numerical environment for the full test suite. New source fingerprints remain identical to the server production algorithms; diagnosis tools and configuration controls are archived separately.
+
+
+## Evidence preservation and bounded follow-up (2026-12-03)
+
+- `pack-evidence`: bounded read-only export of existing algorithm records. Summary-only folders retain incomplete-evidence feedback.
+- `center-probe`: separately named paid-center-check candidate; unchanged production class and fixed mathematical budget.
+- `hscs-factorial`: fixed center-check x outer-mixture mathematical comparison, with old cells reused and only two new cells executed.
+
+Historical server ACS/HSCS per-draw records are unavailable. New frozen studies and preserved local evidence carry future verification. Export does not invoke a solver or assert numerical validation.
