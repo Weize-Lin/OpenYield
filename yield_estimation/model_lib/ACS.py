@@ -183,6 +183,66 @@ class ACS(RecordedAlgorithm):
                        head_info=('Pfail', 'FOM', 'num', 'used_time'), 
                        data_info=data_info_list) 
 
+
+    def _start_paper(self, max_num):
+        """Shi2020 thesis Algorithm 3 beta=fI, Algorithm 4 directional groups.
+
+        The chosen equation is explicit; it is not silently replaced by the
+        different incremental-weight wording in the following discussion.
+        """
+        from .paper_common import PaperRuntime, GaussianProposal, sphere_directions, spherical_clusters
+        from ._recorded_algorithm import AlgorithmBudgetReached
+        from yield_estimation.evaluation.research import InitializationInsufficient
+        from scipy.special import logsumexp
+        s = self.paper_settings
+        r = PaperRuntime(self, max_num, 'acs', s, 'Shi2020_thesis_Algorithm3_beta_target_density')
+        points, values, labels, found = [], [], [], []
+        for radius in s['radii']:
+            r.check(s['sphere_batch'], 'initialization')
+            x = r.physical(radius*sphere_directions(s['sphere_batch'], self.feature_num, r.initial_rng))
+            if not self.f_norm.in_support(x).all():
+                raise ValueError('ACS sphere schedule leaves physical target support')
+            y, failed = r.measure(x, 'initialization')
+            points.extend(x); values.extend(y); labels.extend(failed)
+            found.extend(np.flatnonzero(failed)+len(points)-len(x))
+            r.emit('sphere', radius=radius, count=len(x), failed=int(failed.sum()))
+            if len(found) >= s['centers']:
+                break
+        selected = found[:s['centers']] if len(found) >= s['centers'] else []
+        r.initialize(points, values, labels, selected, dict(radii=s['radii'], component_weight='Algorithm3 beta=fI'))
+        if not selected:
+            r.finish('sphere_schedule_has_insufficient_failed_centers')
+            raise InitializationInsufficient('ACS sphere schedule exhausted before obtaining all centers')
+        pool = np.asarray(points)[selected]
+        r.recheck(pool)
+        try:
+            while True:
+                r.check(s['formal_batch'], 'estimation')
+                centers = r.standardized(pool)
+                cluster = spherical_clusters(centers, np.zeros(len(pool)), max(1, round(np.sqrt(len(pool)))),
+                                             s['cluster_starts'], r.update_rng)
+                log_beta = np.asarray(self.f_norm.log_pdf(pool))
+                weights = np.exp(log_beta-logsumexp(log_beta))
+                cluster_mass = np.bincount(cluster['labels'], weights=weights)
+                r.emit('clustering', pool_size=len(pool), labels=cluster['labels'].tolist(),
+                       centers_z=cluster['centers'].tolist(), cluster_mass=cluster_mass.tolist(),
+                       starts_executed=cluster['starts_executed'], chosen_start=cluster['chosen_start'],
+                       fixed_density_representation='exact_flattening_of_local_and_global_masses')
+                proposal = GaussianProposal(self.f_norm, centers, weights)
+                record = r.formal(proposal, s['formal_batch'])
+                new = record['samples'][record['support'] & record['indicator']]
+                pool = new.copy()
+                self.x_fail = pool.copy()
+                r.emit('pool_update', new_failures=len(new), retained_failed_points=len(pool),
+                       old_contributions_recounted=False, old_centers_retained=False,
+                       component_weight='Algorithm3 beta=fI', source='Algorithm3 step3 current batch')
+                if not len(pool):
+                    r.finish('current_batch_has_no_failure_for_next_proposal')
+                    return
+        except AlgorithmBudgetReached:
+            r.finish('next_whole_formal_batch_exceeds_budget')
+            raise
+
     def start_estimate(self, max_num=100000, *, strict_budget=False):
         """
             call this function to start the yield estimation process,
@@ -196,6 +256,8 @@ class ACS(RecordedAlgorithm):
             :param g_cal_val: the used variance of importance sampling distribution during yield calculation
             :param FOM_num: the used number of latest fail rates to calculate FOM
         """
+        if getattr(self, "paper_settings", None) is not None:
+            return self._start_paper(max_num)
 
         self._budget_setup(max_num, strict_budget)
         f_norm, g_cal_val, initial_fail_num, initial_sample_each, IS_num, FOM_num = self.f_norm, self.g_cal_val, self.initial_fail_num, self.initial_sample_each, self.IS_num, self.FOM_num

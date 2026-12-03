@@ -1,3 +1,7 @@
+## 有明确来源的方法执行路径
+
+MC保持原实现；MNIS、AIS、ACS、HSCS的新增方法路径、每个步骤的代码对照、离线检查及实际限制见 [五算法方法与代码](../docs/research/sourced_methods/README.md)。新路径必须显式选择，旧结果不会自动改身份。
+
 # Yield estimation in OpenYield V2.2.6
 
 The current compiler can generate reproducible, independent per-device process samples. The legacy importance-sampling implementations in `model_lib/` are research code and are **not a validated V2.2.5 yield flow**. They still depend on machine-local paths, optional ML packages absent from `environment.yml`, and the older custom-variation interface. The old root debug driver was removed because it did not provide a working current-release tutorial.
@@ -63,8 +67,8 @@ measurements to investigate the affected batch.
 | `model_lib/MC.py` | Direct Monte Carlo baseline |
 | `model_lib/MNIS.py` | Mean-shifted importance sampling |
 | `model_lib/AIS.py` | Adaptive importance sampling |
-| `model_lib/ACS.py` | Adaptive compressed sampling |
-| `model_lib/HSCS.py` | High-dimensional sparse compressed sampling |
+| `model_lib/ACS.py` | Adaptive Clustering and Sampling |
+| `model_lib/HSCS.py` | Hyperspherical Clustering and Sampling |
 
 `tool/Distribution/` contains their distribution helpers. The configured evaluation above runs MC. The other modules are available for porting and comparison. The import-time deletion of a machine-local simulation directory has been removed from `tool/delete.py`; callers still need to supply their own output directories.
 

@@ -40,7 +40,7 @@ def normalize_estimator(estimator, base_directory, budget):
     require_keys(estimator, ("id", "algorithm", "mode", "initialization", "center_selection",
                              "initial_pool", "proposal", "initial_batch", "initial_failures",
                              "estimation_batch", "estimation_draws",
-                             "hscs_search_origin", "hscs_search_max_simulations"), "estimator")
+                             "hscs_search_origin", "hscs_search_max_simulations", "paper_settings"), "estimator")
     result = dict(estimator)
     name = result.get("algorithm")
     identifier = result.get("id")
@@ -61,6 +61,22 @@ def normalize_estimator(estimator, base_directory, budget):
         if set(result) - {"id", "algorithm", "mode"}:
             raise ValueError("Direct MC uses experiment settings, with no seed or proposal strategies")
         return result
+    if "paper_settings" in result:
+        from yield_estimation.model_lib.paper_settings import normalize_paper_settings
+        if mode != "variant":
+            raise ValueError("Explicitly sourced method settings use existing mode variant; reference remains direct MC")
+        if set(result) - {"id", "algorithm", "mode", "paper_settings", "initial_batch", "initial_failures", "estimation_batch"}:
+            raise ValueError("paper_settings owns method initialization and proposal; do not silently combine research overrides")
+        settings = normalize_paper_settings(name, result["paper_settings"])
+        result["paper_settings"] = settings
+        derived=dict(initial_batch=settings.get("sphere_batch",settings.get("candidate_count")),
+                     initial_failures=settings.get("centers",1), estimation_batch=settings["formal_batch"])
+        for key, value in derived.items():
+            if key in result and result[key] != value:
+                raise ValueError("Conflicting method and legacy batch settings: "+key)
+            result[key]=value
+        return result
+
     if ({"hscs_search_origin", "hscs_search_max_simulations"} & result.keys()) and name != "hscs":
         raise ValueError("HSCS search options are only valid for HSCS")
     for key, default in (("initial_batch", 2), ("initial_failures", 1), ("estimation_batch", 1)):

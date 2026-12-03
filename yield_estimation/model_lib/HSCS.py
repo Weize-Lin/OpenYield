@@ -342,6 +342,88 @@ class HSCS(RecordedAlgorithm, nn.Module):
         return log_f_val, log_g_val, I_val
 
    
+
+    def _start_paper(self, max_num):
+        """Wu et al. ISPD2016 Sec.3, Algorithms1/2, exact-target mixture.
+
+        Uses the configured failure event for presampling (no replacement of
+        the user's threshold by an estimated quantile). Gaussian kernels are
+        in process coordinates; the retained target component is the actual
+        positive-u0 target, not a nominal Gaussian approximation.
+        """
+        from .paper_common import (PaperRuntime, GaussianProposal, sphere_directions,
+                                   cone_directions, spherical_clusters)
+        from ._recorded_algorithm import AlgorithmBudgetReached
+        from yield_estimation.evaluation.research import InitializationInsufficient
+        from scipy.special import logsumexp
+        s = self.paper_settings
+        r = PaperRuntime(self, max_num, 'hscs', s, 'Wu2016_Algorithms1_2_exact_target_mixture')
+        points, values, labels, found = [], [], [], []
+        for radius in s['radii']:
+            r.check(s['sphere_batch'], 'initialization')
+            x = r.physical(radius*sphere_directions(s['sphere_batch'], self.feature_num, r.initial_rng))
+            if not self.f_norm.in_support(x).all():
+                raise ValueError('HSCS sphere schedule leaves physical target support')
+            y, failed = r.measure(x, 'initialization')
+            points.extend(x); values.extend(y); labels.extend(failed)
+            found.extend(np.flatnonzero(failed)+len(points)-len(x))
+            r.emit('sphere', radius=radius, count=len(x), failed=int(failed.sum()))
+            if len(found) >= s['centers'] and failed.mean() >= s['sphere_failure_fraction']:
+                break
+        selected = found if len(found) >= s['centers'] and np.mean(failed) >= s['sphere_failure_fraction'] else []
+        r.initialize(points, values, labels, selected,
+            dict(radii=s['radii'], all_inner_and_outer_failures_retained=True,
+                 presampling_event='configured failure threshold, not paper example 1-percent quantile'))
+        if not selected:
+            r.finish('sphere_schedule_has_insufficient_failed_centers')
+            raise InitializationInsufficient('HSCS sphere schedule exhausted before its presampling criterion')
+        failed_points = np.asarray(points)[selected]
+        z = r.standardized(failed_points)
+        log_weights = np.asarray(self.f_norm.log_pdf(failed_points))
+        weights = np.exp(log_weights-logsumexp(log_weights))
+        cluster = spherical_clusters(z, log_weights, max(1, round(np.sqrt(len(z)))),
+                                     s['cluster_starts'], r.update_rng)
+        self.k = len(cluster['centers'])
+        self.x_labels, self.centroids = cluster['labels'], cluster['centers']
+        r.emit('clustering', labels=self.x_labels.tolist(), centers_z=self.centroids.tolist(),
+               starts_executed=cluster['starts_executed'], chosen_start=cluster['chosen_start'])
+        mixture_centers = []
+        for label, direction in enumerate(self.centroids):
+            members = z[self.x_labels == label]
+            upper = float(np.linalg.norm(members, axis=1).min())
+            initial_upper = upper
+            lower = 0.
+            cosine = float(np.min((members/np.linalg.norm(members, axis=1, keepdims=True)) @ direction))
+            while upper-lower > s['search_relative_tolerance']*initial_upper:
+                r.check(s['search_batch'], 'failure_region_search')
+                radius = (upper+lower)/2
+                samples_z = radius*cone_directions(s['search_batch'], direction, cosine, r.initial_rng)
+                samples = r.physical(samples_z)
+                y, failed = r.measure(samples, 'failure_region_search')
+                r.emit('cone_search', cluster=label, radius=radius, lower=lower, upper=upper,
+                       initial_upper=initial_upper, minimum_cosine=cosine,
+                       samples_z=samples_z.tolist(), values=y.tolist(), failed=failed.tolist())
+                if failed.any():
+                    upper = radius
+                else:
+                    lower = radius
+            mixture_centers.append(direction*upper)
+        mixture_centers = np.asarray(mixture_centers)
+        # An explicitly charged engineering check, not a claimed extra paper step.
+        # The cone-axis approximation may lie on the passing side. Preserve
+        # that observation; a valid IS proposal does not require a failed mean.
+        r.recheck(r.physical(mixture_centers), require_failure=False)
+        betas = np.bincount(self.x_labels, weights=weights, minlength=self.k)
+        proposal = GaussianProposal(self.f_norm, mixture_centers, betas, s['target_fraction'])
+        r.emit('centers', centers_z=mixture_centers.tolist(), betas=betas.tolist(),
+               target_fraction=s['target_fraction'], exact_target_component=True)
+        try:
+            while True:
+                r.formal(proposal, s['formal_batch'])
+        except AlgorithmBudgetReached:
+            r.finish('next_whole_formal_batch_exceeds_budget')
+            raise
+
     def start_estimate(self, max_num=1000, *, strict_budget=False):
         """
             call this function to start the yield estimation process,
@@ -359,6 +441,8 @@ class HSCS(RecordedAlgorithm, nn.Module):
             :param ratio: how large the ratio of f(x) mixing in g(x) is
             :param FOM_num: the used number of latest fail rates to calculate FOM
         """
+        if getattr(self, "paper_settings", None) is not None:
+            return self._start_paper(max_num)
         self._budget_setup(max_num, strict_budget)
         f_norm, g_var_num, bound_num, IS_sample_num, initial_failed_data_num, \
         sample_num_each_sphere, ratio, FOM_num, find_MN_sam_num = self.f_norm, self.g_var_num,\

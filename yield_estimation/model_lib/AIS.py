@@ -215,6 +215,55 @@ class AIS(RecordedAlgorithm, nn.Module):
         return mix_model
 
    # Algorithm Workflow (Importance Sampling + Adaptive GMM)
+
+    def _start_paper(self, max_num):
+        """Xiao Shi 2020 thesis, Ch.2 Algorithm 1, resampling branch (R-AIS)."""
+        from .paper_common import PaperRuntime, GaussianProposal, sphere_directions
+        from ._recorded_algorithm import AlgorithmBudgetReached
+        from yield_estimation.evaluation.research import InitializationInsufficient
+        from scipy.special import logsumexp
+        s = self.paper_settings
+        r = PaperRuntime(self, max_num, 'ais', s, 'Shi2020_thesis_Algorithm1_resampling')
+        points, values, labels, found = [], [], [], []
+        for radius in s['radii']:
+            r.check(s['sphere_batch'], 'initialization')
+            x = r.physical(radius*sphere_directions(s['sphere_batch'], self.feature_num, r.initial_rng))
+            if not self.f_norm.in_support(x).all():
+                raise ValueError('AIS sphere schedule leaves physical target support')
+            y, failed = r.measure(x, 'initialization')
+            points.extend(x); values.extend(y); labels.extend(failed)
+            found.extend(np.flatnonzero(failed)+len(points)-len(x))
+            r.emit('sphere', radius=radius, count=len(x), failed=int(failed.sum()))
+            if len(found) >= s['centers']:
+                break
+        selected = found[:s['centers']] if len(found) >= s['centers'] else []
+        r.initialize(points, values, labels, selected, dict(radii=s['radii'], selected_pool_size=len(selected)))
+        if not selected:
+            r.finish('sphere_schedule_has_insufficient_failed_centers')
+            raise InitializationInsufficient('AIS sphere schedule exhausted before obtaining all centers')
+        centers = r.standardized(np.asarray(points)[selected])
+        r.recheck(r.physical(centers))
+        try:
+            while True:
+                proposal = GaussianProposal(self.f_norm, centers)
+                record = r.formal(proposal, len(centers), per_component=True)
+                log_weights = np.where(record['indicator'], record['log_f']-record['log_g'], -np.inf)
+                normalizer = logsumexp(log_weights)
+                if not np.isfinite(normalizer):
+                    r.finish('no_failure_contribution_for_resampling')
+                    return self.last_estimate
+                probabilities = np.exp(log_weights-normalizer)
+                indices = r.update_rng.choice(len(centers), len(centers), replace=True, p=probabilities)
+                previous = centers.copy()
+                centers = r.standardized(record['samples'][indices])
+                self.x_samples = r.physical(centers)
+                r.emit('resampling', selected_indices=indices.tolist(), probabilities=probabilities.tolist(),
+                       centers_z=centers.tolist(), actual_center_change=not np.array_equal(centers, previous),
+                       old_contributions_recounted=False)
+        except AlgorithmBudgetReached:
+            r.finish('next_whole_formal_batch_exceeds_budget')
+            raise
+
     def start_estimate(self, max_num=1000000, *, strict_budget=False):
         """
             call this function to start the yield estimation process,
@@ -227,6 +276,8 @@ class AIS(RecordedAlgorithm, nn.Module):
             :param sample_num_each_sphere: the number of samples each time during initial sampling
             :param FOM_num: the used number of latest fail rates to calculate FOM
         """
+        if getattr(self, "paper_settings", None) is not None:
+            return self._start_paper(max_num)
         self._budget_setup(max_num, strict_budget)
         f_norm, g_cal_num,  initial_failed_data_num, FOM_num =  self.f_norm, self.g_cal_num,  self.initial_failed_data_num, self.FOM_num
         IS_bound_num, IS_bound_on = self.IS_bound_num, self.IS_bound_on

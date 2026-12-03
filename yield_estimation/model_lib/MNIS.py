@@ -195,6 +195,128 @@ class MNIS():
         x[x>high_bound_full] = high_bound_full[x>high_bound_full]
         return x
 
+
+    def _start_paper(self, max_num):
+        """Dolecek et al., ICCAD 2008: explicit III calibration or IV-A candidate route.
+
+        The default executes III's pilot calibration; the explicit historical
+        candidate route remains available. Neither route is a gradient optimizer.
+        """
+        from .paper_common import PaperRuntime, GaussianProposal
+        from ._recorded_algorithm import AlgorithmBudgetReached
+        from yield_estimation.evaluation.research import InitializationInsufficient
+        s = self.paper_settings
+        basis = ('Dolecek2008_III_calibrated_minimum_norm' if s['search_rule']=='calibrated_shifts'
+                 else 'Dolecek2008_IV-A_finite_candidate_search')
+        r = PaperRuntime(self, max_num, 'mnis', s, basis)
+        if s['search_rule']=='calibrated_shifts':
+            return self._start_calibrated_paper(r, s)
+        count = s['candidate_count']
+        r.check(count, 'initialization')
+        z = r.initial_rng.uniform(-s['box_sigma'], s['box_sigma'], (count, self.feature_num))
+        x = r.physical(z)
+        if not self.f_norm.in_support(x).all():
+            raise ValueError('MNIS initialization box leaves physical target support')
+        values, failed = r.measure(x, 'initialization')
+        indices = np.flatnonzero(failed)
+        selected = indices[np.argmin(np.sum(z[indices]**2, axis=1))] if len(indices) else None
+        r.initialize(x, values, failed, [] if selected is None else [selected],
+                     dict(box_sigma=s['box_sigma'], all_candidates_evaluated=True,
+                          selection='minimum_process_standardized_L2_among_failed_candidates',
+                          calibrated_half_failure_probability=False))
+        if selected is None:
+            r.finish('no_failed_candidate')
+            raise InitializationInsufficient('Full MNIS candidate set has no failed candidate')
+        self.x_fail = x[[selected]]
+        self.y_fail = values[[selected], None]
+        r.recheck(self.x_fail)
+        proposal = GaussianProposal(self.f_norm, z[[selected]])
+        r.emit('center', candidate=int(selected), center_z=z[selected].tolist(),
+               standardized_norm=float(np.linalg.norm(z[selected])))
+        try:
+            while True:
+                r.formal(proposal, s['formal_batch'])
+        except AlgorithmBudgetReached:
+            r.finish('next_whole_formal_batch_exceeds_budget')
+            raise
+
+    def _start_calibrated_paper(self, r, s):
+        """ICCAD 2008 III: calibrate candidate shifts before minimizing Eq. (6).
+
+        The paper gives 100 pilot draws as an example, but does not prescribe
+        the finite search size or numerical meaning of approximately one half.
+        Both are explicit settings; this is not a gradient search or a claim
+        that the finite candidates contain the global minimum-norm shift.
+        """
+        import json
+        from pathlib import Path
+        from .paper_common import GaussianProposal
+        from ._recorded_algorithm import AlgorithmBudgetReached
+        from yield_estimation.evaluation.research import InitializationInsufficient
+        count, trials = s['candidate_count'], s['calibration_trials']
+        r.check(count*trials, 'initialization')
+        shifts = r.initial_rng.uniform(-s['box_sigma'], s['box_sigma'], (count,self.feature_num))
+        rows, eligible = [], []
+        data = dict(schema_version=1, method=r.basis, status='in_progress',
+                    identity=getattr(getattr(self,'research',None),'identity',None),
+                    simulated_rows=0, candidates=rows, found_failed_candidates=None,
+                    candidate_semantics='mean shifts; center labels are not measured by pilots',
+                    calibration_interval=[s['calibration_lower'],s['calibration_upper']],
+                    selection=dict(rule='minimum_standardized_shift_norm_after_calibration',selected_ids=[]))
+        try:
+            for i, shift in enumerate(shifts):
+                proposal=GaussianProposal(self.f_norm,shift[None,:])
+                x=proposal.sample(trials,r.initial_rng)
+                supported=self.f_norm.in_support(x)
+                # Pilots sample the same shifted Gaussian as the formal stage.
+                # A target-zero draw has no physical label, but remains in this
+                # proposal event-frequency denominator and in the draw budget.
+                self.submitted_samples += trials
+                self.phase_samples['initialization']=self.phase_samples.get('initialization',0)+trials
+                self.zero_target_samples += int((~supported).sum())
+                failed=np.zeros(trials,dtype=bool)
+                if supported.any():
+                    _,failed[supported]=r.measure(x[supported],'initialization',charge=False)
+                fraction=float(failed.mean())
+                acceptable=s['calibration_lower']<=fraction<=s['calibration_upper']
+                row=dict(id=f'shift-{i+1}',parameters=r.physical(shift).tolist(),
+                         center_measurement=None,center_label='not_measured',
+                         pilot_count=trials,pilot_supported=int(supported.sum()),
+                         pilot_failed=int(failed.sum()),pilot_failure_fraction=fraction,
+                         reasonable=bool(acceptable),standardized_norm=float(np.linalg.norm(shift)))
+                rows.append(row)
+                data['simulated_rows']=self.phase_samples['initialization']
+                if acceptable:eligible.append(i)
+                r.emit('shift_calibration',candidate=i,shift_z=shift.tolist(),**row)
+            if not eligible:
+                data['status']='insufficient'
+                r.finish('no_shift_passed_probability_half_calibration')
+                raise InitializationInsufficient('No shift passed the frozen MNIS pilot interval')
+            chosen=min(eligible,key=lambda i:np.dot(shifts[i],shifts[i]))
+            data['status']='selected'
+            data['selection']['selected_ids']=[rows[chosen]['id']]
+            data['eligible_shift_count']=len(eligible)
+        except BaseException:
+            if data['status']=='in_progress':data['status']='error'
+            raise
+        finally:
+            research=getattr(self,'research',None)
+            if research:research.initialization=data
+            Path('initialization.json').write_text(json.dumps(data,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+        self.x_fail=r.physical(shifts[[chosen]])
+        # The mean of a half-failure shift need not itself be a failing point.
+        # Preserve this recheck's real label, never require/relabel it as failed.
+        r.recheck(self.x_fail,require_failure=False)
+        r.emit('center',candidate=chosen,center_z=shifts[chosen].tolist(),
+               standardized_norm=float(np.linalg.norm(shifts[chosen])),
+               search_rule='calibrated_shifts',pilot_failure_fraction=rows[chosen]['pilot_failure_fraction'])
+        proposal=GaussianProposal(self.f_norm,shifts[[chosen]])
+        try:
+            while True:r.formal(proposal,s['formal_batch'])
+        except AlgorithmBudgetReached:
+            r.finish('next_whole_formal_batch_exceeds_budget')
+            raise
+
     def start_estimate(self, max_num=None, *, strict_budget=False, skip_zero_target=False):
         """
             call this function to start the yield estimation process,
@@ -207,6 +329,8 @@ class MNIS():
             :param g_sam_val: the used variance of importance distribution during sampling
             :param FOM_num: the used number of latest fail rates to calculate FOM
         """
+        if getattr(self, "paper_settings", None) is not None:
+            return self._start_paper(max_num)
 
         if strict_budget and (type(max_num) is not int or max_num < 1):
             raise ValueError("Strict MNIS budget must be a positive integer")

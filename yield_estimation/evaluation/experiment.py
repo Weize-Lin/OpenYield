@@ -67,6 +67,8 @@ def normalize_experiment(config):
         child = normalize_config(child)
         profile = child["research"]["estimator"]
         options = evaluation_circuit_options(child)
+        if "paper_settings" in profile and options["variation_mode"] != "custom":
+            raise ValueError("Sourced algorithms require the explicit custom target process")
         validate_algorithm_case(options, profile["algorithm"], child)
         if profile["mode"] == "reference" and options["variation_mode"] != "custom":
             raise ValueError("Reference direct MC requires custom sampling; use mode legacy for simulator-managed or nominal runs")
@@ -79,7 +81,7 @@ def child_configs(config):
         child = dict(config["experiment"], seed=seed, budget=config["budget_per_algorithm"],
                      research=dict(budget_unit=config["budget_unit"],
                                    max_algorithm_draws=config["max_algorithm_draws"], estimator=profile))
-        if profile["algorithm"] != "mc" and profile["mode"] == "variant":
+        if profile["algorithm"] != "mc" and profile["mode"] == "variant" and "paper_settings" not in profile:
             # Candidate acquisition has its own radius. This is only the
             # default bound supplied to constructors with no historical file.
             if profile["initialization"]["method"] != "legacy":

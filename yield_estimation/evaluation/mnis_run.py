@@ -17,6 +17,7 @@ from yield_estimation.evaluation.run import (
     RecordedAccessTestbench, source_revision, PARAMETER_FORMAT, functional_failure_key,
 )
 from yield_estimation.model_lib.MNIS import MNIS, MNISBudgetReached
+from yield_estimation.model_lib._recorded_algorithm import AlgorithmBudgetReached
 
 
 def weight_summary(records):
@@ -105,10 +106,18 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
         summary["nominal_parameters"] = means.tolist()
         if "research" in config:
             research = ResearchRun(config, output, target, summary, rule)
-        bounds = configured_initialization(config, target, summary)
+        paper_settings = research.profile.get("paper_settings") if research else None
+        if paper_settings:
+            radius=max(paper_settings.get("radii",[paper_settings.get("box_sigma",4.)]))
+            bounds=np.vstack([means+radius*target.sigma, means-radius*target.sigma])
+            proposal_mode="target_diagonal"
+            summary["sourced_method_settings"]=paper_settings
+            summary["method_coordinates"]="affine process standardized; physical target unchanged"
+        else:
+            bounds = configured_initialization(config, target, summary)
         recorder = RecordedAccessTestbench(bench, output, config)
         variances = target.sigma ** 2 if proposal_mode == "target_diagonal" else None
-        if research and research.profile["mode"] == "variant":
+        if research and research.profile["mode"] == "variant" and not paper_settings:
             proposal = research.profile["proposal"]
             if "legacy_variance" in proposal:
                 variances = np.full(len(means), proposal["legacy_variance"])
@@ -120,6 +129,9 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
                          target_fraction=target_fraction)
         algorithm.threshold = rule.threshold
         algorithm.indicator = rule.failures
+        if paper_settings:
+            from yield_estimation.model_lib.paper_common import configure_paper_run
+            configure_paper_run(algorithm, paper_settings)
         if research:
             research.attach(algorithm, recorder)
         os.chdir(output)
@@ -128,7 +140,7 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
     except InitializationInsufficient as exc:
         status = "initialization_insufficient"
         error = str(exc)
-    except (MNISBudgetReached, SimulationBudgetReached) as exc:
+    except (MNISBudgetReached, AlgorithmBudgetReached, SimulationBudgetReached) as exc:
         status = "budget_stopped"
         error = str(exc)
     except (Exception, KeyboardInterrupt) as exc:
@@ -136,6 +148,15 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
         error = type(exc).__name__ + ": " + str(exc)
     finally:
         os.chdir(original_dir)
+    runtime=getattr(algorithm,"paper_runtime",None)
+    if runtime:
+        summary["method_basis"]=runtime.basis
+        stops=[row for row in runtime.trace if row['event']=='stop']
+        summary['method_stop_reason']=stops[-1]['reason'] if stops else None
+        summary['formal_sample_count_policy']='completed formal batches only; initialization/search excluded'
+        summary['stopping_scope']='fixed budget cap; data-dependent inability to construct next distribution is retained, no unbiasedness/CI claim for stopped runs'
+        summary["algorithm"]="sourced_"+runtime.name.upper()
+        summary["method_adaptations"]=["affine process coordinates and original positive-u0 target", "fixed total cost with whole-batch rejection", "charged center recheck", "descriptive contribution error; no precision stopping"]
     records = getattr(algorithm, "estimation_records", [])
     for i, record in enumerate(records):
         np.savez(output / f"estimation_{i:04d}.npz", **record)

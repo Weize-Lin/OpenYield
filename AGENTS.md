@@ -24,3 +24,11 @@ The supported timing envelope is 512 rows by 256 columns; `timing_lookup.json` a
 ## Environment
 
 `environment.yml` defines the Python 3.9, PySpice 1.5, Xyce 7.4 environment. Check `command -v Xyce` before simulation. Full mode 0 netlist generation needs no simulator; equivalent modes may invoke Xyce during extraction. Xyce reports failed measures as `FAILED` (`MEASFAIL=1`); the runner has one tighter-step retry for "Time step too small". The local development tools and validation history are indexed in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+
+## Shared OpenYield record
+
+Before OpenYield work, read the single shared PROJECT_MEMORY.md and ACTIVE_TASKS.md in
+`D:/onedrive/Desktop/LifeOS/04-科研项目/科研/OpenYield/` (WSL: `/mnt/d/onedrive/Desktop/LifeOS/04-科研项目/科研/OpenYield/`).
+Register your own task and append actual evidence at handoff. Preserve other agents' entries.
+Authorization is not execution; retain paused experiments and their original source identities.

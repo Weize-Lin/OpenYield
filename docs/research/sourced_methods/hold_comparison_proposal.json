@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "case": "sram_6t_hold_snm",
+    "corner": "TT",
+    "vdd": 1,
+    "temperature_c": 27,
+    "relative_std": 0.05,
+    "u0_positive": true,
+    "batch_size": 64,
+    "threshold_mv": 327.65,
+    "circuit": {
+      "array": [
+        1,
+        1,
+        false
+      ],
+      "corner": "TT",
+      "cell_type": "SRAM_6T_CELL",
+      "cell_6t": null,
+      "operation": "hold_snm",
+      "variation_mode": "custom",
+      "real_cell_mode": 0,
+      "w_rc": true,
+      "target": [
+        0,
+        0
+      ],
+      "interconnect_config": null,
+      "vdd": 1,
+      "temperature_c": 27
+    }
+  },
+  "budget_unit": "algorithm_draws",
+  "budget_per_algorithm": 8192,
+  "max_algorithm_draws": 8192,
+  "seeds": [
+    2026112801,
+    2026112802,
+    2026112803,
+    2026112804,
+    2026112805
+  ],
+  "estimators": [
+    {
+      "id": "mc",
+      "algorithm": "mc",
+      "mode": "reference"
+    },
+    {
+      "id": "mnis",
+      "algorithm": "mnis",
+      "mode": "variant",
+      "paper_settings": {
+        "search_rule": "calibrated_shifts",
+        "candidate_count": 32,
+        "box_sigma": 4.0,
+        "formal_batch": 64,
+        "calibration_trials": 100,
+        "calibration_lower": 0.4,
+        "calibration_upper": 0.6
+      },
+      "initial_batch": 32,
+      "initial_failures": 1,
+      "estimation_batch": 64
+    },
+    {
+      "id": "ais",
+      "algorithm": "ais",
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 128,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 32
+      },
+      "initial_batch": 128,
+      "initial_failures": 32,
+      "estimation_batch": 32
+    },
+    {
+      "id": "acs",
+      "algorithm": "acs",
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 128,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 32,
+        "cluster_starts": 5
+      },
+      "initial_batch": 128,
+      "initial_failures": 32,
+      "estimation_batch": 32
+    },
+    {
+      "id": "hscs",
+      "algorithm": "hscs",
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 128,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 64,
+        "cluster_starts": 5,
+        "search_batch": 20,
+        "search_relative_tolerance": 0.05,
+        "sphere_failure_fraction": 0.05,
+        "target_fraction": 0.1
+      },
+      "initial_batch": 128,
+      "initial_failures": 32,
+      "estimation_batch": 64
+    }
+  ],
+  "execution": {
+    "task_timeout_seconds": 7200,
+    "experiment_timeout_seconds": 64800,
+    "task_kill_grace_seconds": 30,
+    "experiment_kill_grace_seconds": 60,
+    "order": "seed_major"
+  }
+}

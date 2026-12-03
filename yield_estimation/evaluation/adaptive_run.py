@@ -70,9 +70,18 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
         summary["nominal_parameters"] = means.tolist()
         if "research" in config:
             research = ResearchRun(config, output, target, summary, rule)
-        bounds = configured_initialization(config, target, summary)
+        paper_settings = research.profile.get("paper_settings") if research else None
+        if paper_settings:
+            radius=max(paper_settings.get("radii",[paper_settings.get("box_sigma",4.)]))
+            bounds=np.vstack([means+radius*target.sigma, means-radius*target.sigma])
+            proposal_variance=target.sigma ** 2
+            settings["proposal_variance"]=proposal_variance.tolist()
+            summary["sourced_method_settings"]=paper_settings
+            summary["method_coordinates"]="affine process standardized; physical target unchanged"
+        else:
+            bounds = configured_initialization(config, target, summary)
         recorder = RecordedAccessTestbench(bench, output, config)
-        if research and research.profile["mode"] == "variant":
+        if research and research.profile["mode"] == "variant" and not paper_settings:
             proposal = research.profile["proposal"]
             if proposal["covariance"] == "target_diagonal":
                 proposal_variance = target.sigma ** 2
@@ -98,6 +107,9 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
         algorithm.operation = operation
         algorithm.threshold = rule.threshold
         algorithm.indicator = rule.failures
+        if paper_settings:
+            from yield_estimation.model_lib.paper_common import configure_paper_run
+            configure_paper_run(algorithm, paper_settings)
         if research:
             research.attach(algorithm, recorder)
         os.chdir(output)
@@ -116,6 +128,15 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
         os.chdir(original_dir)
     for i, record in enumerate(getattr(algorithm, "request_records", [])):
         np.savez(output / f"request_{i:04d}.npz", **record)
+    runtime=getattr(algorithm,"paper_runtime",None)
+    if runtime:
+        summary["method_basis"]=runtime.basis
+        stops=[row for row in runtime.trace if row['event']=='stop']
+        summary['method_stop_reason']=stops[-1]['reason'] if stops else None
+        summary['formal_sample_count_policy']='completed formal batches only; initialization/search excluded'
+        summary['stopping_scope']='fixed budget cap; data-dependent inability to construct next distribution is retained, no unbiasedness/CI claim for stopped runs'
+        summary["algorithm"]="sourced_"+runtime.name.upper()
+        summary["method_adaptations"]=["affine process coordinates and original positive-u0 target", "fixed total cost with whole-batch rejection", "charged center recheck", "descriptive contribution error; no precision stopping"]
     records = getattr(algorithm, "estimation_records", [])
     for i, record in enumerate(records):
         np.savez(output / f"estimation_{i:04d}.npz", **record)
