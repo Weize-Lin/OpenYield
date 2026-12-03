@@ -1,0 +1,95 @@
+{
+  "source_commit": "13656ed19281f58678adbe74b5c028e445373d9d",
+  "execution": "public CPU diagnostic; no solver/GPU",
+  "tracked_source_clean_at_start": true,
+  "untracked_excluded": [
+    ".vscode/"
+  ],
+  "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -B tests/check_paper_methods_18d.py --output-dir outputs/paper_methods_frozen_cpu_20261203",
+  "python": "3.9.19 | packaged by conda-forge | (main, Mar 20 2024, 12:50:21) \n[GCC 12.3.0]",
+  "python_binary_sha256": "db124208136c7608f7654e3e8d4bf0334d608d692789c9bad99385b2ce291d1d",
+  "packages": {
+    "numpy": "1.26.4",
+    "scipy": "1.13.1",
+    "torch": "2.8.0+cpu",
+    "scikit-learn": "1.6.1",
+    "pandas": "2.2.3",
+    "PySpice": "1.5"
+  },
+  "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+  "solver": null,
+  "source_files": {
+    "yield_estimation/model_lib/MC.py": "c2f3c6a3d2e1eaa10644889b67370947499947d87b7c5c8d44ed3b0fb6082da2",
+    "yield_estimation/model_lib/MNIS.py": "8657ec1c8a3a49d4a8dce6dd18adebae5073a5f37df9fa2317d84742c87b13c5",
+    "yield_estimation/model_lib/AIS.py": "345395b84f548b48ab239a0754d200ac27dae8dc0f5926e69c9d9def40675dfa",
+    "yield_estimation/model_lib/ACS.py": "0bb2878da3da0fcf38d0edc0692f9b8a5074f24ed3c61301f83d9b9bc265cd47",
+    "yield_estimation/model_lib/HSCS.py": "f1afc48dc1c4a8d263366e664e221d4c7cfa2cbef8fc67c81f9500b350c5d5f6",
+    "yield_estimation/model_lib/paper_common.py": "331f153172f0f655835139fcbec997bb75e1b7525387c30c005aef667b805ad9",
+    "yield_estimation/model_lib/paper_settings.py": "5f110d300e6694426dd3a755fb4b303b2ab52891c4393bdc861dc3fa643cdffd",
+    "yield_estimation/evaluation/run.py": "9958e09ca27041c8cb79d3089c139618be005bf9483028a5f79792498b917dab",
+    "yield_estimation/evaluation/mnis_run.py": "58a67445b0c26720e6e7d97422ca071c4b576a6b1bd3acfaabdb0b291aebab7a",
+    "yield_estimation/evaluation/adaptive_run.py": "34a4d590e6ffa35e006608f878ee5c7918bf1d560314c10c32d1ed629af1b239",
+    "yield_estimation/evaluation/research.py": "49f2fc5461186255899a392c32a004bf1ca3e4594023d8e2212b195383d566b6",
+    "yield_estimation/evaluation/research_settings.py": "69ec8352d440e5f3d36d26ce69caac5abb96e802b39fcd685e9211d2948f2632",
+    "yield_estimation/evaluation/experiment.py": "eac40dd6ad86c8b99fe6dcbd62b3fb5c64f388755e3d1cb109d57aa5898ef9ec",
+    "yield_estimation/evaluation/outcomes.py": "cb9215355a5f04ec4a81e1ae3a7ce2c5cea2d0abc7cc4de0f2672eb204c01627",
+    "tests/test_paper_methods.py": "0d389c645aeb9112d6f816038c01765f2de873c6709a45ce1cc45beb73f703c4",
+    "tests/check_paper_methods_18d.py": "81ac24e21481993e856f42b33a8ff7a494f8d6fb67b8a95d73bf82fafeb3d02e",
+    "utils/xyce.py": "5119eb8cde461cd3bfd9c30ba444e4931e1d683e24a3bba28ddc68abeaa72091"
+  },
+  "checks": {
+    "new_software_tests": 18,
+    "software_tests_passed": true,
+    "public_configuration_updated_test": "passed; five subcases including calibrated MNIS at proposed 8192 cap",
+    "existing_related_contract_tests": 23,
+    "existing_related_contract_tests_passed": true,
+    "frozen_cpu_cases": 25,
+    "actual_circuit_samples": 0
+  },
+  "summary": {
+    "truth": 0.13361440253771614,
+    "groups": [
+      {
+        "algorithm": "mc",
+        "runs": 5,
+        "estimates": 5,
+        "mean": 0.136669921875,
+        "MAE": 0.0033762803523703145,
+        "median_absolute_error": 0.004080909962283857
+      },
+      {
+        "algorithm": "mnis",
+        "runs": 5,
+        "estimates": 5,
+        "mean": 4.272018731424245e-06,
+        "MAE": 0.13361013051898474,
+        "median_absolute_error": 0.13361439934325212
+      },
+      {
+        "algorithm": "ais",
+        "runs": 5,
+        "estimates": 5,
+        "mean": 0.18656015866427766,
+        "MAE": 0.24691150622111682,
+        "median_absolute_error": 0.12964137444666102
+      },
+      {
+        "algorithm": "acs",
+        "runs": 5,
+        "estimates": 5,
+        "mean": 0.5235977875847937,
+        "MAE": 0.5204440378174495,
+        "median_absolute_error": 0.11231518888259392
+      },
+      {
+        "algorithm": "hscs",
+        "runs": 5,
+        "estimates": 5,
+        "mean": 0.12488410224129802,
+        "MAE": 0.008730300296418123,
+        "median_absolute_error": 0.00740041781329831
+      }
+    ],
+    "new_solver_calls": 0
+  }
+}

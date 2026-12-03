@@ -79,7 +79,7 @@ N和每球样本数由配置指定；作者实验给过N=128、每球1000，本�
 
 ## 共同记账与入口
 
-`paper_common.py`只共用几何数值、实际测量调用、预算和记录；初始化与更新留在各算法。入口仍是 `python -m yield_estimation.evaluation.run_diagnostics`。配置使用现有 `mode="variant"` 配上 `paper_settings`，不改变reference的含义，不把四种算法注册成已验证参考算法。
+`paper_common.py`只共用几何数值、实际测量调用、预算和记录；初始化与更新留在各算法。多算法配置入口仍是 `python -m yield_estimation.evaluation.experiment`，它调用现有单算法运行器；`run_diagnostics`只用于已有的单工况简单配置。配置使用现有 `mode="variant"` 配上 `paper_settings`，不改变reference的含义，不把四种算法注册成已验证参考算法。
 
 每次运行保留：`run_config.json`、`run_summary.json`、`initialization.json`、`paper_trace.jsonl`、`paper_request_*.npz`、`estimation_*.npz`、`estimation_draws.csv`、`paper_estimates.csv`，以及原有输入、网表、测量和求解尝试记录。未完成批次不进正式分母；目标外点没有虚构的电路标签。
 
@@ -116,3 +116,17 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 这解释了这个解析反例为什么能在权重和分母算术一致的同时严重低估；不把它推广为SRAM的唯一原因。没有因此删除结果、调整方差或给MNIS添加目标混合。
 
 首批CPU记录是在未提交开发源码上产生；后续冻结代码复跑会另记实际提交。不能把本页后来的提交号倒填为首批运行身份。
+
+## 冻结源码的实际复跑
+
+执行源码为 `13656ed19281f58678adbe74b5c028e445373d9d`，已跟踪文件干净，仅有未读取的`.vscode/`。直接运行公开脚本，25条结果全部完成记账，仍保留超1、低估和大贡献。环境与源码逐文件指纹见`cpu_frozen_execution.json`。当前`cpu_two_regions.csv`来自这次冻结执行，不再混用不同开发版本。
+
+软件检查18项通过；另复用了23项既有契约回归。真实电路样本为0。双区域解析诊断共25项，与软件测试数量分开。
+
+MNIS和AIS/ACS在这道题上仍不稳定。这是实际观察，不能写成精度检查通过。HSCS的球半径已知答案检查和本题结果也不构成全工况保证。
+
+## 真实运行配置尚未启动
+
+`hold_comparison_proposal.json`是25项方案：五算法、五个预定种子、每项8192总预算。MNIS正文校准需32×100=3200条，再计复测；原1024不能执行这项步骤。8192时可留下4928条正式抽样，未为塞进预算删校准。
+
+本轮SSH只读连接返回超时，无法核对服务器实时空闲空间。该文件不是启动许可，当前没有服务器预检或真实运行。预检还要固定服务器模型、求解器及依赖，检查与一万点参考的条件；资源须统一确认，不能拿历史空间数放行。

@@ -1,0 +1,51 @@
+{
+  "yield_estimation/model_lib/MC.py": {},
+  "yield_estimation/model_lib/MNIS.py": {
+    "_start_paper": 199,
+    "_start_calibrated_paper": 243
+  },
+  "yield_estimation/model_lib/AIS.py": {
+    "_start_paper": 219
+  },
+  "yield_estimation/model_lib/ACS.py": {
+    "_start_paper": 187
+  },
+  "yield_estimation/model_lib/HSCS.py": {
+    "_start_paper": 346
+  },
+  "yield_estimation/model_lib/paper_common.py": {
+    "log_pdf": 36,
+    "measure": 190,
+    "recheck": 234,
+    "formal": 240,
+    "update_estimate": 273
+  },
+  "yield_estimation/model_lib/paper_settings.py": {
+    "normalize_paper_settings": 5
+  },
+  "yield_estimation/evaluation/run.py": {
+    "log_pdf": 287
+  },
+  "yield_estimation/evaluation/mnis_run.py": {
+    "run": 68
+  },
+  "yield_estimation/evaluation/adaptive_run.py": {
+    "run": 25
+  },
+  "yield_estimation/evaluation/research.py": {},
+  "yield_estimation/evaluation/research_settings.py": {
+    "normalize_estimator": 31
+  },
+  "yield_estimation/evaluation/experiment.py": {
+    "normalize_experiment": 21
+  },
+  "yield_estimation/evaluation/outcomes.py": {},
+  "tests/test_paper_methods.py": {
+    "measure": 348
+  },
+  "tests/check_paper_methods_18d.py": {},
+  "utils/xyce.py": {
+    "execute_xyce": 93,
+    "run": 120
+  }
+}

@@ -163,7 +163,7 @@
   ],
   "execution": {
     "task_timeout_seconds": 7200,
-    "experiment_timeout_seconds": 64800,
+    "experiment_timeout_seconds": 129600,
     "task_kill_grace_seconds": 30,
     "experiment_kill_grace_seconds": 60,
     "order": "seed_major"
