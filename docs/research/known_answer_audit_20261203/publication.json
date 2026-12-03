@@ -1,0 +1,14 @@
+{
+  "kind": "known_answer_audit_publication",
+  "sealed_source_revision": "3b6fdf0e23aa6c7be042b5a1262dac920d0468ee",
+  "published_data": "summaries and one complete HSCS mathematical case",
+  "external_full_archive_bytes": 122739423,
+  "external_full_archive_sha256": "253b0f4180a4a152ea8bc4f17bbe17a877fba42a9b7bd5f3cff973c71d76d07a",
+  "baseline_runs": 72,
+  "baseline_calls": 18432,
+  "mc_calls": 2048,
+  "followup_calls": 6144,
+  "software_tests_passed": 149,
+  "new_solver_calls_for_publication": 0,
+  "publication_text_normalization": "CRLF normalized to LF in publishing copies; original local evidence and binary NPZ files unchanged"
+}

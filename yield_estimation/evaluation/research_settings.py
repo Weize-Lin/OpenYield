@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 
-ESTIMATORS = ("mc", "mnis", "ais", "acs", "hscs")
+ESTIMATORS = ("mc", "mnis", "ais", "acs", "hscs", "upload")
 
 
 def require_keys(value, allowed, label):
@@ -40,7 +40,7 @@ def normalize_estimator(estimator, base_directory, budget):
     require_keys(estimator, ("id", "algorithm", "mode", "initialization", "center_selection",
                              "initial_pool", "proposal", "initial_batch", "initial_failures",
                              "estimation_batch", "estimation_draws",
-                             "hscs_search_origin", "hscs_search_max_simulations"), "estimator")
+                             "hscs_search_origin", "hscs_search_max_simulations", "plugin_sha256"), "estimator")
     result = dict(estimator)
     name = result.get("algorithm")
     identifier = result.get("id")
@@ -48,6 +48,14 @@ def normalize_estimator(estimator, base_directory, budget):
         raise ValueError("Estimator id must be a safe, unique identifier")
     if name not in ESTIMATORS:
         raise ValueError("Invalid estimator algorithm")
+    if name == "upload":
+        require_keys(result, ("id", "algorithm", "mode", "plugin_sha256"), "uploaded estimator")
+        digest = result.get("plugin_sha256")
+        if result.get("mode") != "uploaded" or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError("An uploaded estimator needs mode=uploaded and a valid plugin_sha256")
+        return result
+    if "plugin_sha256" in result:
+        raise ValueError("plugin_sha256 is only valid for uploaded estimators")
     mode = result.get("mode", "reference" if name == "mc" else "legacy")
     if mode not in ("legacy", "reference", "variant"):
         raise ValueError("Estimator mode must be legacy, reference or variant")
@@ -174,5 +182,7 @@ def parse_research_context(research, physical_budget):
     if (unit == "algorithm_draws" and max_draws != physical_budget
             or unit == "xyce_samples" and max_draws < physical_budget):
         raise ValueError("Draw limit does not agree with the chosen budget unit")
-    return dict(budget_unit=unit, max_algorithm_draws=max_draws,
-                estimator=normalize_estimator(research.get("estimator"), Path.cwd(), physical_budget))
+    profile = normalize_estimator(research.get("estimator"), Path.cwd(), physical_budget)
+    if profile["algorithm"] == "upload" and (unit != "xyce_samples" or max_draws != physical_budget):
+        raise ValueError("Uploaded estimators require xyce_samples with equal sample and draw limits")
+    return dict(budget_unit=unit, max_algorithm_draws=max_draws, estimator=profile)

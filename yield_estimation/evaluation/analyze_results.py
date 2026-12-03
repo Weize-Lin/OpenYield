@@ -96,12 +96,21 @@ def source_evidence(directory, summary, digest, expected_digest, read_issue):
     if not isinstance(solver_hash, str) or len(solver_hash) != 64 or any(c not in '0123456789abcdef' for c in solver_hash):
         solver_hash = None
         problems.append('missing_or_invalid_solver_sha256')
+    plugin_digest = summary.get('plugin_sha256')
+    plugin = {}
+    if plugin_digest:
+        try:
+            if hashlib.sha256((directory / 'uploaded-algorithm.py').read_bytes()).hexdigest() != plugin_digest:
+                problems.append('uploaded_source_sha256_mismatch')
+        except OSError:
+            problems.append('uploaded_source_missing')
+        plugin['plugin_sha256'] = plugin_digest
     return dict(summary=str(directory / 'run_summary.json'), summary_sha256=digest,
                 expected_summary_sha256=expected_digest, git_revision=revision, git_dirty=dirty,
                 model_sha256=summary.get('model_sha256'), solver=summary.get('xyce'),
                 solver_version=summary.get('xyce_version'), solver_sha256=solver_hash,
                 solver_identity_issue=summary.get('xyce_identity_issue'), compiler_version=summary.get('compiler_version'),
-                issues=problems)
+                issues=problems, **plugin)
 
 
 def analyze_run(entry, base, planned=None):
@@ -123,6 +132,9 @@ def analyze_run(entry, base, planned=None):
             plan_issues.append('target_differs_from_plan')
         if profile != planned['profile']:
             plan_issues.append('estimator_profile_differs_from_plan')
+        if profile.get('algorithm') == 'upload' and (source.get('plugin_sha256') != profile.get('plugin_sha256')
+                or any(issue.startswith('uploaded_source_') for issue in source['issues'])):
+            plan_issues.append('uploaded_source_not_verified')
         if any(cost_value != planned[key] for key, cost_value in cost_evidence(summary).items()
                if key in planned):
             plan_issues.append('budget_differs_from_plan')

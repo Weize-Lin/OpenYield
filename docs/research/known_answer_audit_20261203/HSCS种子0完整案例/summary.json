@@ -1,0 +1,51 @@
+{
+  "seed": 0,
+  "variance": 1e-05,
+  "target_fraction": 0.0,
+  "status": "budget_stopped",
+  "detail": "Used 256/256; next estimation batch needs 1",
+  "budget": 256,
+  "submitted": 256,
+  "returned": 256,
+  "phase_samples": {
+    "initialization": 4,
+    "recheck": 1,
+    "failure_region_search": 5,
+    "estimation": 246
+  },
+  "formal": 246,
+  "failures": 0,
+  "estimate": 0.0,
+  "recorded_log_replay": 0.0,
+  "observed_zero_weights": 0,
+  "log_weight_min": -106.29985053997453,
+  "log_weight_max": -87.89680996777409,
+  "mean_weight": 7.22430080093701e-41,
+  "final_failure_centers": [
+    [
+      0.7823158620464546,
+      1.0406591669441787,
+      1.346114087529649,
+      0.8413834618595354,
+      -0.10833929366362918,
+      0.7889883083056562,
+      -1.0736031772436252,
+      0.39352787248366067,
+      -1.003068879162057,
+      1.2506313292019546,
+      0.06144840492207648,
+      -0.24001329377665245,
+      -0.6621873409557367,
+      0.7712822515337344,
+      -0.12332719064095721,
+      0.19247048119307394,
+      -1.3534036862727512,
+      0.33084983552590425
+    ]
+  ],
+  "final_center_in_failure": [
+    false
+  ],
+  "nominal_component_ratio": 0.1,
+  "directory": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed0_var1e-05_mix0.0"
+}

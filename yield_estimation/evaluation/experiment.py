@@ -5,6 +5,7 @@ import csv
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 from ._process_limits import forward_termination, run_limited
@@ -131,9 +132,13 @@ def run_experiment(config, output_dir, *, reference_runs=()):
         child_path = folder / "config.json"
         write_json(child_path, child)
         name = profile["algorithm"]
-        (_, command), = plan(child_path, folder, [name], profile.get("initial_batch", 2),
-                             profile.get("initial_failures", 1), profile.get("estimation_batch", 1),
-                             profile.get("proposal", {}).get("legacy_variance", 1.))
+        if name == "upload":
+            command = [sys.executable, "-B", "-m", "yield_estimation.evaluation.run",
+                       "--config", str(child_path), "--output-dir", str(folder / name)]
+        else:
+            (_, command), = plan(child_path, folder, [name], profile.get("initial_batch", 2),
+                                 profile.get("initial_failures", 1), profile.get("estimation_batch", 1),
+                                 profile.get("proposal", {}).get("legacy_variance", 1.))
         write_json(folder / "command.json", command)
         row = result_row(profile, seed, relative, name, None, {"status": "not_started"})
         trials.append(row)
