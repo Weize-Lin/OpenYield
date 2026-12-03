@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "kind": "known_answer_control",
+  "case": "x~N(0,I18), failure x[0]>1",
+  "truth": 0.15865525393145707,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "budget": 256,
+  "generator": "numpy.random.default_rng PCG64",
+  "new_xyce_calls": 0
+}

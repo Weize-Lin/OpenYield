@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "kind": "hscs_mathematical_diagnostic",
+  "overall": "findings",
+  "ranking_eligible": false,
+  "checks": [
+    {
+      "id": "source.unchanged",
+      "status": "pass",
+      "summary": "实验前后生产源码标记保持一致。",
+      "observed": true,
+      "expected": true,
+      "evidence": [
+        "plan.json"
+      ],
+      "next_action": null
+    },
+    {
+      "id": "density.independent_replay",
+      "status": "pass",
+      "summary": "独立按提议快照重算密度、标签、权重和正式分母。",
+      "observed": 24,
+      "expected": 24,
+      "evidence": [
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed0_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed1_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed2_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed3_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed4_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed5_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed6_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed7_var1e-05_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed0_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed1_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed2_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed3_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed4_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed5_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed6_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed7_var1.0_mix0.0/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed0_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed1_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed2_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed3_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed4_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed5_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed6_var1.0_mix0.5/independent_replay.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed7_var1.0_mix0.5/independent_replay.json"
+      ],
+      "next_action": null
+    },
+    {
+      "id": "geometry.center_recheck",
+      "status": "fail",
+      "summary": "部分搜索返回中心没有满足数学题的失效条件。",
+      "observed": [
+        {
+          "seed": 0,
+          "initial_x0": [
+            1.6689405056991031
+          ],
+          "final_x0": [
+            0.7823158620464546
+          ],
+          "calls": 5,
+          "evidence": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed0_var1e-05_mix0.0/center_recheck.json"
+        },
+        {
+          "seed": 1,
+          "initial_x0": [
+            1.119005566089502
+          ],
+          "final_x0": [
+            0.9441609463880174
+          ],
+          "calls": 5,
+          "evidence": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed1_var1e-05_mix0.0/center_recheck.json"
+        },
+        {
+          "seed": 3,
+          "initial_x0": [
+            1.3436348366248927
+          ],
+          "final_x0": [
+            0.7138060069569743
+          ],
+          "calls": 5,
+          "evidence": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed3_var1e-05_mix0.0/center_recheck.json"
+        },
+        {
+          "seed": 4,
+          "initial_x0": [
+            2.8021790340820605
+          ],
+          "final_x0": [
+            0.9632490429657085
+          ],
+          "calls": 5,
+          "evidence": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed4_var1e-05_mix0.0/center_recheck.json"
+        },
+        {
+          "seed": 7,
+          "initial_x0": [
+            2.587236118134131
+          ],
+          "final_x0": [
+            0.565957900841841
+          ],
+          "calls": 5,
+          "evidence": "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed7_var1e-05_mix0.0/center_recheck.json"
+        }
+      ],
+      "expected": "构造失效中心前明确记录中心的失效复核",
+      "evidence": [
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed0_var1e-05_mix0.0/center_recheck.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed1_var1e-05_mix0.0/center_recheck.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed3_var1e-05_mix0.0/center_recheck.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed4_var1e-05_mix0.0/center_recheck.json",
+        "/home/laiqirui/openyield-multi-audit-20261202/outputs/other_algorithms_20261202/hscs/seed7_var1e-05_mix0.0/center_recheck.json"
+      ],
+      "next_action": "读取保存的中心和几何轨迹，讨论中心复核规则；本轮未修改规则。"
+    },
+    {
+      "id": "geometry.parameter_scales",
+      "status": "warning",
+      "summary": "原始参数距离与标准化距离的近远排序发生反转。",
+      "observed": {
+        "scope": "coordinate_geometry_only_no_oracle",
+        "nominal": [
+          0.4106,
+          0.045,
+          -0.13,
+          0.4106,
+          0.045,
+          -0.13,
+          0.4106,
+          0.045,
+          -0.13,
+          0.4106,
+          0.045,
+          -0.13,
+          0.4106,
+          0.045,
+          -0.13,
+          0.4106,
+          0.045,
+          -0.13
+        ],
+        "sigma": [
+          0.020530000000000003,
+          0.00225,
+          0.006500000000000001,
+          0.020530000000000003,
+          0.00225,
+          0.006500000000000001,
+          0.020530000000000003,
+          0.00225,
+          0.006500000000000001,
+          0.020530000000000003,
+          0.00225,
+          0.006500000000000001,
+          0.020530000000000003,
+          0.00225,
+          0.006500000000000001,
+          0.020530000000000003,
+          0.00225,
+          0.006500000000000001
+        ],
+        "standardized_points": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "physical_points": [
+          [
+            0.43113,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13
+          ],
+          [
+            0.4106,
+            0.049499999999999995,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13,
+            0.4106,
+            0.045,
+            -0.13
+          ]
+        ],
+        "raw_radii": [
+          0.020529999999999993,
+          0.004499999999999997
+        ],
+        "standardized_radii": [
+          1.0,
+          2.0
+        ],
+        "native_closest_index": 1,
+        "standardized_closest_index": 0,
+        "ordering_changes": true,
+        "explanation": "原get_radius使用绝对参数欧氏距离；不同方向尺度改变后，距离排序可能与标准化距离相反。"
+      },
+      "expected": "明确所用距离坐标和各参数尺度",
+      "evidence": [
+        "geometry_coordinate_probe.json"
+      ],
+      "next_action": "取得真实电路的初始化和中心轨迹，检查这一几何差异在该工况的作用。"
+    },
+    {
+      "id": "statistics.zero_vs_underflow",
+      "status": "pass",
+      "summary": "窄方差组的零估计来自没有失效贡献；本次所有权重均未下溢到零。",
+      "observed": {
+        "zero_estimate_seeds": [
+          0,
+          1,
+          3,
+          4,
+          7
+        ],
+        "zero_weights": 0
+      },
+      "expected": "分别记录无失效贡献和数值下溢",
+      "evidence": [
+        "report.json"
+      ],
+      "next_action": null
+    }
+  ],
+  "proposal_semantics": [
+    {
+      "variance": 1e-05,
+      "outer_target_fraction": 0.0,
+      "native_nominal_component_ratio": 0.1,
+      "native_nominal_component_is_target": false,
+      "effective_exact_target_fraction": 0.0,
+      "scope": "only this N(0,I18) mathematical experiment"
+    },
+    {
+      "variance": 1.0,
+      "outer_target_fraction": 0.0,
+      "native_nominal_component_ratio": 0.1,
+      "native_nominal_component_is_target": true,
+      "effective_exact_target_fraction": 0.1,
+      "scope": "only this N(0,I18) mathematical experiment"
+    },
+    {
+      "variance": 1.0,
+      "outer_target_fraction": 0.5,
+      "native_nominal_component_ratio": 0.1,
+      "native_nominal_component_is_target": true,
+      "effective_exact_target_fraction": 0.55,
+      "scope": "only this N(0,I18) mathematical experiment"
+    }
+  ],
+  "scope": "mathematical_and_source_diagnostics_not_physical_cause_confirmation"
+}

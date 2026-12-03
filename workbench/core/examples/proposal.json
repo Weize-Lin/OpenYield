@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "baseline_sha256": "aeba1b4cdb10f4b27b1ed3a10b8b9ca5a1cbe8439e25cb4883136779943a37b1",
+  "check_ids": [
+    "ais.math.center_trace"
+  ],
+  "changed_paths": [
+    "candidate/AIS_center_selection.py"
+  ],
+  "evaluation": {
+    "circuit": {
+      "cell_type": "SRAM_6T_CELL",
+      "array": [
+        1,
+        1
+      ]
+    },
+    "process": {
+      "relative_std": 0.05,
+      "positive_u0": true
+    },
+    "failure_rule": {
+      "operation": "hold_snm",
+      "threshold_mv": 327.65
+    },
+    "budget": 256,
+    "seeds": [
+      2026112801,
+      2026112802,
+      2026112803,
+      2026112804,
+      2026112805,
+      2026112806,
+      2026112807,
+      2026112808,
+      2026112809,
+      2026112810
+    ],
+    "reference": "mc_10k_analysis.tar.gz"
+  },
+  "hypothesis": "依据标准化中心轨迹，独立检查候选保留和中心更新，再以单项对照评估候选选择规则。",
+  "required_tests": [
+    "已知答案数学题固定八种子",
+    "逐批重建log_p/log_q",
+    "原版与候选相同条件比较"
+  ]
+}

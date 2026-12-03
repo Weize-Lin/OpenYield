@@ -1,0 +1,14 @@
+{
+  "formal": 246,
+  "max_log_target_error": 0.0,
+  "max_log_proposal_error": 5.626630596111681e-06,
+  "independently_recomputed_estimate": 0.0,
+  "original_estimate": 0.0,
+  "labels_match": true,
+  "denominator_match": true,
+  "passed": true,
+  "strict_agreement": false,
+  "declared_log_tolerance": 1e-05,
+  "declared_estimate_relative_tolerance": 1e-05,
+  "status": "replayed"
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "backend": "analytic",
+  "algorithm": "MC",
+  "budget": 2000,
+  "seed": 2026120201,
+  "model": {
+    "kind": "standard_normal_first_coordinate",
+    "dimension": 18,
+    "threshold": 1.0,
+    "failure_direction": "greater"
+  },
+  "algo_params": {
+    "batch_size": 64,
+    "pilot_fraction": 0.4,
+    "defensive_ratio": 0.1,
+    "max_components": 8
+  },
+  "backend_commit": "8b3fe9b41f14d4e60754a20771bdb8f06e7c1b86",
+  "timeout_seconds": 120
+}

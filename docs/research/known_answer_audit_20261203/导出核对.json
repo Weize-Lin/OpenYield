@@ -1,0 +1,35 @@
+{
+  "status": "complete",
+  "three_algorithm_runs": 72,
+  "three_algorithm_calls": 18432,
+  "mc_runs": 8,
+  "mc_calls": 2048,
+  "baseline_mathematical_calls": 20480,
+  "followup_mathematical_calls": 6144,
+  "original_algorithms": {
+    "AIS": {
+      "path": "yield_estimation/model_lib/AIS.py",
+      "sha256": "e011dc6219c2df64dea327d9ee1dc2b4f1fc3e6ecce3409922b3d9ed6b843e3a",
+      "matches_server_7eaf30f": true
+    },
+    "ACS": {
+      "path": "yield_estimation/model_lib/ACS.py",
+      "sha256": "2cb4931d2d2e1141041c9d2f6b99021faef0eea8786ee11d56961cc61f62fc94",
+      "matches_server_7eaf30f": true
+    },
+    "HSCS": {
+      "path": "yield_estimation/model_lib/HSCS.py",
+      "sha256": "d4c5d665cd2808d44c90c7dc02e13e2e8467fc7feaf5aebe323e706ac171b7b8",
+      "matches_server_7eaf30f": true
+    }
+  },
+  "export_new_mathematical_calls": 0,
+  "export_new_xyce_calls": 0,
+  "group_values_recalculated_from_saved_summaries": true,
+  "source_unchanged": true,
+  "archive_file": "已知答案题_完整原始记录与源码.zip",
+  "archive_bytes": 122739423,
+  "archive_sha256": "253b0f4180a4a152ea8bc4f17bbe17a877fba42a9b7bd5f3cff973c71d76d07a",
+  "archive_manifest_files": 25446,
+  "archive_crc_and_member_hashes_pass": true
+}

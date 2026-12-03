@@ -1,0 +1,31 @@
+{
+  "circuit": {
+    "cell_type": "SRAM_6T_CELL",
+    "array": [
+      1,
+      1
+    ]
+  },
+  "process": {
+    "relative_std": 0.05,
+    "positive_u0": true
+  },
+  "failure_rule": {
+    "operation": "hold_snm",
+    "threshold_mv": 327.65
+  },
+  "budget": 256,
+  "seeds": [
+    2026112801,
+    2026112802,
+    2026112803,
+    2026112804,
+    2026112805,
+    2026112806,
+    2026112807,
+    2026112808,
+    2026112809,
+    2026112810
+  ],
+  "reference": "mc_10k_analysis.tar.gz"
+}
