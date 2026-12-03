@@ -10,5 +10,20 @@
   "followup_calls": 6144,
   "software_tests_passed": 149,
   "new_solver_calls_for_publication": 0,
-  "publication_text_normalization": "CRLF normalized to LF in publishing copies; original local evidence and binary NPZ files unchanged"
+  "publication_text_normalization": "CRLF normalized to LF in publishing copies; original local evidence and binary NPZ files unchanged",
+  "shared_integration": {
+    "status": "merged",
+    "branch": "codex/benchmark-oct01",
+    "base": "821243371f9d3c0703ad96ede98d9fc7bf824b8f",
+    "functional_commit": "e6fa28b6a90883d2129397edfa9e17f28b74d0a6",
+    "test_groups": {
+      "core": 155,
+      "fusion_backend": 111,
+      "saved_verifier": 30,
+      "algorithm_production_contracts": 23
+    },
+    "real_smoke_rows": 4,
+    "real_smoke_supported": 4,
+    "new_remote_branches": 0
+  }
 }
