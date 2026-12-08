@@ -47,7 +47,7 @@ def dataset(root):
     return x,y,np.asarray([r['split'] for r in split]),d
 
 
-def fit_models(data_root,output,policy_path):
+def fit_models(data_root,output,policy_path,coverage=None):
     from sklearn.ensemble import HistGradientBoostingRegressor
     from sklearn.neural_network import MLPRegressor
     from sklearn.pipeline import make_pipeline
@@ -59,22 +59,47 @@ def fit_models(data_root,output,policy_path):
     train=s=='train';valid=s=='validation'
     if not np.isfinite(y[train|valid]).all():raise ValueError('Incomplete training/validation rows; resolve missing data first')
     policy=load_json(policy_path);rows=[]
+    train_x,train_y=x[train],y[train];query_x=query_y=None;coverage_sha=None
+    if coverage is not None:
+        coverage=Path(coverage);plan=load_json(coverage/'frozen_development_plan.json')
+        verify_files(coverage,plan['files']);extra=np.load(coverage/'development.npz',allow_pickle=False)
+        train_x,train_y=extra['train_x'],extra['train_y']
+        if not np.array_equal(train_x[:int(train.sum())],x[train]) or not np.array_equal(train_y[:int(train.sum())],y[train]):
+            raise ValueError('Coverage profile must retain the original MC training rows')
+        if not np.array_equal(extra['mc_validation_x'],x[valid]) or not np.array_equal(extra['mc_validation_y'],y[valid]):
+            raise ValueError('MC validation rows changed')
+        query_x,query_y=extra['query_validation_x'],extra['query_validation_y']
+        from .common import input_sha
+        used={input_sha(v) for v in train_x}
+        if used & {input_sha(v) for v in np.vstack([x[~train],query_x])}:
+            raise ValueError('Coverage training overlaps held-out inputs')
+        coverage_sha=file_sha(coverage/'frozen_development_plan.json')
     # Final-test outcomes are not indexed, scored or used by model selection here.
     for name in ('tree','mlp'):
         for seed in policy['training_seeds']:
             estimator=(HistGradientBoostingRegressor(max_iter=200,max_leaf_nodes=31,l2_regularization=1.,
                 early_stopping=False,random_state=seed) if name=='tree' else make_pipeline(StandardScaler(),
-                MLPRegressor(hidden_layer_sizes=(64,32),batch_size=512,max_iter=300,early_stopping=True,
+                MLPRegressor(hidden_layer_sizes=(64,32),batch_size=512,max_iter=500 if coverage is not None else 300,early_stopping=True,
                     validation_fraction=.1,n_iter_no_change=20,random_state=seed)))
-            started=time.perf_counter();estimator.fit(x[train],y[train]*1000);seconds=time.perf_counter()-started
+            if name=='mlp' and coverage is not None:
+                from sklearn.compose import TransformedTargetRegressor
+                estimator=TransformedTargetRegressor(regressor=estimator,transformer=StandardScaler())
+            started=time.perf_counter();estimator.fit(train_x,train_y*1000);seconds=time.perf_counter()-started
             started=time.perf_counter();pred=estimator.predict(x[valid])/1000;prediction_seconds=time.perf_counter()-started
-            report=metrics(y[valid],pred);path=output/f'{name}_{seed}.joblib';joblib.dump(estimator,path)
+            report=metrics(y[valid],pred);regional=None
+            if query_x is not None:
+                regional=metrics(query_y,estimator.predict(query_x)/1000)
+                for key in list(regional):
+                    if key.endswith('_ci') or key in ('prevalence_difference_ci_normal','real_failure_interval'):
+                        regional[key]=None
+            score=report['mae_mv'] if regional is None else (report['mae_mv']+regional['mae_mv'])/2
+            path=output/f'{name}_{seed}.joblib';joblib.dump(estimator,path)
             rows.append(dict(family=name,seed=seed,artifact=path.name,artifact_sha256=file_sha(path),
                 training_seconds=seconds,peak_process_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                prediction_rows_per_second=len(pred)/max(prediction_seconds,1e-9),validation=report))
-            print('MODEL_FIT_DONE',name,seed,'train_seconds',round(seconds,3),'validation_mae_mv',report['mae_mv'],flush=True)
+                prediction_rows_per_second=len(pred)/max(prediction_seconds,1e-9),validation=report,query_validation=regional,selection_score=score))
+            print('MODEL_FIT_DONE',name,seed,'train_seconds',round(seconds,3),'validation_mae_mv',report['mae_mv'],'query_mae_mv',regional['mae_mv'] if regional else None,flush=True)
     # Choose a family using only mean validation MAE; seed is predeclared, never cherry-picked.
-    chosen=min(('tree','mlp'),key=lambda name:np.mean([r['validation']['mae_mv'] for r in rows if r['family']==name]))
+    chosen=min(('tree','mlp'),key=lambda name:np.mean([r['selection_score'] for r in rows if r['family']==name]))
     winner=next(r for r in rows if r['family']==chosen and r['seed']==policy['release_training_seed'])
     fractions=[r['validation']['predicted_failure_fraction'] for r in rows if r['family']==chosen]
     stability=max(fractions)-min(fractions)
@@ -85,7 +110,7 @@ def fit_models(data_root,output,policy_path):
         training_source_files={name:file_sha(Path(__file__).with_name(name)) for name in ['model.py','common.py']},
         dependencies=dict(python=sys.version.split()[0],numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,joblib=joblib.__version__),
         thread_limits={name:os.environ.get(name) for name in ['OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS']},
-        final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
+        coverage_plan_sha256=coverage_sha,training_rows=len(train_y),final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
         historical_1422_of_10000_is_independent_of_fitting=(d.get("historical_reference", {}).get("used_for_fit") is False and d.get("historical_reference", {}).get("overlap_inputs") == 0)))
 
 
@@ -127,7 +152,7 @@ def accept(data_root,development,policy_path,query_audit,output):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('action',choices=['train','accept']);p.add_argument('--data',type=Path,required=True)
-    p.add_argument('--policy',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--development',type=Path);p.add_argument('--query-audit',type=Path)
+    p.add_argument('--policy',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--development',type=Path);p.add_argument('--query-audit',type=Path);p.add_argument('--coverage',type=Path)
     a=p.parse_args()
-    if a.action=='train':fit_models(a.data,a.output,a.policy)
+    if a.action=='train':fit_models(a.data,a.output,a.policy,a.coverage)
     else:accept(a.data,a.development,a.policy,a.query_audit,a.output)

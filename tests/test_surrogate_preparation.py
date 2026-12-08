@@ -113,6 +113,31 @@ class PreparationTests(unittest.TestCase):
         scaler=joblib.load(out/'mlp_0.joblib').named_steps['standardscaler']
         np.testing.assert_allclose(scaler.mean_,x[:100].mean(axis=0))
 
+    def test_coverage_training_scales_targets_from_training_rows_only(self):
+        import joblib
+        data=self.root/'data';data.mkdir();rng=np.random.default_rng(823)
+        x=np.array(MEANS)+rng.normal(size=(160,18))*np.abs(MEANS)*.05
+        y=.33+.2*(x[:,0]-.4106);y[140:]=np.nan
+        np.save(data/'parameters.npy',x);np.save(data/'snm_v.npy',y)
+        with (data/'splits.csv').open('w',newline='') as f:
+            w=csv.writer(f);w.writerow(['id','input_sha256','split'])
+            for i,v in enumerate(x):w.writerow([str(i),input_sha(v),'train' if i<100 else 'validation' if i<140 else 'test'])
+        write_json(data/'dataset.json',dict(files={p.name:file_sha(p) for p in data.iterdir()}))
+        coverage=self.root/'coverage';coverage.mkdir()
+        tx=np.array(MEANS)+rng.normal(size=(6,18))*np.abs(MEANS)*.1
+        ty=.33+.2*(tx[:,0]-.4106);qx=tx+.0001;qy=ty+.00002
+        train_x=np.vstack([x[:100],tx]);train_y=np.r_[y[:100],ty]
+        np.savez(coverage/'development.npz',train_x=train_x,train_y=train_y,
+            mc_validation_x=x[100:140],mc_validation_y=y[100:140],query_validation_x=qx,query_validation_y=qy)
+        write_json(coverage/'frozen_development_plan.json',dict(files={'development.npz':file_sha(coverage/'development.npz')}))
+        policy=self.root/'policy.json';write_json(policy,dict(training_seeds=[0],release_training_seed=0))
+        out=self.root/'development';fit_models(data,out,policy,coverage)
+        model=joblib.load(out/'mlp_0.joblib')
+        np.testing.assert_allclose(model.transformer_.mean_,[train_y.mean()*1000])
+        np.testing.assert_allclose(model.regressor_.named_steps['standardscaler'].mean_,train_x.mean(axis=0))
+        report=load_json(out/'development.json');self.assertEqual(report['training_rows'],106)
+        self.assertFalse(report['final_test_scored']);self.assertIsNone(report['selected']['query_validation']['real_failure_interval'])
+
     def test_conditional_query_audit_keeps_errors_without_iid_intervals(self):
         import joblib
         from yield_estimation.evaluation.surrogate.analysis import audit
