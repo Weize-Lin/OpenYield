@@ -113,6 +113,28 @@ class PreparationTests(unittest.TestCase):
         scaler=joblib.load(out/'mlp_0.joblib').named_steps['standardscaler']
         np.testing.assert_allclose(scaler.mean_,x[:100].mean(axis=0))
 
+    def test_conditional_query_audit_keeps_errors_without_iid_intervals(self):
+        import joblib
+        from yield_estimation.evaluation.surrogate.analysis import audit
+        artifact=self.root/'dummy.joblib';joblib.dump(SmoothDummy(),artifact)
+        x=np.tile(MEANS,(2,1));x[1,1]+=1e-8
+        y=np.array([.30,.35]);regions=self.root/'regions.npz'
+        np.savez(regions,parameters=x,snm_v=y,algorithm=np.array(['mnis']*2),phase=np.array(['estimation']*2))
+        manifest=self.root/'regions.json';write_json(manifest,dict(npz_sha256=file_sha(regions),
+            use='independent_acceptance',evidence={'synthetic_fixture':'not real circuit data'}))
+        policy=self.root/'policy.json';write_json(policy,dict(required_query_regions={'mnis':['estimation']},
+            query_region_limits={'mae_mv':1.,'p95_mv':2.,'p99_mv':3.,'max_observed_flip_fraction':.02},minimum_query_region_rows=2))
+        out=self.root/'audit.json'
+        with patch('yield_estimation.evaluation.surrogate.model.dataset',return_value=(x,y,np.array(['test']*2),{})):
+            audit(artifact,regions,manifest,self.root,policy,out)
+        result=load_json(out);m=result['groups'][0]['metrics']
+        self.assertAlmostEqual(m['mae_mv'],25.)
+        self.assertEqual(m['false_success'],1);self.assertEqual(m['predicted_failure_fraction'],0.)
+        for key in ('false_success_rate_ci','false_failure_rate_ci','prevalence_difference_ci_normal',
+                    'discordance_fraction_ci','real_failure_interval'):
+            self.assertIsNone(m[key])
+        self.assertFalse(result['passed'])
+
     def test_controller_resume_skips_completed_and_started_batches(self):
         plan=self.root/'plan';plan.mkdir();out=self.root/'out';(out/'batches').mkdir(parents=True)
         (plan/'approval.json').write_text('{"files":{}}')

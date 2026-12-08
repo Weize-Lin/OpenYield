@@ -29,7 +29,10 @@ def audit(artifact,region_file,region_manifest,data_root,policy_path,output):
             checks={k:report[k]<=policy['query_region_limits'][k] for k in ('mae_mv','p95_mv','p99_mv')} if report else {}
             if report:
                 checks['observed_label_flips']=(report['discordance_count']/n<=policy['query_region_limits']['max_observed_flip_fraction'])
-                report['uncertainty_scope']='MC-style intervals here are not population claims for adaptive query records'
+                for key in list(report):
+                    if key.endswith('_ci') or key in ('prevalence_difference_ci_normal','discordance_fraction_ci','real_failure_interval'):
+                        report[key]=None
+                report['uncertainty_scope']='Saved conditional/adaptive query points; descriptive errors only, no iid population interval'
             groups.append(dict(algorithm=name,phase=stage,n=n,independent_real_data=independent,
                 checks=checks,metrics=report,passed=bool(checks) and all(checks.values()) and independent and n>=policy['minimum_query_region_rows']))
     write_json(output,dict(model_sha256=file_sha(artifact),region_data_sha256=file_sha(region_file),
