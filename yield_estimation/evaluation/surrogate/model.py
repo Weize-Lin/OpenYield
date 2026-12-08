@@ -79,7 +79,7 @@ def fit_models(data_root,output,policy_path,coverage=None):
         for seed in policy['training_seeds']:
             estimator=(HistGradientBoostingRegressor(max_iter=200,max_leaf_nodes=31,l2_regularization=1.,
                 early_stopping=False,random_state=seed) if name=='tree' else make_pipeline(StandardScaler(),
-                MLPRegressor(hidden_layer_sizes=(64,32),batch_size=512,max_iter=500 if coverage is not None else 300,early_stopping=True,
+                MLPRegressor(hidden_layer_sizes=tuple(policy.get('mlp_hidden_layers',[64,32])),batch_size=512,max_iter=policy.get('mlp_max_iter',500 if coverage is not None else 300),early_stopping=True,
                     validation_fraction=.1,n_iter_no_change=20,random_state=seed)))
             if name=='mlp' and coverage is not None:
                 from sklearn.compose import TransformedTargetRegressor
