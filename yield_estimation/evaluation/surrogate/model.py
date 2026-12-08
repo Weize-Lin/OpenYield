@@ -52,6 +52,9 @@ def fit_models(data_root,output,policy_path):
     from sklearn.neural_network import MLPRegressor
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
+    from yield_estimation.evaluation.run import source_revision
+    import sklearn,scipy,sys,os
+    revision,dirty=source_revision()
     x,y,s,d=dataset(data_root);output=Path(output);output.mkdir(parents=True,exist_ok=False)
     train=s=='train';valid=s=='validation'
     if not np.isfinite(y[train|valid]).all():raise ValueError('Incomplete training/validation rows; resolve missing data first')
@@ -69,6 +72,7 @@ def fit_models(data_root,output,policy_path):
             rows.append(dict(family=name,seed=seed,artifact=path.name,artifact_sha256=file_sha(path),
                 training_seconds=seconds,peak_process_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                 prediction_rows_per_second=len(pred)/max(prediction_seconds,1e-9),validation=report))
+            print('MODEL_FIT_DONE',name,seed,'train_seconds',round(seconds,3),'validation_mae_mv',report['mae_mv'],flush=True)
     # Choose a family using only mean validation MAE; seed is predeclared, never cherry-picked.
     chosen=min(('tree','mlp'),key=lambda name:np.mean([r['validation']['mae_mv'] for r in rows if r['family']==name]))
     winner=next(r for r in rows if r['family']==chosen and r['seed']==policy['release_training_seed'])
@@ -77,8 +81,12 @@ def fit_models(data_root,output,policy_path):
     write_json(output/'development.json',dict(candidates=rows,selected=winner,policy_sha256=file_sha(policy_path),
         validation_seed_prevalence_range=stability,dataset_sha256=file_sha(Path(data_root)/'dataset.json'),
         split_sha256=file_sha(Path(data_root)/'splits.csv'),units_model_output='mV',units_backend_output='V',
+        training_source_revision=revision,training_source_modified=dirty,
+        training_source_files={name:file_sha(Path(__file__).with_name(name)) for name in ['model.py','common.py']},
+        dependencies=dict(python=sys.version.split()[0],numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,joblib=joblib.__version__),
+        thread_limits={name:os.environ.get(name) for name in ['OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS']},
         final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
-        historical_1422_of_10000_is_independent_of_fitting=False))
+        historical_1422_of_10000_is_independent_of_fitting=(d.get("historical_reference", {}).get("used_for_fit") is False and d.get("historical_reference", {}).get("overlap_inputs") == 0)))
 
 
 def assess_limits(report,policy):

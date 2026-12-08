@@ -104,9 +104,11 @@ class PreparationTests(unittest.TestCase):
         with (data/'splits.csv').open('w',newline='') as f:
             w=csv.writer(f);w.writerow(['id','input_sha256','split'])
             for i,v in enumerate(x):w.writerow([str(i),input_sha(v),'train' if i<100 else 'validation' if i<140 else 'test'])
-        write_json(data/'dataset.json',dict(files={p.name:file_sha(p) for p in data.iterdir()}))
+        write_json(data/'dataset.json',dict(files={p.name:file_sha(p) for p in data.iterdir()},historical_reference={'used_for_fit':False,'overlap_inputs':0}))
         policy=self.root/'policy.json';write_json(policy,dict(training_seeds=[0],release_training_seed=0))
         out=self.root/'development';fit_models(data,out,policy);d=load_json(out/'development.json')
+        self.assertTrue(d['historical_1422_of_10000_is_independent_of_fitting'])
+        self.assertIn('model.py',d['training_source_files'])
         self.assertFalse(d['final_test_scored']);self.assertEqual({r['family'] for r in d['candidates']},{'tree','mlp'})
         scaler=joblib.load(out/'mlp_0.joblib').named_steps['standardscaler']
         np.testing.assert_allclose(scaler.mean_,x[:100].mean(axis=0))
