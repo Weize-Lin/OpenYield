@@ -111,3 +111,12 @@ python -m yield_estimation.evaluation.reassess \
 下一阶段先记录原版 MNIS 的抽样和计算权重的规则，再逐项接入同一实验配置、
 仿真和记账入口。兼容性修复单独提交；如果需要改变抽样规则，明确标为变体，
 不把此前调整过的 MNIS 直接当作原版搬过来。
+
+
+## 真实MC数据库与预测后端的CPU检查
+
+```bash
+python -m unittest discover -s tests -p test_surrogate_preparation.py -v
+```
+
+10项软件检查覆盖输入冻结/划分、防重复、未知值、连续查询、四算法生产入口、预算/接续、归档内容和两个模型训练入口。模拟训练不是模型精度验收；没有调用Xyce。方案及资源见[SNM预测后端](../../docs/research/snm_surrogate/README.md)。

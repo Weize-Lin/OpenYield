@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "case": "sram_6t_hold_snm",
+    "corner": "TT",
+    "vdd": 1,
+    "temperature_c": 27,
+    "relative_std": 0.05,
+    "u0_positive": true,
+    "batch_size": 64,
+    "threshold_mv": 327.65,
+    "circuit": {
+      "array": [
+        1,
+        1,
+        false
+      ],
+      "corner": "TT",
+      "cell_type": "SRAM_6T_CELL",
+      "cell_6t": null,
+      "operation": "hold_snm",
+      "variation_mode": "custom",
+      "real_cell_mode": 0,
+      "w_rc": true,
+      "target": [
+        0,
+        0
+      ],
+      "interconnect_config": null,
+      "vdd": 1,
+      "temperature_c": 27
+    }
+  },
+  "budget_unit": "algorithm_draws",
+  "budget_per_algorithm": 10000,
+  "max_algorithm_draws": 10000,
+  "seeds": [
+    2026112801,
+    2026112802,
+    2026112803,
+    2026112804
+  ],
+  "estimators": [
+    {
+      "id": "mnis",
+      "algorithm": "mnis",
+      "mode": "variant",
+      "paper_settings": {
+        "search_rule": "calibrated_shifts",
+        "candidate_count": 32,
+        "box_sigma": 4.0,
+        "formal_batch": 64,
+        "calibration_trials": 100,
+        "calibration_lower": 0.4,
+        "calibration_upper": 0.6
+      },
+      "initial_batch": 32,
+      "initial_failures": 1,
+      "estimation_batch": 64
+    },
+    {
+      "id": "ais",
+      "algorithm": "ais",
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 128,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 32
+      },
+      "initial_batch": 128,
+      "initial_failures": 32,
+      "estimation_batch": 32
+    },
+    {
+      "id": "acs",
+      "algorithm": "acs",
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 128,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 32,
+        "cluster_starts": 5
+      },
+      "initial_batch": 128,
+      "initial_failures": 32,
+      "estimation_batch": 32
+    },
+    {
+      "id": "hscs",
+      "algorithm": "hscs",
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 128,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 64,
+        "cluster_starts": 5,
+        "search_batch": 20,
+        "search_relative_tolerance": 0.05,
+        "sphere_failure_fraction": 0.05,
+        "target_fraction": 0.1
+      },
+      "initial_batch": 128,
+      "initial_failures": 32,
+      "estimation_batch": 64
+    }
+  ],
+  "execution": {
+    "task_timeout_seconds": 7200,
+    "experiment_timeout_seconds": 129600,
+    "task_kill_grace_seconds": 30,
+    "experiment_kill_grace_seconds": 60,
+    "order": "seed_major"
+  },
+  "backend": "predicted_snm",
+  "planned_tasks": 16,
+  "max_model_parameter_queries": 160000,
+  "model_manifest": "FROZEN_MODEL/model.json",
+  "cache": false,
+  "algorithm_file_hashes": {
+    "yield_estimation/model_lib/ACS.py": "0bb2878da3da0fcf38d0edc0692f9b8a5074f24ed3c61301f83d9b9bc265cd47",
+    "yield_estimation/model_lib/AIS.py": "345395b84f548b48ab239a0754d200ac27dae8dc0f5926e69c9d9def40675dfa",
+    "yield_estimation/model_lib/HSCS.py": "f1afc48dc1c4a8d263366e664e221d4c7cfa2cbef8fc67c81f9500b350c5d5f6",
+    "yield_estimation/model_lib/MC.py": "c2f3c6a3d2e1eaa10644889b67370947499947d87b7c5c8d44ed3b0fb6082da2",
+    "yield_estimation/model_lib/MNIS.py": "8657ec1c8a3a49d4a8dce6dd18adebae5073a5f37df9fa2317d84742c87b13c5",
+    "yield_estimation/model_lib/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "yield_estimation/model_lib/_initialization_bounds.py": "fd1b9cf1f2b31bdc0c3f6e1046ed469ab8e52be75729e896529cf2540325f60f",
+    "yield_estimation/model_lib/_recorded_algorithm.py": "6a00a7bc60c24d74a94c6aa85606108703f90d4030c5bbdfb5a58048df336117",
+    "yield_estimation/model_lib/paper_common.py": "331f153172f0f655835139fcbec997bb75e1b7525387c30c005aef667b805ad9",
+    "yield_estimation/model_lib/paper_settings.py": "5f110d300e6694426dd3a755fb4b303b2ab52891c4393bdc861dc3fa643cdffd"
+  }
+}

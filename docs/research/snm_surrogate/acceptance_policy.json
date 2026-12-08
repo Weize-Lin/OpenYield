@@ -1,0 +1,48 @@
+{
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "release_training_seed": 0,
+  "selection": "family mean validation MAE; fixed seed 0 released",
+  "minimum_algorithm_difference_of_interest": 0.02,
+  "max_prevalence_bias": 0.005,
+  "mae_mv": 0.5,
+  "p95_mv": 1.5,
+  "p99_mv": 3.0,
+  "max_discordance_upper95": 0.0075,
+  "max_false_success_rate_upper95": 0.02,
+  "max_false_failure_rate_upper95": 0.005,
+  "max_validation_seed_prevalence_range": 0.0025,
+  "minimum_query_region_rows": 32,
+  "query_region_limits": {
+    "mae_mv": 0.5,
+    "p95_mv": 1.5,
+    "p99_mv": 3.0,
+    "max_observed_flip_fraction": 0.02
+  },
+  "required_query_regions": {
+    "mnis": [
+      "initialization",
+      "estimation"
+    ],
+    "ais": [
+      "initialization",
+      "estimation"
+    ],
+    "acs": [
+      "initialization",
+      "estimation"
+    ],
+    "hscs": [
+      "initialization",
+      "failure_region_search",
+      "estimation"
+    ]
+  },
+  "threshold_rationale": "Plan to distinguish >=2 percentage-point algorithm errors; allocate <=0.5 pp paired prevalence bias to proxy. SNM limits are engineering release criteria, not Xyce precision.",
+  "final_test": "20000 new target-MC inputs; no fitting or model selection; report all unresolved solver records",
+  "query_audit": "Independent saved real inputs with source hashes; descriptive regional error, not iid MC population confidence",
+  "missing_query_regions": "Block formal model release; report exact supplement needed; no automatic new Xyce"
+}

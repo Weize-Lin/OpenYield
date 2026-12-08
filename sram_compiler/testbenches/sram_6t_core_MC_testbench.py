@@ -1414,12 +1414,13 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                     f'{{U}}',f'V(V1)',f'V(V2)'
                 ]  
             # plot waveforms of signals in `selected_columns`
-            process_simulation_data(
-                prn_path=tb_path + '.prn',
-                num_mc=mc_runs,
-                output=f"{self.sim_path}/mc_{operation}_waveform.png",
-                selected_columns=selected_columns
-            )
+            if self.enable_waveform:
+                process_simulation_data(
+                    prn_path=tb_path + '.prn',
+                    num_mc=mc_runs,
+                    output=f"{self.sim_path}/mc_{operation}_waveform.png",
+                    selected_columns=selected_columns
+                )
 
             read_delays = None
             if operation == 'read' or operation == 'write' or operation == 'read&write':
