@@ -126,6 +126,8 @@ def assess_limits(report,policy):
 
 def accept(data_root,development,policy_path,query_audit,output):
     x,y,s,_=dataset(data_root);development=Path(development);policy=load_json(policy_path);dev=load_json(development/'development.json')
+    if dev.get('coverage_plan_sha256') is not None:
+        raise ValueError('Coverage-model development needs newly frozen acceptance inputs; the v1 test split has already been consumed')
     if file_sha(policy_path)!=dev['policy_sha256'] or file_sha(Path(data_root)/'dataset.json')!=dev['dataset_sha256']:
         raise ValueError('Acceptance policy or dataset changed after model selection')
     winner=dev['selected'];artifact=development/winner['artifact']

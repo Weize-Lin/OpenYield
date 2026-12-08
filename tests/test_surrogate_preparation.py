@@ -138,6 +138,14 @@ class PreparationTests(unittest.TestCase):
         report=load_json(out/'development.json');self.assertEqual(report['training_rows'],106)
         self.assertFalse(report['final_test_scored']);self.assertIsNone(report['selected']['query_validation']['real_failure_interval'])
 
+    def test_coverage_model_cannot_reuse_v1_final_test(self):
+        from yield_estimation.evaluation.surrogate.model import accept
+        dev=self.root/'dev';dev.mkdir();write_json(dev/'development.json',{'coverage_plan_sha256':'frozen-coverage'})
+        policy=self.root/'policy.json';write_json(policy,{})
+        with patch('yield_estimation.evaluation.surrogate.model.dataset',return_value=(None,None,None,{})):
+            with self.assertRaisesRegex(ValueError,'v1 test split has already been consumed'):
+                accept(self.root,dev,policy,self.root/'query.json',self.root/'out')
+
     def test_conditional_query_audit_keeps_errors_without_iid_intervals(self):
         import joblib
         from yield_estimation.evaluation.surrogate.analysis import audit
