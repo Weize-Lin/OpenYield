@@ -126,7 +126,7 @@ class PreparationTests(unittest.TestCase):
         coverage=self.root/'coverage';coverage.mkdir()
         tx=np.array(MEANS)+rng.normal(size=(6,18))*np.abs(MEANS)*.1
         ty=.33+.2*(tx[:,0]-.4106);qx=tx+.0001;qy=ty+.00002
-        train_x=np.vstack([x[:100],tx]);train_y=np.r_[y[:100],ty]
+        train_x=np.vstack([x[:100],tx,tx]);train_y=np.r_[y[:100],ty,ty]
         np.savez(coverage/'development.npz',train_x=train_x,train_y=train_y,
             mc_validation_x=x[100:140],mc_validation_y=y[100:140],query_validation_x=qx,query_validation_y=qy)
         write_json(coverage/'frozen_development_plan.json',dict(files={'development.npz':file_sha(coverage/'development.npz')}))
@@ -135,7 +135,7 @@ class PreparationTests(unittest.TestCase):
         model=joblib.load(out/'mlp_0.joblib')
         np.testing.assert_allclose(model.transformer_.mean_,[train_y.mean()*1000])
         np.testing.assert_allclose(model.regressor_.named_steps['standardscaler'].mean_,train_x.mean(axis=0))
-        report=load_json(out/'development.json');self.assertEqual(report['training_rows'],106)
+        report=load_json(out/'development.json');self.assertEqual(report['training_rows'],112);self.assertEqual(report['training_unique_inputs'],106)
         self.assertFalse(report['final_test_scored']);self.assertIsNone(report['selected']['query_validation']['real_failure_interval'])
 
     def test_coverage_model_cannot_reuse_v1_final_test(self):

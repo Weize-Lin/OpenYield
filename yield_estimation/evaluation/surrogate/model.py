@@ -110,7 +110,7 @@ def fit_models(data_root,output,policy_path,coverage=None):
         training_source_files={name:file_sha(Path(__file__).with_name(name)) for name in ['model.py','common.py']},
         dependencies=dict(python=sys.version.split()[0],numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,joblib=joblib.__version__),
         thread_limits={name:os.environ.get(name) for name in ['OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS']},
-        coverage_plan_sha256=coverage_sha,training_rows=len(train_y),final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
+        coverage_plan_sha256=coverage_sha,training_rows=len(train_y),training_unique_inputs=len(used) if coverage is not None else int(train.sum()),training_rows_scope='Loss rows; repeats do not create new physical inputs',final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
         historical_1422_of_10000_is_independent_of_fitting=(d.get("historical_reference", {}).get("used_for_fit") is False and d.get("historical_reference", {}).get("overlap_inputs") == 0)))
 
 
