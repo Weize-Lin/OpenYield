@@ -74,12 +74,13 @@ def fit_models(data_root,output,policy_path,coverage=None):
         if used & {input_sha(v) for v in np.vstack([x[~train],query_x])}:
             raise ValueError('Coverage training overlaps held-out inputs')
         coverage_sha=file_sha(coverage/'frozen_development_plan.json')
+    repeated_training_inputs=coverage is not None and len(used)<len(train_y)
     # Final-test outcomes are not indexed, scored or used by model selection here.
     for name in ('tree','mlp'):
         for seed in policy['training_seeds']:
             estimator=(HistGradientBoostingRegressor(max_iter=200,max_leaf_nodes=31,l2_regularization=1.,
                 early_stopping=False,random_state=seed) if name=='tree' else make_pipeline(StandardScaler(),
-                MLPRegressor(hidden_layer_sizes=tuple(policy.get('mlp_hidden_layers',[64,32])),batch_size=512,max_iter=policy.get('mlp_max_iter',500 if coverage is not None else 300),early_stopping=True,
+                MLPRegressor(hidden_layer_sizes=tuple(policy.get('mlp_hidden_layers',[64,32])),batch_size=512,max_iter=policy.get('mlp_max_iter',500 if coverage is not None else 300),early_stopping=not repeated_training_inputs,tol=policy.get('mlp_tol',1e-4),
                     validation_fraction=.1,n_iter_no_change=20,random_state=seed)))
             if name=='mlp' and coverage is not None:
                 from sklearn.compose import TransformedTargetRegressor
@@ -110,7 +111,7 @@ def fit_models(data_root,output,policy_path,coverage=None):
         training_source_files={name:file_sha(Path(__file__).with_name(name)) for name in ['model.py','common.py']},
         dependencies=dict(python=sys.version.split()[0],numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,joblib=joblib.__version__),
         thread_limits={name:os.environ.get(name) for name in ['OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS']},
-        coverage_plan_sha256=coverage_sha,training_rows=len(train_y),training_unique_inputs=len(used) if coverage is not None else int(train.sum()),training_rows_scope='Loss rows; repeats do not create new physical inputs',final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
+        coverage_plan_sha256=coverage_sha,training_rows=len(train_y),training_unique_inputs=len(used) if coverage is not None else int(train.sum()),training_rows_scope='Loss rows; repeats do not create new physical inputs',mlp_internal_early_stopping=not repeated_training_inputs,final_test_scored=False,peak_memory_scope='process high-water mark; includes prior fits',
         historical_1422_of_10000_is_independent_of_fitting=(d.get("historical_reference", {}).get("used_for_fit") is False and d.get("historical_reference", {}).get("overlap_inputs") == 0)))
 
 

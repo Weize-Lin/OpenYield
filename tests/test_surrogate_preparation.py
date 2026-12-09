@@ -133,6 +133,7 @@ class PreparationTests(unittest.TestCase):
         policy=self.root/'policy.json';write_json(policy,dict(training_seeds=[0],release_training_seed=0))
         out=self.root/'development';fit_models(data,out,policy,coverage)
         model=joblib.load(out/'mlp_0.joblib')
+        self.assertFalse(model.regressor_.named_steps['mlpregressor'].early_stopping)
         np.testing.assert_allclose(model.transformer_.mean_,[train_y.mean()*1000])
         np.testing.assert_allclose(model.regressor_.named_steps['standardscaler'].mean_,train_x.mean(axis=0))
         report=load_json(out/'development.json');self.assertEqual(report['training_rows'],112);self.assertEqual(report['training_unique_inputs'],106)
