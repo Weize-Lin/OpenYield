@@ -11,13 +11,18 @@ def normalize_paper_settings(name, settings):
     if name in ('acs','hscs'):defaults['cluster_starts']=5
     if name=='hscs':defaults.update(search_batch=20,search_relative_tolerance=.05,
                                   sphere_failure_fraction=.05,target_fraction=.1)
+    mixture = name=='ais' and settings.get('method')=='r_mixture'
+    if name=='ais' and 'method' in settings and not mixture:
+        raise ValueError('Unknown AIS method')
+    if mixture:
+        defaults.update(method='r_mixture',gaussian_std_scale=.5,gaussian_per_center=4,target_per_round=128)
     unknown=set(settings)-set(defaults)
     if unknown:raise ValueError(f'Unknown {name} paper settings: {sorted(unknown)}')
     result=dict(defaults,**settings)
-    for key in ('candidate_count','calibration_trials','centers','sphere_batch','formal_batch','cluster_starts','search_batch'):
+    for key in ('candidate_count','calibration_trials','centers','sphere_batch','formal_batch','cluster_starts','search_batch','gaussian_per_center','target_per_round'):
         if key in result and (type(result[key]) is not int or result[key]<1):
             raise ValueError(f'{name}.{key} must be a positive integer')
-    for key in ('box_sigma','search_relative_tolerance','sphere_failure_fraction','target_fraction'):
+    for key in ('box_sigma','search_relative_tolerance','sphere_failure_fraction','target_fraction','gaussian_std_scale'):
         if key in result and (type(result[key]) not in (int,float) or not math.isfinite(result[key]) or result[key]<=0):
             raise ValueError(f'{name}.{key} must be positive and finite')
     for key in ('search_relative_tolerance','sphere_failure_fraction','target_fraction'):
@@ -33,6 +38,8 @@ def normalize_paper_settings(name, settings):
         lo,hi=result['calibration_lower'],result['calibration_upper']
         if any(type(v) not in (int,float) or not math.isfinite(v) for v in (lo,hi)) or not 0<lo<.5<hi<1:
             raise ValueError('MNIS calibration interval must strictly bracket one half')
-    if name in ('ais','acs') and result['formal_batch']!=result['centers']:
+    if mixture and result['formal_batch'] != result['centers']*result['gaussian_per_center']+result['target_per_round']:
+        raise ValueError('AIS mixture formal_batch must equal its complete quota')
+    if name in ('ais','acs') and not mixture and result['formal_batch']!=result['centers']:
         raise ValueError('AIS/ACS algorithms require formal_batch equal to their initial center count')
     return result

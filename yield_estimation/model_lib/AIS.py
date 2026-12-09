@@ -218,12 +218,14 @@ class AIS(RecordedAlgorithm, nn.Module):
 
     def _start_paper(self, max_num):
         """Xiao Shi 2020 thesis, Ch.2 Algorithm 1, resampling branch (R-AIS)."""
-        from .paper_common import PaperRuntime, GaussianProposal, sphere_directions
+        from .paper_common import (PaperRuntime, GaussianProposal, sphere_directions,
+                                   QuotaGaussianProposal, systematic_resample)
         from ._recorded_algorithm import AlgorithmBudgetReached
         from yield_estimation.evaluation.research import InitializationInsufficient
         from scipy.special import logsumexp
         s = self.paper_settings
-        r = PaperRuntime(self, max_num, 'ais', s, 'Shi2020_thesis_Algorithm1_resampling')
+        mixture = s.get('method') == 'r_mixture'
+        r = PaperRuntime(self, max_num, 'ais', s, 'AIS-R-mixture_engineering' if mixture else 'Shi2020_thesis_Algorithm1_resampling')
         points, values, labels, found = [], [], [], []
         for radius in s['radii']:
             r.check(s['sphere_batch'], 'initialization')
@@ -245,18 +247,28 @@ class AIS(RecordedAlgorithm, nn.Module):
         r.recheck(r.physical(centers))
         try:
             while True:
-                proposal = GaussianProposal(self.f_norm, centers)
-                record = r.formal(proposal, len(centers), per_component=True)
+                proposal = (QuotaGaussianProposal(self.f_norm, centers, s['gaussian_per_center'],
+                            s['target_per_round'], s['gaussian_std_scale']) if mixture else GaussianProposal(self.f_norm, centers))
+                record = r.formal(proposal, s['formal_batch'] if mixture else len(centers), per_component=not mixture)
                 log_weights = np.where(record['indicator'], record['log_f']-record['log_g'], -np.inf)
                 normalizer = logsumexp(log_weights)
                 if not np.isfinite(normalizer):
                     r.finish('no_failure_contribution_for_resampling')
                     return self.last_estimate
                 probabilities = np.exp(log_weights-normalizer)
-                indices = r.update_rng.choice(len(centers), len(centers), replace=True, p=probabilities)
+                indices = (systematic_resample(probabilities, len(centers), r.update_rng) if mixture else
+                           r.update_rng.choice(len(centers), len(centers), replace=True, p=probabilities))
                 previous = centers.copy()
                 centers = r.standardized(record['samples'][indices])
                 self.x_samples = r.physical(centers)
+                if mixture:
+                    norms = np.linalg.norm(centers,axis=1)
+                    r.emit('mixture_diagnostics',round=len(self.estimation_records),
+                           unique_centers=len(np.unique(centers,axis=0)),max_selection_probability=float(probabilities.max()),
+                           contribution_ess=float(1/np.sum(probabilities**2)),
+                           round_largest_contribution_fraction=float(probabilities.max()),
+                           center_norm_min=float(norms.min()),center_norm_median=float(np.median(norms)),center_norm_max=float(norms.max()),
+                           resampling='systematic',centers_scope='after_update')
                 r.emit('resampling', selected_indices=indices.tolist(), probabilities=probabilities.tolist(),
                        centers_z=centers.tolist(), actual_center_change=not np.array_equal(centers, previous),
                        old_contributions_recounted=False)

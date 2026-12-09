@@ -20,7 +20,10 @@ from yield_estimation.evaluation.research import InitializationInsufficient
 class GaussianProposal:
     """Equal process-scale Gaussian kernels; optional exact target component."""
 
-    def __init__(self, target, centers_z, weights=None, target_fraction=0.):
+    def __init__(self, target, centers_z, weights=None, target_fraction=0., *, std_scale=1.):
+        self.std_scale = float(std_scale)
+        if not math.isfinite(self.std_scale) or self.std_scale <= 0:
+            raise ValueError("Gaussian standard-deviation scale must be positive")
         self.target = target
         self.means = np.asarray(target.means, dtype=float)
         self.sigma = np.asarray(target.sigma, dtype=float)
@@ -36,14 +39,14 @@ class GaussianProposal:
     def log_pdf(self, values):
         z = (np.atleast_2d(values) - self.means) / self.sigma
         terms = []
-        normalizer = len(self.means) * math.log(2 * math.pi) / 2 + np.log(self.sigma).sum()
+        normalizer = len(self.means) * math.log(2 * math.pi) / 2 + np.log(self.sigma).sum() + len(self.means)*math.log(self.std_scale)
         for first in range(0, len(self.centers_z), 256):
             centers = self.centers_z[first:first+256]
             weights = self.weights[first:first+256]
             positive = weights > 0
             if positive.any():
                 squared = ((z[:, None, :] - centers[None, positive, :])**2).sum(axis=2)
-                terms.append(logsumexp(-.5*squared-normalizer+np.log(weights[positive])
+                terms.append(logsumexp(-.5*squared/self.std_scale**2-normalizer+np.log(weights[positive])
                                       + math.log1p(-self.target_fraction), axis=1))
         if self.target_fraction:
             terms.append(self.target.log_pdf(values) + math.log(self.target_fraction))
@@ -58,7 +61,7 @@ class GaussianProposal:
             labels = rng.choice(len(self.weights) + bool(self.target_fraction), count,
                 p=(np.r_[self.target_fraction, (1-self.target_fraction)*self.weights]
                    if self.target_fraction else self.weights))
-        offsets = rng.normal(size=(count, len(self.means)))
+        offsets = rng.normal(size=(count, len(self.means))) * self.std_scale
         if self.target_fraction:
             from_target = labels == 0
             centers = self.centers_z[np.maximum(labels-1, 0)]
@@ -73,12 +76,47 @@ class GaussianProposal:
         return values
 
     def snapshot(self):
-        return dict(type='process_scaled_gaussian_mixture', coordinates='z=(x-mu)/sigma',
+        return dict(**(dict(kernel_std_scale=self.std_scale) if self.std_scale != 1 else {}), type='process_scaled_gaussian_mixture', coordinates='z=(x-mu)/sigma',
                     means=self.means.tolist(), sigma=self.sigma.tolist(),
                     centers_z=self.centers_z.tolist(), weights=self.weights.tolist(),
-                    covariance_z='identity', target_fraction=self.target_fraction,
+                    covariance_z='identity' if self.std_scale == 1 else (np.eye(len(self.means))*self.std_scale**2).tolist(), target_fraction=self.target_fraction,
                     target_component='exact_configured_target' if self.target_fraction else None,
                     support_policy='zero_target_density_draws_counted_without_physical_labels')
+
+
+
+class QuotaGaussianProposal(GaussianProposal):
+    """Equal kernels with fixed per-kernel counts and an exact target stratum."""
+    def __init__(self, target, centers_z, per_center, target_count, std_scale):
+        self.per_center, self.target_count = per_center, target_count
+        total = len(centers_z)*per_center+target_count
+        super().__init__(target, centers_z, target_fraction=target_count/total, std_scale=std_scale)
+
+    def sample(self, count, rng, *, per_component=False):
+        kernels = len(self.centers_z)
+        gaussian_count = kernels*self.per_center
+        if count != gaussian_count+self.target_count:
+            raise ValueError('Formal count differs from fixed quota')
+        labels = np.repeat(np.arange(kernels), self.per_center)
+        z = self.centers_z[labels]+self.std_scale*rng.normal(size=(gaussian_count,len(self.means)))
+        values = np.vstack([self.means+self.sigma*z, self.target.sample(self.target_count)])
+        self.last_component_labels = np.r_[labels+1, np.zeros(self.target_count,dtype=int)]
+        self.last_target_mask = self.last_component_labels == 0
+        return values
+
+    def snapshot(self):
+        return dict(super().snapshot(),sampling_design='fixed_per_kernel_and_target_quota',
+                    samples_per_kernel=self.per_center,target_samples=self.target_count)
+
+
+def systematic_resample(probabilities, count, rng):
+    probabilities = np.asarray(probabilities,dtype=float)
+    if probabilities.ndim != 1 or not np.isfinite(probabilities).all() or (probabilities<0).any() or probabilities.sum()<=0:
+        raise ValueError('Systematic resampling requires finite nonnegative mass')
+    cumulative = np.cumsum(probabilities/probabilities.sum())
+    cumulative[-1] = 1.  # Roundoff correction to the probability CDF, not weight clipping.
+    positions = (rng.random()+np.arange(count))/count
+    return np.searchsorted(cumulative,positions,side='right')
 
 
 def sphere_directions(count, dimension, rng):
