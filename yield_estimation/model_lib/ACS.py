@@ -190,12 +190,13 @@ class ACS(RecordedAlgorithm):
         The chosen equation is explicit; it is not silently replaced by the
         different incremental-weight wording in the following discussion.
         """
-        from .paper_common import PaperRuntime, GaussianProposal, sphere_directions, spherical_clusters
+        from .paper_common import PaperRuntime, GaussianProposal, sphere_directions, spherical_clusters, balanced_failure_pool, WeightedQuotaGaussianProposal
         from ._recorded_algorithm import AlgorithmBudgetReached
         from yield_estimation.evaluation.research import InitializationInsufficient
         from scipy.special import logsumexp
         s = self.paper_settings
-        r = PaperRuntime(self, max_num, 'acs', s, 'Shi2020_thesis_Algorithm3_beta_target_density')
+        balanced = s.get('method')=='balanced_mixture'
+        r = PaperRuntime(self, max_num, 'acs', s, 'ACS-balanced-mixture_engineering' if balanced else 'Shi2020_thesis_Algorithm3_beta_target_density')
         points, values, labels, found = [], [], [], []
         for radius in s['radii']:
             r.check(s['sphere_batch'], 'initialization')
@@ -209,12 +210,14 @@ class ACS(RecordedAlgorithm):
             if len(found) >= s['centers']:
                 break
         selected = found[:s['centers']] if len(found) >= s['centers'] else []
-        r.initialize(points, values, labels, selected, dict(radii=s['radii'], component_weight='Algorithm3 beta=fI'))
+        r.initialize(points, values, labels, selected, dict(radii=s['radii'], component_weight='equal cluster mass; within cluster f' if balanced else 'Algorithm3 beta=fI'))
         if not selected:
             r.finish('sphere_schedule_has_insufficient_failed_centers')
             raise InitializationInsufficient('ACS sphere schedule exhausted before obtaining all centers')
         pool = np.asarray(points)[selected]
         r.recheck(pool)
+        if balanced:
+            return self._run_balanced(r,pool,s,balanced_failure_pool,WeightedQuotaGaussianProposal)
         try:
             while True:
                 r.check(s['formal_batch'], 'estimation')
@@ -239,6 +242,31 @@ class ACS(RecordedAlgorithm):
                 if not len(pool):
                     r.finish('current_batch_has_no_failure_for_next_proposal')
                     return
+        except AlgorithmBudgetReached:
+            r.finish('next_whole_formal_batch_exceeds_budget')
+            raise
+
+    def _run_balanced(self,r,pool,s,build,proposal_type):
+        from ._recorded_algorithm import AlgorithmBudgetReached
+        pool,weights,groups,info=build(self.f_norm,pool,np.empty((0,self.feature_num)),
+            s['max_clusters'],s['per_cluster'],s['cluster_starts'],r.update_rng)
+        r.emit('balanced_pool',round=0,**info)
+        try:
+            while True:
+                r.check(s['formal_batch'],'estimation')
+                proposal=proposal_type(self.f_norm,r.standardized(pool),weights,
+                    s['gaussian_per_round'],s['target_per_round'])
+                record=r.formal(proposal,s['formal_batch'])
+                labels=proposal.last_component_labels[:s['gaussian_per_round']]-1
+                actual=np.bincount(groups[labels],minlength=info['cluster_count'])
+                r.emit('balanced_sampling',round=len(self.estimation_records),
+                    gaussian_per_cluster=actual.tolist(),target_count=int(record['from_target'].sum()),
+                    **info)
+                new=record['samples'][record['support'] & record['indicator']]
+                pool,weights,groups,info=build(self.f_norm,pool,new,
+                    s['max_clusters'],s['per_cluster'],s['cluster_starts'],r.update_rng)
+                self.x_fail=pool.copy()
+                r.emit('balanced_pool',round=len(self.estimation_records),**info)
         except AlgorithmBudgetReached:
             r.finish('next_whole_formal_batch_exceeds_budget')
             raise

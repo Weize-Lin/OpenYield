@@ -16,10 +16,13 @@ def normalize_paper_settings(name, settings):
         raise ValueError('Unknown AIS method')
     if mixture:
         defaults.update(method='r_mixture',gaussian_std_scale=.5,gaussian_per_center=4,target_per_round=128)
+    balanced = name=='acs' and settings.get('method')=='balanced_mixture'
+    if balanced:
+        defaults.update(method='balanced_mixture',max_clusters=8,per_cluster=16,gaussian_per_round=512,target_per_round=128)
     unknown=set(settings)-set(defaults)
     if unknown:raise ValueError(f'Unknown {name} paper settings: {sorted(unknown)}')
     result=dict(defaults,**settings)
-    for key in ('candidate_count','calibration_trials','centers','sphere_batch','formal_batch','cluster_starts','search_batch','gaussian_per_center','target_per_round'):
+    for key in ('candidate_count','calibration_trials','centers','sphere_batch','formal_batch','cluster_starts','search_batch','gaussian_per_center','target_per_round','max_clusters','per_cluster','gaussian_per_round'):
         if key in result and (type(result[key]) is not int or result[key]<1):
             raise ValueError(f'{name}.{key} must be a positive integer')
     for key in ('box_sigma','search_relative_tolerance','sphere_failure_fraction','target_fraction','gaussian_std_scale'):
@@ -40,6 +43,8 @@ def normalize_paper_settings(name, settings):
             raise ValueError('MNIS calibration interval must strictly bracket one half')
     if mixture and result['formal_batch'] != result['centers']*result['gaussian_per_center']+result['target_per_round']:
         raise ValueError('AIS mixture formal_batch must equal its complete quota')
-    if name in ('ais','acs') and not mixture and result['formal_batch']!=result['centers']:
+    if balanced and result['formal_batch']!=result['gaussian_per_round']+result['target_per_round']:
+        raise ValueError('ACS balanced formal_batch differs from complete q/f quota')
+    if name in ('ais','acs') and not mixture and not balanced and result['formal_batch']!=result['centers']:
         raise ValueError('AIS/ACS algorithms require formal_batch equal to their initial center count')
     return result

@@ -109,6 +109,57 @@ class QuotaGaussianProposal(GaussianProposal):
                     samples_per_kernel=self.per_center,target_samples=self.target_count)
 
 
+
+class WeightedQuotaGaussianProposal(GaussianProposal):
+    """Fixed q/f strata; Gaussian component labels are randomized using beta."""
+    def __init__(self,target,centers_z,weights,gaussian_count,target_count):
+        self.gaussian_count,self.target_count=gaussian_count,target_count
+        super().__init__(target,centers_z,weights,target_fraction=target_count/(gaussian_count+target_count))
+
+    def sample(self,count,rng,*,per_component=False):
+        if count!=self.gaussian_count+self.target_count:
+            raise ValueError('Count differs from fixed q/f quota')
+        labels=rng.choice(len(self.weights),self.gaussian_count,p=self.weights)
+        z=self.centers_z[labels]+rng.normal(size=(self.gaussian_count,len(self.means)))
+        values=np.vstack([self.means+self.sigma*z,self.target.sample(self.target_count)])
+        self.last_component_labels=np.r_[labels+1,np.zeros(self.target_count,dtype=int)]
+        self.last_target_mask=self.last_component_labels==0
+        return values
+
+    def snapshot(self):
+        return dict(super().snapshot(),sampling_design='weighted_gaussian_and_target_fixed_quota',
+                    gaussian_samples=self.gaussian_count,target_samples=self.target_count)
+
+
+def balanced_failure_pool(target,old,new,max_clusters,per_cluster,starts,rng):
+    """Keep actual failure points, balancing direction groups in log density."""
+    old,new=np.atleast_2d(old),np.asarray(new).reshape(-1,len(target.means))
+    candidates=np.unique(np.vstack([old,new]),axis=0)
+    z=(candidates-target.means)/target.sigma
+    clustering=spherical_clusters(z,np.zeros(len(z)),min(max_clusters,len(z)),starts,rng)
+    labels=clustering['labels'];k=int(labels.max())+1
+    logs=np.asarray(target.log_pdf(candidates))
+    indices=[];groups=[];weights=[]
+    for group in range(k):
+        members=np.flatnonzero(labels==group)
+        keep=members[np.argsort(-logs[members],kind='stable')[:per_cluster]]
+        indices.extend(keep);groups.extend([group]*len(keep))
+        weights.extend(np.exp(logs[keep]-logsumexp(logs[keep]))/k)
+    points=candidates[indices];groups=np.array(groups);weights=np.array(weights)
+    old_keys={tuple(x) for x in old}
+    retained=sum(tuple(x) in old_keys for x in points)
+    info=dict(candidate_count=len(candidates),new_failed_rows=len(new),
+              new_unique_candidates=sum(tuple(x) not in old_keys for x in candidates),
+              retained_old=retained,selected_new=len(points)-retained,
+              cluster_count=k,retained_per_cluster=np.bincount(groups,minlength=k).tolist(),
+              cluster_mass=np.bincount(groups,weights=weights,minlength=k).tolist(),
+              component_clusters=groups.tolist(),component_weights=weights.tolist(),
+              centers_z=((points-target.means)/target.sigma).tolist(),
+              max_kernel_weight=float(weights.max()),starts_executed=clustering['starts_executed'],
+              chosen_start=clustering['chosen_start'],old_contributions_recounted=False)
+    return points,weights,groups,info
+
+
 def systematic_resample(probabilities, count, rng):
     probabilities = np.asarray(probabilities,dtype=float)
     if probabilities.ndim != 1 or not np.isfinite(probabilities).all() or (probabilities<0).any() or probabilities.sum()<=0:
