@@ -11,7 +11,7 @@ import time
 from ._process_limits import forward_termination, run_limited
 from .analysis_plan import analysis_manifest, planned_trials
 from .research_settings import parse_research_context, positive_int, require_keys
-from .run import ROOT, evaluation_circuit_options, normalize_config, source_revision, validate_algorithm_case
+from .common import ROOT, evaluation_circuit_options, normalize_config, source_revision, validate_algorithm_case
 from .run_diagnostics import plan
 
 

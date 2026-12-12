@@ -47,7 +47,7 @@ def archive_batch(folder):
 
 
 def worker(plan_dir,output,index):
-    from yield_estimation.evaluation.run import build_evaluation_case,evaluation_circuit_options,RecordedAccessTestbench
+    from yield_estimation.evaluation.common import build_evaluation_case,evaluation_circuit_options,RecordedAccessTestbench
     plan=load_json(plan_dir/'data_plan.json');batch=plan['batches'][index]
     x=np.load(plan_dir/'new_inputs.npy',mmap_mode='r')[batch['first']:batch['first']+batch['count']]
     folder=output/'batches'/f'{index:05d}';raw=folder/'raw';raw.mkdir()

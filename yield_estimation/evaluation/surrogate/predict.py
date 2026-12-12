@@ -43,7 +43,7 @@ class PredictionBench:
 
 
 def make_algorithm(name,seed,settings,bench):
-    from yield_estimation.evaluation.run import IndependentProcess
+    from yield_estimation.evaluation.common import IndependentProcess
     from yield_estimation.model_lib.paper_common import configure_paper_run
     from yield_estimation.model_lib.paper_settings import normalize_paper_settings
     from yield_estimation.model_lib.MNIS import MNIS
@@ -77,7 +77,7 @@ def load_frozen(root):
 def run_one(model,model_hash,profile,seed,budget,output):
     from yield_estimation.model_lib._recorded_algorithm import AlgorithmBudgetReached
     from yield_estimation.evaluation.research import InitializationInsufficient
-    from yield_estimation.evaluation.run import source_revision
+    from yield_estimation.evaluation.common import source_revision
     source,dirty=source_revision()
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     bench=PredictionBench(model,output,budget,model_hash);a=make_algorithm(profile['algorithm'],seed,profile['paper_settings'],bench)
@@ -111,7 +111,7 @@ def run_one(model,model_hash,profile,seed,budget,output):
 
 
 def model_reference(model_root,output,count=1000000,seed=2026120803):
-    from yield_estimation.evaluation.run import IndependentProcess
+    from yield_estimation.evaluation.common import IndependentProcess
     model,identity=load_frozen(model_root);rng=IndependentProcess(np.array(MEANS),.05,seed)
     failure=0;started=time.perf_counter()
     for first in range(0,count,8192):

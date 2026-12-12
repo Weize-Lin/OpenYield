@@ -13,7 +13,7 @@ from yield_estimation.evaluation.outcomes import (
     FUNCTIONAL_FAILURE, PASS, TIMING_FAILURE, RULE_VERSION,
     classify_read, threshold_seconds,
 )
-from yield_estimation.evaluation.run import CASE, CONFIGURABLE_CASE, read_config, source_revision
+from yield_estimation.evaluation.common import CASE, CONFIGURABLE_CASE, read_config, source_revision
 
 COLUMNS = ["sample", "batch", "xyce_run", "read_delay_s", "outcome"]
 

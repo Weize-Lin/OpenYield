@@ -11,7 +11,7 @@ import numpy as np
 from yield_estimation.evaluation.solver_provenance import xyce_fingerprint
 from yield_estimation.evaluation.outcomes import MeasurementRule
 from .research import InitializationInsufficient, ResearchRun, SimulationBudgetReached
-from yield_estimation.evaluation.run import (
+from yield_estimation.evaluation.common import (
     read_config, evaluation_circuit_options, validate_algorithm_case, build_evaluation_case, configured_initialization,
     RecordedAccessTestbench, source_revision, PARAMETER_FORMAT, functional_failure_key,
 )
@@ -19,7 +19,7 @@ from yield_estimation.model_lib.AIS import AIS
 from yield_estimation.model_lib.ACS import ACS
 from yield_estimation.model_lib.HSCS import HSCS
 from yield_estimation.model_lib._recorded_algorithm import AlgorithmBudgetReached
-from yield_estimation.evaluation.mnis_run import weight_summary, sampling_diagnostics
+from .diagnostics import weight_summary, sampling_diagnostics
 
 
 def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,

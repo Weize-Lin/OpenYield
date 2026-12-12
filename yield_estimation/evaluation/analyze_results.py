@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from .analysis_plan import load_planned_trials
-from .run import wilson_interval
+from .common import wilson_interval
 
 
 TARGET_FIELDS = ('resolved_circuit', 'operation', 'target', 'relative_std', 'u0_positive',

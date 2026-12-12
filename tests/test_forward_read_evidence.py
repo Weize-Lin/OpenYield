@@ -266,7 +266,7 @@ class BatchEvidenceTests(unittest.TestCase):
                 def fail(*args,**kwargs):
                     if kwargs['state']==phase:raise OSError('evidence-only failure')
                     return write_batch_evidence(*args,**kwargs)
-                with patch('yield_estimation.evaluation.run.write_batch_evidence',side_effect=fail):
+                with patch('yield_estimation.evaluation.common.write_batch_evidence',side_effect=fail):
                     if error:
                         with self.assertRaises(RuntimeError) as caught:
                             recorder.run_mc_simulation(operation='read',target_row=1,target_col=1,mc_runs=2,vars=self.x)

@@ -6,7 +6,7 @@ from .common import MEANS,file_sha,input_sha,load_json,read_records,write_json
 
 
 def freeze(reused,output,*,total=100000,seed=2026120801,batch_size=128,split_seed=2026120802):
-    from yield_estimation.evaluation.run import IndependentProcess
+    from yield_estimation.evaluation.common import IndependentProcess
     reused=Path(reused);output=Path(output);output.mkdir(parents=True,exist_ok=False)
     records=read_records(reused/'records.jsonl');old=np.load(reused/'parameters.npy',allow_pickle=False)
     if len(old)!=len(records):raise ValueError('Old parameter/record count differs')

@@ -7,7 +7,7 @@ import shlex
 import subprocess
 import sys
 
-from yield_estimation.evaluation.run import (
+from yield_estimation.evaluation.common import (
     ROOT, evaluation_circuit_options, read_config, source_revision, validate_algorithm_case,
 )
 

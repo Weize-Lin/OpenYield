@@ -52,7 +52,7 @@ def fit_models(data_root,output,policy_path,coverage=None):
     from sklearn.neural_network import MLPRegressor
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    from yield_estimation.evaluation.run import source_revision
+    from yield_estimation.evaluation.common import source_revision
     import sklearn,scipy,sys,os
     revision,dirty=source_revision()
     x,y,s,d=dataset(data_root);output=Path(output);output.mkdir(parents=True,exist_ok=False)

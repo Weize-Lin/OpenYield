@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .analyze_results import analyze
 from .experiment import normalize_experiment
-from .run import ROOT
+from .common import ROOT
 
 STATIC = Path(__file__).with_name("web_static")
 

@@ -14,7 +14,7 @@ from statistics import mean, stdev
 from time import perf_counter
 
 from .compare_diagnostics import condition_mismatches
-from .run import ROOT, read_config, source_revision, wilson_interval
+from .common import ROOT, read_config, source_revision, wilson_interval
 from .run_diagnostics import MODULES, plan
 
 
