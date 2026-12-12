@@ -103,6 +103,7 @@ def preview(config):
     result = dict(config=normalized, tasks=tasks, sample_cap=tasks * normalized["budget_per_algorithm"],
                   note="配置通过程序检查。电路可运行性、门限依据和估计精度需要实验验证。")
     result["plan"] = [dict(estimator=p["id"], algorithm=p["algorithm"], seed=seed,
+                          display_name=(p["algorithm"].upper()+" · "+p["configuration_name"]) if "configuration_name" in p else p["id"],
                            budget=normalized["budget_per_algorithm"])
                       for p in normalized["estimators"] for seed in normalized["seeds"]]
     return result
@@ -124,8 +125,9 @@ def read_config():
 
 
 def presets():
-    original = read_json(ROOT / "docs/research/hold_workflow_cases/comparison.json")
-    comparison = copy.deepcopy(original)
+    historical = read_json(ROOT / "docs/research/hold_workflow_cases/comparison.json")
+    original = read_json(ROOT / "docs/research/algorithm_configuration/comparison.json")
+    comparison = copy.deepcopy(historical)
     base = next(p for p in comparison["estimators"] if p["algorithm"] == "mnis")
     base["id"] = "mnis-base"
     base["proposal"]["target_fraction"] = 0
@@ -143,7 +145,8 @@ def presets():
     return original, [dict(id="comparison", name="两种 MNIS × 三个种子 · 最多 72 次仿真", config=comparison),
                       dict(id="smoke", name="MC 保持 · 单种子 4 样本检查", config=small),
                       dict(id="suite", name="双电路套件 · 保持对照 + 读取 MC", suite=[comparison, read_config()]),
-                      dict(id="upstream", name="林同学完整模板 · 最多 1920 次仿真", config=original)]
+                      dict(id="upstream", name="林同学完整模板 · 最多 1920 次仿真", config=historical),
+                      dict(id="defaults", name="五算法当前默认配置 · 每算法一万总预算", config=original)]
 
 
 class LocalJobs:

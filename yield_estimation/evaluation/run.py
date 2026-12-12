@@ -72,6 +72,10 @@ def run_evaluation(config, output):
         rows=options["array"][0], cols=options["array"][1], target=options["target"],
         process_param_format=PARAMETER_FORMAT, variation_mode=mode,
     )
+    if "configuration_name" in profile:
+        summary.update(configuration_name=profile["configuration_name"],
+                       display_name=profile["algorithm"].upper()+" · "+profile["configuration_name"],
+                       resolved_parameters=profile["parameters"])
     if not rule.is_snm:
         summary["delay_metric"] = rule.metric
     recorder = None

@@ -37,7 +37,7 @@ def normalize_estimator(estimator, base_directory, budget):
         # Retain import compatibility, but expose no new execution switch.
         if estimator.pop("allow_hscs_mixed_search") is not False:
             raise ValueError("HSCS auxiliary-write search has been removed. Historical runs remain readable; new read searches use the configured read target. Do not silently replay old mixed-search settings.")
-    require_keys(estimator, ("id", "algorithm", "mode", "initialization", "center_selection",
+    require_keys(estimator, ("configuration_name", "parameters", "id", "algorithm", "mode", "initialization", "center_selection",
                              "initial_pool", "proposal", "initial_batch", "initial_failures",
                              "estimation_batch", "estimation_draws",
                              "hscs_search_origin", "hscs_search_max_simulations", "paper_settings", "plugin_sha256"), "estimator")
@@ -54,6 +54,9 @@ def normalize_estimator(estimator, base_directory, budget):
         if result.get("mode") != "uploaded" or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
             raise ValueError("An uploaded estimator needs mode=uploaded and a valid plugin_sha256")
         return result
+    if "parameters" in result or "configuration_name" in result:
+        from .algorithm_config import current_profile
+        return current_profile(result, budget)
     if "plugin_sha256" in result:
         raise ValueError("plugin_sha256 is only valid for uploaded estimators")
     mode = result.get("mode", "reference" if name == "mc" else "legacy")

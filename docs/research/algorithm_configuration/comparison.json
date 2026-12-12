@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "case": "sram_6t_hold_snm",
+    "corner": "TT",
+    "vdd": 1,
+    "temperature_c": 27,
+    "relative_std": 0.05,
+    "u0_positive": true,
+    "batch_size": 64,
+    "threshold_mv": 327.65,
+    "circuit": {
+      "array": [
+        1,
+        1,
+        false
+      ],
+      "target": [
+        0,
+        0
+      ],
+      "cell_type": "SRAM_6T_CELL",
+      "cell_6t": null,
+      "operation": "hold_snm",
+      "variation_mode": "custom",
+      "real_cell_mode": 0,
+      "w_rc": true,
+      "interconnect_config": null
+    }
+  },
+  "budget_unit": "algorithm_draws",
+  "budget_per_algorithm": 10000,
+  "max_algorithm_draws": 10000,
+  "seeds": [
+    2026112801,
+    2026112802,
+    2026112803,
+    2026112804
+  ],
+  "estimators": [
+    {
+      "id": "mc",
+      "algorithm": "mc",
+      "configuration_name": "默认配置",
+      "parameters": {}
+    },
+    {
+      "id": "mnis",
+      "algorithm": "mnis",
+      "configuration_name": "默认配置",
+      "parameters": {}
+    },
+    {
+      "id": "ais",
+      "algorithm": "ais",
+      "configuration_name": "默认配置",
+      "parameters": {}
+    },
+    {
+      "id": "acs",
+      "algorithm": "acs",
+      "configuration_name": "默认配置",
+      "parameters": {}
+    },
+    {
+      "id": "hscs",
+      "algorithm": "hscs",
+      "configuration_name": "默认配置",
+      "parameters": {}
+    }
+  ]
+}

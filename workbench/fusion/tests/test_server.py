@@ -50,7 +50,8 @@ class FusionTests(unittest.TestCase):
         self.assertEqual([p['id'] for p in result['config']['estimators']], ['mnis-base', 'mnis-mixed-50'])
         self.assertEqual([p['proposal']['target_fraction'] for p in result['config']['estimators']], [0, .5])
         self.assertEqual(len(result['plan']), 6)
-        self.assertEqual(server.preview(original)['sample_cap'], 1920)
+        self.assertEqual(server.preview(original)['sample_cap'], len(original['seeds'])*5*10000)
+        self.assertTrue(all("parameters" in p for p in original["estimators"]))
 
     def test_reference_seed_overlap_rejected_before_run(self):
         config = server.presets()[1][1]['config']

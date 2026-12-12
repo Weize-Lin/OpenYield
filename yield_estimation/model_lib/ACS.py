@@ -1,3 +1,6 @@
+# Current public defaults; JSON may override only these parameters.
+DEFAULT_PARAMETERS = {'centers': 128, 'sphere_batch': 128, 'radii': [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], 'cluster_starts': 5, 'max_clusters': 8, 'per_cluster': 16, 'gaussian_per_round': 512, 'target_per_round': 128}
+
 from ._initialization_bounds import resolve_initialization_bounds
 import os
 import time

@@ -373,15 +373,16 @@ class PaperRuntime:
             # Descriptive contribution standard error; no optional-stopping CI claim.
             normalized_second=float(np.exp(logsumexp(2*logs)-2*total))
             relative_error=math.sqrt(max(0.,(n*normalized_second-1)/(n-1))) if n>1 else None
+        formal_n=sum(len(r["samples"]) for r in records if r.get("stage") != "pilot")
         self.algorithm.last_estimate=dict(pfail=probability,FOM=relative_error,samples=self.algorithm.submitted_samples,
-            formal_samples=n,log10_pfail=(total-math.log(n))/math.log(10) if math.isfinite(total) else None,
+            contributing_samples=n, pilot_samples=n-formal_n, formal_samples=formal_n,log10_pfail=(total-math.log(n))/math.log(10) if math.isfinite(total) else None,
             standard_error_scope='descriptive formal contribution statistic; fixed budget, no precision stopping')
         self.emit('estimate',**self.algorithm.last_estimate)
         path=Path('paper_estimates.csv')
         fresh=not path.exists()
         with path.open('a',encoding='utf-8') as stream:
             if fresh:stream.write('charged_draws,formal_draws,pfail,relative_standard_error\n')
-            stream.write(f'{self.algorithm.submitted_samples},{n},{probability},{relative_error if relative_error is not None else ""}\n')
+            stream.write(f'{self.algorithm.submitted_samples},{formal_n},{probability},{relative_error if relative_error is not None else ""}\n')
 
     def finish(self, reason):
         self.emit('stop', reason=reason, charged_draws=self.algorithm.submitted_samples,

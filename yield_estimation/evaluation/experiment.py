@@ -82,6 +82,8 @@ def child_configs(config):
         child = dict(config["experiment"], seed=seed, budget=config["budget_per_algorithm"],
                      research=dict(budget_unit=config["budget_unit"],
                                    max_algorithm_draws=config["max_algorithm_draws"], estimator=profile))
+        if profile["algorithm"] == "mc" and "parameters" in profile:
+            child["batch_size"] = profile["parameters"]["batch_size"]
         if profile["algorithm"] != "mc" and profile["mode"] == "variant" and "paper_settings" not in profile:
             # Candidate acquisition has its own radius. This is only the
             # default bound supplied to constructors with no historical file.
@@ -102,6 +104,8 @@ def result_row(profile, seed, folder, algorithm, code, summary):
     if probability is not None and probability > 1:
         warnings.append("estimate_above_one")
     return dict(estimator_id=profile["id"], algorithm=algorithm, mode=profile["mode"], seed=seed,
+                configuration_name=profile.get("configuration_name"),
+                display_name=(algorithm.upper()+" · "+profile["configuration_name"]) if "configuration_name" in profile else profile["id"],
                 status=status, exit_code=code,
                 estimated_pfail=probability,
                 log10_pfail=summary.get("log10_pfail") if not code else None,

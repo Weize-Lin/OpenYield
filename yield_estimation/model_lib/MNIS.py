@@ -1,4 +1,8 @@
+# Current public defaults; JSON may override only these parameters.
+DEFAULT_PARAMETERS = {'pilot_fraction': 0.4, 'center_blend': 0.4, 'target_fraction': 0.2, 'gaussian_std_scale': 1.0, 'batch_size': 1000}
+
 from ._initialization_bounds import resolve_initialization_bounds
+import json
 import numpy as np
 import time
 import os
@@ -317,6 +321,108 @@ class MNIS():
             r.finish('next_whole_formal_batch_exceeds_budget')
             raise
 
+    def _start_current(self, budget):
+        """Target pilot, nearest failure, shifted center, fixed Gaussian/target quotas.
+
+        Preserve the tested senior configuration's input and RNG order. All pilot
+        indicators enter once; formal weights use the complete formal mixture.
+        The formal quota is evaluated fully before publishing an estimate.
+        """
+        from .paper_common import PaperRuntime, GaussianProposal
+        from yield_estimation.evaluation.research import InitializationInsufficient
+
+        s = self.paper_settings
+        r = PaperRuntime(self, budget, 'mnis', s,
+                         'target pilot; minimum-norm failure; scaled center; exact target mixture')
+        self.estimate_ready = False
+        rng = np.random.default_rng(self.seed)
+        previous_rng = self.f_norm.rng
+        self.f_norm.rng = rng
+        try:
+            pilot_count = min(budget - 1, max(1, int(round(budget * s['pilot_fraction']))))
+            pilot = self.f_norm.sample(pilot_count)
+            pilot_values, pilot_failed = [], []
+            for first in range(0, pilot_count, s['batch_size']):
+                x = pilot[first:first+s['batch_size']]
+                values, failed = r.measure(x, 'initialization')
+                log_f = np.asarray(self.f_norm.log_pdf(x)).reshape(-1)
+                self.estimation_records.append(dict(samples=x.copy(), support=np.ones(len(x), dtype=bool),
+                    log_f=log_f, log_g=log_f.copy(), indicator=failed.copy(), delays=values.copy(),
+                    stage='pilot', status='evaluated', from_target=np.ones(len(x), dtype=bool),
+                    proposal_json='{"type":"exact_configured_target","stage":"pilot"}'))
+                pilot_values.extend(values)
+                pilot_failed.extend(failed)
+            pilot_values, pilot_failed = np.asarray(pilot_values), np.asarray(pilot_failed, dtype=bool)
+            indices = np.flatnonzero(pilot_failed)
+            if len(indices):
+                nearest = np.linalg.norm(r.standardized(pilot[indices]), axis=1).argmin()
+                chosen = int(indices[nearest])
+                selection = 'nearest_standardized_failure'
+            else:
+                # Keep the tested source's fallback and disclose that no failure was found.
+                chosen = int(np.argmin(pilot_values) if self.operation.endswith('snm')
+                             else np.argmax(pilot_values))
+                selection = 'worst_observed_pilot_no_failure'
+            anchor = pilot[chosen]
+            center = s['center_blend'] * anchor + (1 - s['center_blend']) * r.means
+            self.x_fail = anchor[None, :].copy()
+            r.initialize(pilot, pilot_values, pilot_failed, [chosen],
+                         dict(selection_rule=selection, pilot_fraction=s['pilot_fraction'],
+                              pilot_contributes=True, center_blend=s['center_blend']))
+            r.emit('center', anchor_parameters=anchor.tolist(), center_parameters=center.tolist(),
+                   center_z=r.standardized(center).tolist(), center_blend=s['center_blend'],
+                   selection_rule=selection)
+
+            remaining = budget - pilot_count
+            target_count = int(round(remaining * s['target_fraction']))
+            if s['target_fraction'] > 0 and remaining > 1:
+                target_count = max(1, min(remaining-1, target_count))
+            gaussian_count = remaining - target_count
+            actual_fraction = target_count / remaining
+            # A one-component choice still consumes RNG in the tested source.
+            rng.choice(1, size=gaussian_count, p=[1.])
+            variance = self.f_norm.sigma ** 2 * s['gaussian_std_scale'] ** 2
+            gaussian = center + rng.normal(size=(gaussian_count, len(r.means))) * np.sqrt(variance)
+            draws = np.vstack([gaussian, self.f_norm.sample(target_count)])
+            proposal = GaussianProposal(self.f_norm, r.standardized(center)[None, :],
+                                        target_fraction=actual_fraction, std_scale=s['gaussian_std_scale'])
+            log_f = np.asarray(self.f_norm.log_pdf(draws)).reshape(-1)
+            log_g = np.asarray(proposal.log_pdf(draws)).reshape(-1)
+            support = np.asarray(self.f_norm.in_support(draws), dtype=bool)
+            r.emit('formal_plan', gaussian_samples=gaussian_count, target_samples=target_count,
+                   actual_target_fraction=actual_fraction, proposal=proposal.snapshot(),
+                   estimate_policy='publish only after complete fixed formal quota')
+            for first in range(0, remaining, s['batch_size']):
+                stop = min(first+s['batch_size'], remaining)
+                x = draws[first:stop]
+                supported = support[first:stop]
+                record = dict(samples=x.copy(), support=supported.copy(), log_f=log_f[first:stop].copy(),
+                    log_g=log_g[first:stop].copy(), indicator=np.zeros(len(x), dtype=bool),
+                    delays=np.full(len(x), np.nan), status='pending', stage='formal',
+                    from_target=np.arange(first, stop) >= gaussian_count,
+                    proposal_json=json.dumps(proposal.snapshot()))
+                self.estimation_records.append(record)
+                r.check(len(x), 'estimation')
+                self.submitted_samples += len(x)
+                self.phase_samples['estimation'] = self.phase_samples.get('estimation', 0) + len(x)
+                self.zero_target_samples += int((~supported).sum())
+                try:
+                    if supported.any():
+                        values, failed = r.measure(x[supported], 'estimation', charge=False)
+                        record['delays'][supported] = values
+                        record['indicator'][supported] = failed
+                    record['status'] = 'evaluated'
+                except BaseException:
+                    record['status'] = 'unresolved'
+                    raise
+            r.update_estimate()
+            self.last_estimate.update(formal_samples=remaining, pilot_samples=pilot_count,
+                                      contributing_samples=budget)
+            self.estimate_ready = True
+            r.finish('complete_fixed_budget')
+        finally:
+            self.f_norm.rng = previous_rng
+
     def start_estimate(self, max_num=None, *, strict_budget=False, skip_zero_target=False):
         """
             call this function to start the yield estimation process,
@@ -329,6 +435,8 @@ class MNIS():
             :param g_sam_val: the used variance of importance distribution during sampling
             :param FOM_num: the used number of latest fail rates to calculate FOM
         """
+        if getattr(self, "paper_settings", {}).get("search_rule") == "target_pilot":
+            return self._start_current(max_num)
         if getattr(self, "paper_settings", None) is not None:
             return self._start_paper(max_num)
 

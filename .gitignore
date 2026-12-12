@@ -57,3 +57,5 @@ size_optimization/tongji_results_*.csv
 !tests/test_sphere_connection.py
 
 !tests/test_execution_limits.py
+
+!tests/test_algorithm_configuration.py

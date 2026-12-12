@@ -1,5 +1,10 @@
 > 当前读测评已移除HSCS辅助写选项和实际调用，保留同操作/同目标的搜索及独立写测评。见[读搜索策略变更与离线证据](../../docs/research/READ_SEARCH_POLICY.md)。三项真实电路验收及未通过的核验范围见[有限验收结果](../../docs/research/sample_verification/CLOSEOUT_RESULT.md)。下文历史整合与固定案例说明保留，不代表本次新版HSCS已做真实仿真。
 
+## 当前五算法配置
+
+算法默认值、可调参数和调用路径见[配置指南](../../docs/research/algorithm_configuration/README.md)。当前模板使用算法名、配置名称和parameters，不需要选择算法版本。
+
+
 # OpenYield Fusion 良率评测工作台
 
 Fusion 把现有 OpenYield 实验和分析入口接成跨电路工作台。算法、工艺与失效判定仍由

@@ -1,3 +1,6 @@
+# Current public defaults; JSON may override only these parameters.
+DEFAULT_PARAMETERS = {'centers': 32, 'sphere_batch': 128, 'radii': [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], 'formal_batch': 64, 'cluster_starts': 5, 'search_batch': 20, 'search_relative_tolerance': 0.05, 'sphere_failure_fraction': 0.05, 'target_fraction': 0.1}
+
 from ._initialization_bounds import resolve_initialization_bounds
 import numpy as np  
 from pathlib import Path

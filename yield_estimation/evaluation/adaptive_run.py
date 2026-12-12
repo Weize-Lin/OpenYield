@@ -57,6 +57,11 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
                    budget_basis="submitted_requests_including_recheck",
                    config_batch_size_note="MC setting; adaptive algorithm uses algorithm_settings.json",
                    process_param_format=PARAMETER_FORMAT, settings=settings, operation=operation, **rule.metadata())
+    profile = config.get("research", {}).get("estimator", {})
+    if "configuration_name" in profile:
+        summary.update(configuration_name=profile["configuration_name"],
+                       display_name=profile["algorithm"].upper()+" · "+profile["configuration_name"],
+                       resolved_parameters=profile["parameters"])
     algorithm = recorder = research = None
     original_dir = Path.cwd()
     error = None
@@ -202,6 +207,9 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1,
         text += ["", "HSCS搜索使用与本次测评相同的操作、目标单元和判据；读测评不再调用末行末列辅助写。旧混用搜索的结果应使用原记录源码复现；这不是未经改变的历史HSCS策略。"]
         text += ["", f"该用例使用 {operation} 进行初始化、失效区域搜索和最终估算，"
                  "搜索样本计入预算，最终概率仅用估算阶段的样本计算。"]
+    if "parameters" in profile:
+        from .algorithm_config import report_lines
+        text = report_lines(summary)
     (output / "report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     print(json.dumps({key: summary[key] for key in ("status", "algorithm_requested_samples",
           "simulator_submitted_samples", "simulator_returned_samples", "zero_target_samples",

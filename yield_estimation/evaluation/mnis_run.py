@@ -50,6 +50,11 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
                    budget_basis="algorithm_requests_including_recheck_and_zero_target_draws",
                    config_batch_size_note="MC setting; MNIS uses mnis_settings.json",
                    process_param_format=PARAMETER_FORMAT, settings=settings, operation=operation, **rule.metadata())
+    profile = config.get("research", {}).get("estimator", {})
+    if "configuration_name" in profile:
+        summary.update(configuration_name=profile["configuration_name"],
+                       display_name=profile["algorithm"].upper()+" · "+profile["configuration_name"],
+                       resolved_parameters=profile["parameters"])
     algorithm = recorder = research = None
     original_dir = Path.cwd()
     error = None
@@ -118,6 +123,28 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
     for i, record in enumerate(records):
         np.savez(output / f"estimation_{i:04d}.npz", **record)
     stats = weight_summary(records)
+    current_mnis = bool(research and research.profile.get("parameters") is not None)
+    if current_mnis:
+        ready = getattr(algorithm, "estimate_ready", False)
+        summary["formal_sample_count_policy"] = "target pilot and complete formal mixture each contribute once"
+        summary["formal_samples"] = sum(len(r["samples"]) for r in records
+                                        if r.get("stage") == "formal" and r["status"] == "evaluated")
+        summary["contributing_samples"] = stats["estimation_draws_evaluated"] if ready else 0
+        stats["contributing_draws_evaluated"] = stats["estimation_draws_evaluated"]
+        stats["pilot_draws_evaluated"] = sum(len(r["samples"]) for r in records
+                                              if r.get("stage") == "pilot" and r["status"] == "evaluated")
+        stats["estimation_draws_evaluated"] = summary["formal_samples"]
+        stats["supported_estimation_draws"] = sum(int(r["support"].sum()) for r in records
+                                                  if r.get("stage") == "formal" and r["status"] == "evaluated")
+        target_fraction = research.profile["parameters"]["target_fraction"]
+        formal_plan = next((e for e in runtime.trace if e["event"] == "formal_plan"), {}) if runtime else {}
+        summary["actual_target_fraction"] = formal_plan.get("actual_target_fraction")
+        summary["method_adaptations"] = ["target pilot contributes once", "minimum-norm failure or disclosed worst-pilot fallback",
+                                         "scaled center and complete fixed Gaussian/target quota"]
+        if not ready:
+            stats.update(log_domain_pfail=None, log10_pfail=None, numeric_status="incomplete_formal_quota")
+            if status != "error":
+                status = "incomplete"
     if research:
         summary["research_cost"] = research.ledger(algorithm)
         if status == "budget_stopped" and stats["numeric_status"] == "no_estimation":
@@ -125,6 +152,7 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
     summary["mnis_target_fraction"] = target_fraction
     summary["target_mixture_draws"] = sum(
         int(record["from_target"].sum()) for record in records if "from_target" in record
+        and (not current_mnis or record.get("stage") == "formal")
     )
     # A partial estimate remains diagnostic only when any requested simulation failed.
     summary.update(status=status, detail=error, diagnostics=stats,
@@ -187,6 +215,9 @@ def run(config, output, initial_batch=2, initial_failures=1, estimation_batch=1)
         "预算按算法请求计费，包括复测和零密度样本；它是实际仿真次数的保守上限，不能称为等实际调用数比较。",
         "算法内部的估算输出保存在 original_estimate。对数核对使用本轮报告记录的提议分布。",
     ]
+    if current_mnis:
+        from .algorithm_config import report_lines
+        text = report_lines(summary)
     (output / "report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
     print(json.dumps({key: summary[key] for key in ("status", "algorithm_requested_samples",
           "simulator_submitted_samples", "simulator_returned_samples", "zero_target_samples",

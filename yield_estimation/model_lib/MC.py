@@ -1,3 +1,6 @@
+# Current public defaults; JSON may override only these parameters.
+DEFAULT_PARAMETERS = {'batch_size': 64}
+
 import numpy as np
 import time
 import os

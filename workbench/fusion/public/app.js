@@ -436,11 +436,31 @@
   function methodDescription(method) {
     const budget = method.budget_tier || {};
     const profile = method.strategy?.estimator_profile || method.strategy || {};
-    const parts = [profile.algorithm?.toUpperCase()];
+    const parts = [profile.algorithm?.toUpperCase(), profile.configuration_name];
+    const p = profile.parameters || profile.paper_settings;
+    if (p) {
+      if (finite(p.pilot_fraction)) parts.push(`目标工艺先导 ${percent(p.pilot_fraction)}`);
+      if (finite(p.center_blend)) parts.push(`中心偏移保留 ${percent(p.center_blend)}`);
+      if (p.centers) parts.push(`初始失效中心 ${p.centers}`);
+      if (p.sphere_batch) parts.push(`每层球面 ${p.sphere_batch} 条`);
+      if (p.radii?.length) parts.push(`半径 ${p.radii[0]}–${p.radii.at(-1)}σ`);
+      if (finite(p.gaussian_std_scale)) parts.push(`高斯标准差 ${p.gaussian_std_scale}σ`);
+      if (p.gaussian_per_center) parts.push(`每中心 ${p.gaussian_per_center} 条`);
+      if (p.gaussian_per_round) parts.push(`每轮高斯 ${p.gaussian_per_round} 条`);
+      if (p.target_per_round) parts.push(`每轮目标工艺 ${p.target_per_round} 条`);
+      if (finite(p.target_fraction)) parts.push(`目标工艺混合 ${percent(p.target_fraction)}`);
+      if (p.max_clusters) parts.push(`最多 ${p.max_clusters} 簇，每簇最多 ${p.per_cluster} 点`);
+      if (p.formal_batch) parts.push(`正式批次 ${p.formal_batch}`);
+      if (p.batch_size) parts.push(`求值批次 ${p.batch_size}`);
+    }
     if (profile.initialization?.method) parts.push(profile.initialization.method === "uniform_box" ? `均匀找点 ±${text(profile.initialization.radius_sigma)}σ` : `找点 ${profile.initialization.method}`);
     if (finite(profile.proposal?.target_fraction)) parts.push(`目标分布混合 ${percent(profile.proposal.target_fraction)}`);
     const summary = parts.filter(Boolean).join(" · ");
     return `${summary || "策略见原始配置"} · 预算 ${text(budget.budget)} · 抽样上限 ${text(budget.draw_cap)} · ${labelStatus(method.target_cohort)}`;
+  }
+  function methodName(method) {
+    const p = method.strategy?.estimator_profile || method.strategy || {};
+    return p.configuration_name ? `${p.algorithm.toUpperCase()} · ${p.configuration_name}` : method.estimator;
   }
   function noScore(method, group) {
     if (method.mean_absolute_error != null) return "误差为相对本组独立参考的绝对误差";
@@ -485,7 +505,7 @@
       if (!match) continue;
       visible++;
       const tr = body.insertRow(); const title = node("th"); title.scope = "row";
-      title.append(node("div", "method-title", method.estimator), node("span", "badge", `源码 ${revisions.length ? revisions.map(v => v.slice(0, 7)).join(" / ") : "未核实"}`), node("div", "strategy-summary", methodDescription(method)));
+      title.append(node("div", "method-title", methodName(method)), node("span", "badge", `源码 ${revisions.length ? revisions.map(v => v.slice(0, 7)).join(" / ") : "未核实"}`), node("div", "strategy-summary", methodDescription(method)));
       tr.append(title);
       columns.forEach(({ job, group, g }, col) => {
         const td = tr.insertCell(), m = cells.get(col);
@@ -520,7 +540,7 @@
   function warningLabel(code) { return `${warningNames[code] || "诊断告警"} [${text(code)}]`; }
   function runRows(job, g, indexed) {
     return indexed.map(({ run, r }) => {
-      const method = fragment(node("span", "job-name", run.estimator), node("span", "path", run.implementation || "实现未记录"));
+      const method = fragment(node("span", "job-name", methodName(run)), node("span", "path", run.implementation || "实现未记录"));
       const status = fragment(badge(run.status), node("p", "hint", labelStatus(run.estimate_status)));
       const estimate = fragment(node("strong", "", percent(run.pfail_estimate)), node("p", "hint", `log₁₀ ${text(run.log10_pfail)}`));
       const cost = run.cost || {};
@@ -564,7 +584,7 @@
     state.modal = { type: "method", job, g, method };
     $("run-detail").hidden = true; $("method-content").hidden = false; $("back-method").hidden = true;
     const group = job.analysis.groups[g], indexed = methodRuns(group, method);
-    openDialog(`${method.estimator} · 种子列表`, `${jobName(job)} / ${groupName(group, g)}`, "METHOD COHORT");
+    openDialog(`${methodName(method)} · 种子列表`, `${jobName(job)} / ${groupName(group, g)}`, "METHOD COHORT");
     const container = $("method-content"); container.replaceChildren(referenceBlock(group), checksBlock(group), node("p", "hint", methodDescription(method)), node("p", "hint", `有估计 ${text(method.estimates_available)} / ${text(method.total_runs)} · 平均估计 ${percent(method.mean_estimate)} · 平均绝对误差 ${points(method.mean_absolute_error)}`), node("p", "hint", noScore(method, group)));
     if (indexed === null) {
       container.append(node("p", "notice error", "上游聚合缺少 target_cohort、budget_tier 或 strategy；为避免混合策略，未按方法 ID 猜测轮次。请从证据记录逐轮打开。"));
@@ -581,7 +601,7 @@
     const run = job.analysis.groups[g].runs[r];
     state.modal = { type: "run", job, g, r, kind: "summary", page: 1, back };
     $("run-detail").hidden = false; $("method-content").hidden = true; $("back-method").hidden = !back;
-    openDialog(`${run.estimator} · 种子 ${text(run.seed)}`, `${jobName(job)} / ${groupName(job.analysis.groups[g], g)} · 原索引 group=${g}, run=${r}`);
+    openDialog(`${methodName(run)} · 种子 ${text(run.seed)}`, `${jobName(job)} / ${groupName(job.analysis.groups[g], g)} · 原索引 group=${g}, run=${r}`);
     loadEvidence("summary", 1).catch(showError);
     $("tab-summary").focus({ preventScroll: true });
   }
@@ -775,7 +795,23 @@
     $("seeds").value = config.seeds.join(", ");
     names.forEach((name) => { $("alg-" + name).checked = config.estimators.some((profile) => profile.algorithm === name); });
     restrictions();
-    $("profile-list").replaceChildren(...config.estimators.map((p, i) => node("p", "", `${i + 1}. ${p.id || p.name || p.algorithm} · ${p.algorithm} · ${p.mode || "默认模式"}`)));
+    $("profile-list").replaceChildren(...config.estimators.map((p, i) => {
+      const row = node("label", "", `${i + 1}. ${p.algorithm.toUpperCase()} · 配置名称 `);
+      const input = document.createElement("input");
+      input.value = p.configuration_name || p.id; input.maxLength = 120;
+      input.setAttribute("aria-label", `${p.algorithm}配置名称`);
+      input.addEventListener("change", () => {
+        try {
+          const current = readConfig();
+          if (!current.estimators[i] || current.estimators[i].id !== p.id) throw new Error("配置顺序已变化，请先同步JSON到表单。");
+          if (!current.estimators[i].parameters) throw new Error("历史配置保留原策略；请导入当前默认配置再填写名称。");
+          current.estimators[i].configuration_name = input.value.trim();
+          $("json").value = JSON.stringify(current, null, 2);
+          invalidate("配置名称已更新，请重新校验。");
+        } catch (error) { feedback(errorText(error)); }
+      });
+      row.append(input); return row;
+    }));
     state.touched.clear();
   }
   function applyConfig(config) {
@@ -834,7 +870,13 @@
       });
       config.estimators = profiles.map((profile) => {
         const copy = clone(profile);
-        if (copy.algorithm === "mc" && (previousVariation !== $("variation").value || !copy.mode)) copy.mode = e.u0_positive ? "reference" : "legacy";
+        if (copy.algorithm === "mc") {
+          if (e.circuit.variation_mode !== "custom") {
+            delete copy.parameters; delete copy.configuration_name; copy.mode = "legacy";
+          } else if (copy.parameters) {
+            copy.parameters.batch_size = e.batch_size;
+          } else if (previousVariation !== e.circuit.variation_mode || !copy.mode) copy.mode = "reference";
+        }
         // Unrelated budget edits must not flatten per-profile HSCS settings.
         return copy;
       });
@@ -856,7 +898,7 @@
       state.validated = { text: submittedText, revision: submittedRevision, contextRevision };
       $("form-state").textContent = "已校验 · 表单为规范化值";
       $("resolved-json").textContent = pretty(result.config);
-      $("plan-table").replaceChildren(table(["方法策略", "算法", "种子", "预算"], (result.plan || []).map((row) => [row.estimator, row.algorithm, row.seed, row.budget])));
+      $("plan-table").replaceChildren(table(["方法策略", "算法", "种子", "预算"], (result.plan || []).map((row) => [row.display_name || row.estimator, row.algorithm, row.seed, row.budget])));
       feedback(`校验通过 · ${text(result.tasks)} 条任务 · ${text(result.sample_cap)} 条预算样本上限\n${result.note || ""}`, true);
     } catch (error) {
       if (submittedRevision === state.configRevision) { state.validated = null; feedback(errorText(error)); }
