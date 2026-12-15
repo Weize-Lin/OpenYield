@@ -131,7 +131,7 @@ if __name__=='__main__':
     elif a.action=='reference':model_reference(a.model,a.output)
     else:
         config=load_json(a.config);model,h=load_frozen(a.model)
-        verify_files(Path(__file__).resolve().parents[3],config['algorithm_file_hashes'])
+        verify_files(Path(__file__).resolve().parents[2],config['algorithm_file_hashes'])
         for seed in config['seeds']:
             for profile in config['estimators']:
                 run_one(model,h,profile,seed,config['budget_per_algorithm'],a.output/profile['algorithm']/str(seed))

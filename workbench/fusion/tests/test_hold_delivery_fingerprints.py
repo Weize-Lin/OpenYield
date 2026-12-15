@@ -28,7 +28,7 @@ class FingerprintTests(unittest.TestCase):
 
     def test_web_records_all_calculation_modules_and_adapter(self):
         data=self.start()
-        expected={'tools/verify_saved_6t_read.py','tools/sample_audit.py','tools/check_saved_read_control.py','tools/verify_saved_operation.py','tools/hold_polyline_geometry.py','workbench/fusion/sample_verification.py'}
+        expected={'tools/verify_saved_6t_read.py','tools/sample_audit.py', 'tools/saved_files.py','tools/check_saved_read_control.py','tools/verify_saved_operation.py','tools/hold_polyline_geometry.py','workbench/fusion/sample_verification.py'}
         self.assertEqual(set(data['tool_hashes']),expected)
         for name in expected:self.assertEqual(data['tool_hashes'][name],web.sha(ROOT/name))
 

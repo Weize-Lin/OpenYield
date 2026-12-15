@@ -52,6 +52,8 @@ def read_summary(directory):
 
 def target_evidence(summary):
     fields = {key: summary.get(key) for key in TARGET_FIELDS}
+    if summary.get('backend')=='predicted_snm':
+        fields['prediction_spec_sha256']=summary.get('prediction_spec_sha256')
     threshold_field = summary.get('threshold_field')
     fields['threshold_field'] = threshold_field
     fields['threshold'] = summary.get(threshold_field) if threshold_field in ('threshold_mv', 'threshold_ns') else None
@@ -65,7 +67,8 @@ def cost_evidence(summary):
     requested = summary.get('algorithm_requested_samples', summary.get('requested_samples'))
     submitted = summary.get('simulator_submitted_samples', summary.get('requested_samples'))
     returned = summary.get('simulator_returned_samples', summary.get('returned_rows'))
-    formal = (returned if summary.get('algorithm') == 'repository_MC' and summary.get('sampling_source') != 'deterministic_nominal'
+    evaluated = summary.get('model_returned_rows',returned) if summary.get('backend')=='predicted_snm' else returned
+    formal = (evaluated if summary.get('algorithm') == 'repository_MC' and summary.get('sampling_source') != 'deterministic_nominal'
               else (summary.get('diagnostics') or {}).get('estimation_draws_evaluated'))
     return dict(budget_protocol=protocol, budget=summary.get('budget'),
                 draw_cap=context.get('algorithm_draw_cap'), xyce_cap=context.get('xyce_cap'),
@@ -90,10 +93,13 @@ def source_evidence(directory, summary, digest, expected_digest, read_issue):
         problems.append('modified_source_not_reconstructable_from_commit')
     if not summary.get('model_sha256'):
         problems.append('missing_model_hash')
-    if not summary.get('xyce') or not summary.get('xyce_version'):
+    predicted=summary.get('backend')=='predicted_snm'
+    if predicted and (not summary.get('prediction_spec_sha256') or not summary.get('prediction_dependencies')):
+        problems.append('missing_frozen_prediction_identity')
+    if not predicted and (not summary.get('xyce') or not summary.get('xyce_version')):
         problems.append('missing_solver_path_or_version')
     solver_hash = summary.get('xyce_sha256')
-    if not isinstance(solver_hash, str) or len(solver_hash) != 64 or any(c not in '0123456789abcdef' for c in solver_hash):
+    if not predicted and (not isinstance(solver_hash, str) or len(solver_hash) != 64 or any(c not in '0123456789abcdef' for c in solver_hash)):
         solver_hash = None
         problems.append('missing_or_invalid_solver_sha256')
     plugin_digest = summary.get('plugin_sha256')
@@ -208,7 +214,8 @@ def evaluate_reference(entries, base, anchor, trial_seeds, trial_paths):
         target, missing = target_evidence(summary)
         seed = summary.get('seed')
         cost = cost_evidence(summary)
-        n, k = cost['xyce_returned'], summary.get('failure_count')
+        predicted=summary.get('backend')=='predicted_snm'
+        n,k=(summary.get('model_returned_rows') if predicted else cost['xyce_returned']),summary.get('failure_count')
         errs = []
         if expected is not None and expected != digest:
             errs.append('reference_sha256_mismatch')
@@ -221,8 +228,8 @@ def evaluate_reference(entries, base, anchor, trial_seeds, trial_paths):
         if integer(seed):
             seeds.add(seed)
         if (summary.get('algorithm') != 'repository_MC' or summary.get('status') != 'complete'
-                or summary.get('sampling_source') != 'numpy_independent_positive_u0'
-                or not integer(n) or n == 0 or n != cost['xyce_submitted'] or n != cost['budget']
+                or summary.get('sampling_source') != ('predicted_snm' if predicted else 'numpy_independent_positive_u0')
+                or not integer(n) or n == 0 or n != (summary.get('model_requested_rows') if predicted else cost['xyce_submitted']) or n != cost['budget']
                 or cost['unclassified_samples'] != 0 or not integer(k) or k > n
                 or not finite(summary.get('pfail_estimate')) or summary['pfail_estimate'] != k / n):
             errs.append('reference_not_complete_direct_mc')

@@ -6,13 +6,19 @@ from pathlib import Path
 from .outcomes import MeasurementRule
 
 
+def run_location(experiment,profile,seed):
+    if experiment.get('layout')=='runs_v2':
+        return Path('runs')/profile['id']/profile['algorithm']/f'seed_{seed}'/'data'
+    return Path(profile['id'])/f'seed_{seed}'/profile['algorithm']
+
+
 def planned_trials(experiment):
     pairs = [(profile, seed) for profile in experiment['estimators'] for seed in experiment['seeds']]
     if experiment.get('execution', {}).get('order') == 'seed_major':
         pairs = [(profile, seed) for seed in experiment['seeds'] for profile in experiment['estimators']]
     for profile, seed in pairs:
         estimator = profile['id']
-        relative = Path(estimator) / f'seed_{seed}' / profile['algorithm']
+        relative = run_location(experiment,profile,seed)
         yield dict(estimator=estimator, seed=seed, run=relative.as_posix()), profile
 
 
@@ -70,7 +76,10 @@ def load_planned_trials(manifest, base):
                   target=circuit['target'], relative_std=shared['relative_std'], u0_positive=shared['u0_positive'],
                   measurement=rule.metric, failure_operator=rule.operator, outcome_rule_version=rule.version,
                   threshold_field=rule.threshold_key, threshold=rule.threshold_value)
+    if experiment.get('backend',{}).get('kind')=='predicted_snm':
+        target.update(model_sha256=experiment['backend']['sha256'],
+                      sampling_source='predicted_snm',prediction_spec_sha256=experiment['backend']['spec_sha256'])
     return {(entry['estimator'], entry['seed']): dict(profile=profile, target=target, budget=experiment['budget_per_algorithm'],
-             budget_protocol=experiment['budget_unit'], xyce_cap=experiment['budget_per_algorithm'],
+             budget_protocol=experiment['budget_unit'], xyce_cap=0 if experiment.get('backend',{}).get('kind')=='predicted_snm' else experiment['budget_per_algorithm'],
              draw_cap=experiment['max_algorithm_draws'], estimation_cap=profile.get('estimation_draws'), execution=experiment.get('execution'))
             for entry, profile in planned}

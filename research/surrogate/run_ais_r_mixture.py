@@ -3,9 +3,9 @@ from pathlib import Path
 import os,sys,json,csv,time,argparse,subprocess
 os.environ.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',CUDA_VISIBLE_DEVICES='')
 import numpy as np,joblib
-R=Path(__file__).resolve().parents[3];sys.path.insert(0,str(R))
-from yield_estimation.evaluation.surrogate.common import file_sha,load_json,write_json
-from yield_estimation.evaluation.surrogate.predict import run_one
+R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
+from research.surrogate.common import file_sha,load_json,write_json
+from research.surrogate.predict import run_one
 OLD=None  # Set by the required --baseline-dir argument.
 MODEL=None;SHA='9b358d5af4a969047232d1ff3c14fb490647631486609955d90a6f2fb9ce1ab6'
 SETTINGS=dict(method='r_mixture',centers=128,sphere_batch=128,radii=[1+.5*i for i in range(15)],formal_batch=640,

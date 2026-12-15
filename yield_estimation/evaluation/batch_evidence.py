@@ -1,4 +1,5 @@
 """Forward-only recording of saved batch evidence. No classification or solver calls."""
+import os
 import csv
 import hashlib
 import json
@@ -18,8 +19,12 @@ def write_batch_evidence(batch, config, options, requirement, first, count, *, s
     batch=Path(batch)
     conditions=batch/"recorded_conditions.json"
     if not conditions.exists():
-        conditions.write_text(json.dumps(dict(config=config,circuit=options,requirement=requirement),
-                                         indent=2,allow_nan=False)+"\n")
+        shared=batch.parent/'recorded_conditions.json'
+        text=json.dumps(dict(config=config,circuit=options,requirement=requirement),indent=2,allow_nan=False)+"\n"
+        if not shared.exists():shared.write_text(text)
+        if shared.read_text()!=text:raise ValueError('Run conditions changed between batches')
+        try:os.link(shared,conditions)
+        except OSError:conditions.write_text(text)
     decks=list(batch.glob("*.sp"));deck=decks[0] if len(decks)==1 else None
     text=deck.read_text() if deck else "";lines=text.splitlines()
     table=None;table_rows=[];mapping_notes=[]

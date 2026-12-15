@@ -21,7 +21,7 @@ if a.action=='preflight':
             else:
                 target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(z.read(item))
     sys.path.insert(0,str(work/'source'))
-    from yield_estimation.evaluation.surrogate.collect import preflight
+    from research.surrogate.collect import preflight
     plan=work/'plan';resource=json.loads((plan/'resources.json').read_text())
     result=preflight(plan,work/'source',pathlib.Path(sys.executable).parent/'Xyce')
     result.update(bundle_sha256=identity)
@@ -37,7 +37,7 @@ elif a.action=='start':
         previous=json.loads(pidfile.read_text());pid=previous['pid']
         if pathlib.Path(f'/proc/{pid}').exists():raise RuntimeError('Existing worker PID is live; do not repeat Start')
     plan=work/'plan';sha=digest(plan/'approval.json');output=work/'collection'
-    command=[sys.executable,'-m','yield_estimation.evaluation.surrogate.collect','run','--plan',str(plan),
+    command=[sys.executable,'-m','research.surrogate.collect','run','--plan',str(plan),
         '--output',str(output),'--solver',str(pathlib.Path(sys.executable).parent/'Xyce'),'--approval-sha',sha]
     env=dict(os.environ,PYTHONPATH=str(work/'source'),CUDA_VISIBLE_DEVICES='',OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1')
     with (work/'controller.log').open('a') as log:

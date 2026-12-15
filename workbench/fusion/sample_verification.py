@@ -3,6 +3,7 @@
 No compiler, classifier or simulator is called here. Files are selected by task
 and saved sample identity, never by a path supplied to an HTTP endpoint.
 """
+from tools.saved_files import SavedPath
 import copy
 import csv
 from datetime import datetime, timezone
@@ -21,7 +22,7 @@ def load(path):
 
 
 def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    return hashlib.sha256(SavedPath(path).read_bytes()).hexdigest()
 
 
 def save(path, data):
@@ -35,7 +36,7 @@ def safe(root, value):
     path = (root / value).resolve()
     if path != root and root not in path.parents:
         raise ValueError("证据文件越过所属记录目录，拒绝读取。")
-    return path
+    return SavedPath(path)
 
 
 def verifier(repository):
@@ -60,6 +61,8 @@ def index_run(directory):
     else:
         config_path = safe(directory, "run_config.json")
         config = load(config_path) if config_path.is_file() else {}
+        if config.get('backend',{}).get('kind')=='predicted_snm':
+            return [],dict(kind='prediction_only',reason='本任务使用预测模型，没有真实电路波形；不能作为真实电路样本核验。')
         circuit = config.get("circuit", config.get("resolved_circuit", {}))
         array = circuit.get("array", [])
         labels = safe(directory, "samples.csv")
@@ -251,7 +254,10 @@ class SampleChecks:
                 roles.append("sampled_parameters")
             for role in roles:
                 if role not in case.get("files", {}) or not safe(directory, case["files"][role]).is_file():
-                    reasons.append("缺少材料："+role)
+                    omitted=safe(directory,'storage_index.json')
+                    policy=load(omitted) if omitted.is_file() else {}
+                    intentional=any(str(safe(directory,x['original']))==str(safe(directory,case.get('files',{}).get(role,'missing'))) for x in policy.get('omitted_waveforms',[]))
+                    reasons.append(('精简保存未保留该波形，不能独立核验：' if intentional else '缺少材料：')+role)
             if not case.get("original") or not safe(directory, case["original"]["file"]).is_file():
                 reasons.append("缺少原逐样本判断。")
             threshold = v.resolve_threshold(case, directory)
@@ -323,7 +329,7 @@ class SampleChecks:
                 v.write_results(folder,data["results"])
                 save(folder/"evidence.json",dict(results=data["results"],rule=data["rule"],new_solver_calls=0))
                 save(folder/"check.json",data)
-            data["evidence_unchanged"]=all(Path(p).is_file() and sha(p)==h for p,h in before.items())
+            data["evidence_unchanged"]=all(safe(root,p).is_file() and sha(safe(root,p))==h for p,h in before.items())
             if not data["evidence_unchanged"]: raise ValueError("核验过程中原证据发生变化，结果不能作为一致记录。")
             data["status"]="cancelled" if event.is_set() else "complete"
             for item in data["items"]:

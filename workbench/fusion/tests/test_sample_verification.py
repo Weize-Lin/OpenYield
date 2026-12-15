@@ -339,4 +339,26 @@ class SampleWebTests(unittest.TestCase):
         self.assertTrue(any(i['kind']=='evidence_missing' for i in r['issues']))
 
 
+    def test_archived_waveforms_match_verifier_and_web_wave(self):
+        from yield_estimation.evaluation.storage import finalize_storage
+        folder=self.checks.directory(self.identifier,0,0)
+        v=sv.verifier(ROOT);cases,_=sv.index_run(folder)
+        expected=[v.verify(c,folder,{}) for c in cases]
+        index=finalize_storage(folder,dict(mode='full'))
+        self.assertGreater(len(index['files']),0);self.assertEqual(index['errors'],[])
+        checked=self.start()
+        self.assertEqual(checked['results'],expected)
+        self.assertTrue(checked['evidence_unchanged']);self.assertEqual(checked['new_solver_calls'],0)
+        wave=self.checks.wave(self.identifier,checked['id'],cases[4]['id'])
+        self.assertEqual((wave['segment'],wave['total_segments']),(2,3))
+
+    def test_compact_omission_is_explained_in_availability(self):
+        folder=self.checks.directory(self.identifier,0,0);cases,_=sv.index_run(folder)
+        relative=cases[0]['files']['waveform'];path=sv.safe(folder,relative);path.unlink()
+        sv.save(folder/'storage_index.json',dict(omitted_waveforms=[dict(original=relative,reason='compact')]))
+        result=self.checks.availability(self.identifier,0,0)
+        text=json.dumps(result,ensure_ascii=False)
+        self.assertIn('精简保存未保留该波形',text)
+
+
 if __name__=='__main__':unittest.main()

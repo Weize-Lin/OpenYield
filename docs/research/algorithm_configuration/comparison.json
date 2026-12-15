@@ -68,5 +68,10 @@
       "configuration_name": "默认配置",
       "parameters": {}
     }
-  ]
+  ],
+  "storage": {
+    "mode": "full",
+    "compress_waveforms": true
+  },
+  "layout": "runs_v2"
 }

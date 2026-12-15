@@ -12,7 +12,7 @@ import sample_audit as io
 from check_saved_read_control import instance_pins
 
 # All local calculation modules, including the dynamically loaded Hold geometry.
-CALCULATION_DEPENDENCIES = ("sample_audit.py", "check_saved_read_control.py",
+CALCULATION_DEPENDENCIES = ("saved_files.py", "sample_audit.py", "check_saved_read_control.py",
                             "verify_saved_operation.py", "hold_polyline_geometry.py")
 
 RULE = "saved_6t_read0_3x2_v3_record_anchors"
@@ -36,7 +36,7 @@ def same_number(a,b):
 def path_for(root, value):
     path=(root/value).resolve()
     if not path.is_relative_to(root):raise ValueError("Evidence path escapes manifest directory")
-    return path
+    return io.SavedPath(path)
 
 
 

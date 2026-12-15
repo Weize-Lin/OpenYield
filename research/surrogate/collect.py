@@ -113,7 +113,7 @@ def worker(plan_dir,output,index):
 def run(plan_dir,output,solver,approval_sha):
     import fcntl
     plan_dir=Path(plan_dir).resolve();output=Path(output).resolve()
-    source=Path(__file__).resolve().parents[3];resource=load_json(plan_dir/'resources.json')
+    source=Path(__file__).resolve().parents[2];resource=load_json(plan_dir/'resources.json')
     # The approved fingerprint binds inputs, source, config, dependency versions and limits.
     approval=load_json(plan_dir/'approval.json')
     if file_sha(plan_dir/'approval.json')!=approval_sha:raise ValueError('Approval hash differs')
@@ -154,7 +154,7 @@ def run(plan_dir,output,solver,approval_sha):
             limit=min(resource['batch_seconds'],deadline-time.monotonic())
             state['charged_runtime_seconds']=used_seconds+time.monotonic()-started
             state['reserved_inflight_seconds']=limit+resource['batch_grace_seconds'];write_json(state_path,state)
-            command=[sys.executable,'-m','yield_estimation.evaluation.surrogate.collect','worker',
+            command=[sys.executable,'-m','research.surrogate.collect','worker',
                      '--plan',str(plan_dir),'--output',str(output),'--index',key]
             with (folder/'console.log').open('w') as log:
                 child=subprocess.Popen(command,env=env,cwd=source,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -196,7 +196,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('action',choices=['preflight','run','worker','status']);p.add_argument('--plan',type=Path,required=True)
     p.add_argument('--output',type=Path);p.add_argument('--solver',type=Path);p.add_argument('--index',type=int);p.add_argument('--approval-sha')
     a=p.parse_args()
-    if a.action=='preflight':print(json.dumps(preflight(a.plan,Path(__file__).resolve().parents[3],a.solver),indent=2))
+    if a.action=='preflight':print(json.dumps(preflight(a.plan,Path(__file__).resolve().parents[2],a.solver),indent=2))
     elif a.action=='run':run(a.plan,a.output,a.solver,a.approval_sha)
     elif a.action=='worker':sys.exit(worker(a.plan,a.output,a.index))
     else:print(json.dumps(load_json(a.output/'state.json'),indent=2))

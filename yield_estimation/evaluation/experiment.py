@@ -9,10 +9,10 @@ import sys
 import time
 
 from ._process_limits import forward_termination, run_limited
-from .analysis_plan import analysis_manifest, planned_trials
+from .analysis_plan import analysis_manifest, planned_trials, run_location
 from .research_settings import parse_research_context, positive_int, require_keys
 from .common import ROOT, evaluation_circuit_options, normalize_config, source_revision, validate_algorithm_case
-from .run_diagnostics import plan
+
 
 
 def write_json(path, value):
@@ -24,7 +24,7 @@ def normalize_experiment(config):
     if not isinstance(config, dict):
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     require_keys(config, ("schema_version", "experiment", "budget_unit", "budget_per_algorithm",
-                          "max_algorithm_draws", "estimators", "seeds", "execution"), "experiment envelope")
+                          "max_algorithm_draws", "estimators", "seeds", "execution", "storage", "backend", "layout"), "experiment envelope")
     if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
         raise ValueError("Use schema_version 1")
     base = config.get("experiment")
@@ -55,6 +55,14 @@ def normalize_experiment(config):
     result = dict(schema_version=1, experiment=normalized, budget_unit=unit,
                   budget_per_algorithm=budget, max_algorithm_draws=max_draws,
                   seeds=list(seeds), estimators=profiles)
+    from .storage import normalize_storage
+    if 'storage' in config:result['storage']=normalize_storage(config['storage'])
+    if 'backend' in config:
+        from .backends import normalize_backend
+        result['backend']=normalize_backend(config['backend'])
+    if 'layout' in config:
+        if config['layout']!='runs_v2':raise ValueError('Unknown output layout')
+        result['layout']='runs_v2'
     if "execution" in config:
         execution = config["execution"]
         keys = ("task_timeout_seconds", "experiment_timeout_seconds", "task_kill_grace_seconds", "experiment_kill_grace_seconds", "order")
@@ -82,6 +90,8 @@ def child_configs(config):
         child = dict(config["experiment"], seed=seed, budget=config["budget_per_algorithm"],
                      research=dict(budget_unit=config["budget_unit"],
                                    max_algorithm_draws=config["max_algorithm_draws"], estimator=profile))
+        if 'storage' in config:child['storage']=config['storage']
+        if 'backend' in config:child['backend']=config['backend']
         if profile["algorithm"] == "mc" and "parameters" in profile:
             child["batch_size"] = profile["parameters"]["batch_size"]
         if profile["algorithm"] != "mc" and profile["mode"] == "variant" and "paper_settings" not in profile:
@@ -103,7 +113,7 @@ def result_row(profile, seed, folder, algorithm, code, summary):
     probability = summary.get("pfail_estimate") if not code else None
     if probability is not None and probability > 1:
         warnings.append("estimate_above_one")
-    return dict(estimator_id=profile["id"], algorithm=algorithm, mode=profile["mode"], seed=seed,
+    result = dict(estimator_id=profile["id"], algorithm=algorithm, mode=profile["mode"], seed=seed,
                 configuration_name=profile.get("configuration_name"),
                 display_name=(algorithm.upper()+" · "+profile["configuration_name"]) if "configuration_name" in profile else profile["id"],
                 status=status, exit_code=code,
@@ -117,6 +127,19 @@ def result_row(profile, seed, folder, algorithm, code, summary):
                 warnings="; ".join(warnings),
                 detail=summary.get("detail", summary.get("error")),
                 run=f"{folder.as_posix()}/{algorithm}", process_log=f"{folder.as_posix()}/process.log")
+
+    return result
+
+
+def task_command(config,output,algorithm,profile):
+    """The only normal task command; each child keeps its own working directory."""
+    command=[sys.executable,'-B','-m','yield_estimation.evaluation.run','--config',str(config),'--output-dir',str(output)]
+    if algorithm not in ('mc','upload'):
+        command+=['--algorithm',algorithm,'--initial-batch',str(profile.get('initial_batch',2)),
+                  '--initial-failures',str(profile.get('initial_failures',1)),
+                  '--estimation-batch',str(profile.get('estimation_batch',1)),
+                  '--proposal-variance',str(profile.get('proposal',{}).get('legacy_variance',1.))]
+    return command
 
 
 def run_experiment(config, output_dir, *, reference_runs=()):
@@ -132,21 +155,17 @@ def run_experiment(config, output_dir, *, reference_runs=()):
     limits = config.get("execution")
     # Materialize the full plan before the first child, so interruption loses no tasks.
     for profile, seed, child in child_configs(config):
-        relative = Path(profile["id"]) / f"seed_{seed}"
+        run_relative=run_location(config,profile,seed)
+        relative=run_relative.parent
         folder = output / relative
         folder.mkdir(parents=True)
         child_path = folder / "config.json"
         write_json(child_path, child)
         name = profile["algorithm"]
-        if name == "upload":
-            command = [sys.executable, "-B", "-m", "yield_estimation.evaluation.run",
-                       "--config", str(child_path), "--output-dir", str(folder / name)]
-        else:
-            (_, command), = plan(child_path, folder, [name], profile.get("initial_batch", 2),
-                                 profile.get("initial_failures", 1), profile.get("estimation_batch", 1),
-                                 profile.get("proposal", {}).get("legacy_variance", 1.))
+        command = task_command(child_path,output/run_relative,name,profile)
         write_json(folder / "command.json", command)
         row = result_row(profile, seed, relative, name, None, {"status": "not_started"})
+        row["run"]=run_relative.as_posix()
         trials.append(row)
         audit = dict(schema_version=1, estimator_id=profile["id"], seed=seed, state="not_started",
                      limits=limits, exit_code=None, wall_seconds=0.)
@@ -192,7 +211,8 @@ def run_experiment(config, output_dir, *, reference_runs=()):
             if limits:
                 audit.update(state=state, exit_code=code, wall_seconds=time.monotonic() - started)
                 write_json(folder / "execution.json", audit)
-            summary_file = folder / name / "run_summary.json"
+            run_relative=run_location(config,profile,seed)
+            summary_file = output/run_relative/"run_summary.json"
             try:
                 summary = json.loads(summary_file.read_text(encoding="utf-8")) if summary_file.exists() else {}
                 if not isinstance(summary, dict):
@@ -203,6 +223,7 @@ def run_experiment(config, output_dir, *, reference_runs=()):
             if limits and state != "complete":
                 if state != "process_failed" or row["status"] in ("complete", "budget_stopped", "stopped", "runner_error"):
                     row.update(status=state, estimated_pfail=None, log10_pfail=None)
+            row["run"]=run_relative.as_posix()
             trials[index] = row
             save_trials()
             print(f"{profile['id']} seed={seed} {row['status']} p={row['estimated_pfail']} "

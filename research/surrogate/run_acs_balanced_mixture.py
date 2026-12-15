@@ -6,7 +6,7 @@ import sys,json,csv,argparse,subprocess,time,signal
 import numpy as np,joblib
 from .common import file_sha,load_json,write_json
 from .predict import run_one
-R=Path(__file__).resolve().parents[3]
+R=Path(__file__).resolve().parents[2]
 SHA='9b358d5af4a969047232d1ff3c14fb490647631486609955d90a6f2fb9ce1ab6'
 SEEDS=list(range(2026112801,2026112805))
 PROFILE=dict(id='ACS-balanced-mixture',algorithm='acs',mode='variant',paper_settings=dict(
@@ -106,7 +106,7 @@ def main(args):
       source_files={f:file_sha(R/f) for f in ['yield_estimation/model_lib/ACS.py','yield_estimation/model_lib/paper_common.py','yield_estimation/model_lib/paper_settings.py']},serial=True,xyce=0))
     statuses=[]
     for seed in SEEDS:
-        cmd=[sys.executable,'-m','yield_estimation.evaluation.surrogate.run_acs_balanced_mixture','--baseline-dir',str(baseline),'--ais-dir',str(ais),'--output',str(out),'--worker',str(seed)]
+        cmd=[sys.executable,'-m','research.surrogate.run_acs_balanced_mixture','--baseline-dir',str(baseline),'--ais-dir',str(ais),'--output',str(out),'--worker',str(seed)]
         with (out/f'launcher_{seed}.log').open('w') as f:
             start=time.perf_counter();proc=subprocess.Popen(cmd,cwd=R,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
             try:rc=proc.wait(timeout=180)

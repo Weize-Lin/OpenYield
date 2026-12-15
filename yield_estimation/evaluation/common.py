@@ -72,7 +72,7 @@ def normalize_config(config):
     required = FIELDS | {MeasurementRule.threshold_key_for(operation)}
     if config.keys() - {
             "circuit", "initialization_sigma", "mnis_proposal_covariance", "hscs_search_origin",
-            "mnis_target_fraction", "research",
+            "mnis_target_fraction", "research", "storage", "backend",
     } != required:
         raise ValueError(f"{operation} requires an optional circuit block and these fields: {', '.join(sorted(required))}")
     if config["corner"] not in ("TT", "FF", "SS", "FS", "SF"):
@@ -97,6 +97,12 @@ def normalize_config(config):
         search = config["research"]["estimator"].get("initialization", {})
         if search.get("method") == "sphere_surface" and max(search["radii"]) * config["relative_std"] >= 1:
             raise ValueError("sphere_surface affine mapping requires max(radii)*relative_std < 1 for positive u0")
+    if 'backend' in config:
+        from .backends import normalize_backend
+        config['backend']=normalize_backend(config['backend'])
+    if 'storage' in config:
+        from .storage import normalize_storage
+        config['storage']=normalize_storage(config['storage'])
     options = evaluation_circuit_options(config)
     config["corner"] = options["corner"]
     if "circuit" in config or config["case"] != CASE:
@@ -376,7 +382,7 @@ class RecordedAccessTestbench:
                 process_param_format=PARAMETER_FORMAT, **retain,
             )
             values = np.asarray(result if self.rule.is_snm else result[0], dtype=float).ravel()
-            if len(values) != mc_runs or np.isinf(values).any() or (values < 0).any():
+            if len(values) != mc_runs or np.isinf(values).any() or (values < 0).any() and not (self.rule.is_snm and getattr(self.testbench,"is_prediction",False)):
                 raise RuntimeError(f"Unexpected {operation} measurements or sample count")
             if self.rule.is_snm and not np.isfinite(values).all():
                 raise RuntimeError(f"Unresolved {operation} margin; inspect the batch debug CSV and raw sweep")

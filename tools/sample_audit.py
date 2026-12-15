@@ -3,6 +3,7 @@
 The raster square check, voltage checks and event interpolation are independent
 diagnostics, not a new production failure rule or a yield estimator.
 """
+from saved_files import SavedPath
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -21,11 +22,11 @@ PARAMS = ('vth0', 'u0', 'voff')
 
 
 def load(p):
-    return json.loads(Path(p).read_text(encoding='utf-8-sig'))
+    return json.loads(SavedPath(p).read_text(encoding='utf-8-sig'))
 
 
 def sha(p):
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    return hashlib.sha256(SavedPath(p).read_bytes()).hexdigest()
 
 
 def dump(p, value):

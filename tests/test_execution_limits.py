@@ -72,8 +72,8 @@ class ExecutionLimits(unittest.TestCase):
             root = Path(folder)
             def fake_plan(path, output, algorithms, *args):
                 # Only replace electrical measurement; use the real bounded launcher.
-                return [('mc', [sys.executable, '-c', 'import time; time.sleep(10)'])]
-            with patch.object(experiment, 'plan', side_effect=fake_plan), redirect_stdout(io.StringIO()):
+                return [sys.executable, '-c', 'import time; time.sleep(10)']
+            with patch.object(experiment, 'task_command', side_effect=fake_plan), redirect_stdout(io.StringIO()):
                 result = experiment.run_experiment(config(), root/'run')
             self.assertEqual([r['status'] for r in result['trials']],
                              ['experiment_timeout', 'not_started_after_experiment_timeout', 'not_started_after_experiment_timeout'])
@@ -133,8 +133,8 @@ class ExecutionLimits(unittest.TestCase):
                 "from yield_estimation.evaluation import experiment; "
                 f"raw=json.loads({json.dumps(raw)!r}); "
                 f"command=[sys.executable,'-c',{child!r}]; "
-                "replacement=lambda *args: [('mc',command)]; "
-                "context=patch.object(experiment,'plan',side_effect=replacement); context.start(); "
+                "replacement=lambda *args: command; "
+                "context=patch.object(experiment,'task_command',side_effect=replacement); context.start(); "
                 f"result=experiment.run_experiment(raw,{str(root/'execution')!r}); "
                 f"Path({str(resultfile)!r}).write_text(json.dumps(result))"
             )
