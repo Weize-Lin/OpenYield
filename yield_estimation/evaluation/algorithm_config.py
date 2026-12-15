@@ -80,8 +80,13 @@ def current_profile(profile, budget):
     for key in ('mode', 'paper_settings', 'initial_batch', 'initial_failures', 'estimation_batch'):
         if key in profile and profile[key] != result.get(key):
             raise ValueError(f'Frozen {name} {key} conflicts with resolved parameters')
-    if name == 'mnis' and budget < 2:
-        raise ValueError('MNIS requires at least two total samples')
+    if name == 'mnis':
+        if budget < 2:
+            raise ValueError('MNIS requires at least two total samples')
+        pilot_count = min(budget - 1, max(1, int(round(budget * parameters['pilot_fraction']))))
+        remaining = budget - pilot_count
+        if remaining == 1 and round(remaining * parameters['target_fraction']) == 1:
+            raise ValueError('MNIS formal quota needs a Gaussian sample; increase budget or reduce target_fraction')
     return result
 
 

@@ -874,7 +874,7 @@
           if (e.circuit.variation_mode !== "custom") {
             delete copy.parameters; delete copy.configuration_name; copy.mode = "legacy";
           } else if (copy.parameters) {
-            copy.parameters.batch_size = e.batch_size;
+            if (state.touched.has("batch")) copy.parameters.batch_size = e.batch_size;
           } else if (previousVariation !== e.circuit.variation_mode || !copy.mode) copy.mode = "reference";
         }
         // Unrelated budget edits must not flatten per-profile HSCS settings.

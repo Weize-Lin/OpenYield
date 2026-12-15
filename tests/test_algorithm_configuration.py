@@ -43,6 +43,20 @@ class CurrentConfigurationTests(unittest.TestCase):
         changed=deepcopy(p);changed['paper_settings']['center_blend']=.8
         with self.assertRaisesRegex(ValueError,'conflicts'):normalize_estimator(changed,Path.cwd(),10000)
 
+    def test_tiny_mnis_all_target_quota_rejected_during_validation(self):
+        with self.assertRaisesRegex(ValueError,'Gaussian'):
+            normalize_estimator(dict(id='tiny',algorithm='mnis',parameters={'target_fraction':.9}),Path.cwd(),2)
+        self.assertEqual(normalize_estimator(dict(id='tiny',algorithm='mnis',parameters={}),Path.cwd(),2)['parameters']['target_fraction'],.2)
+
+    def test_historical_explicit_settings_not_upgraded(self):
+        for name in ('ais','acs','hscs','mnis'):
+            raw=dict(id='old-'+name,algorithm=name,mode='variant',paper_settings={})
+            value=normalize_estimator(raw,Path.cwd(),4096)
+            self.assertNotIn('parameters',value)
+            self.assertNotIn('configuration_name',value)
+            self.assertEqual(normalize_estimator(value,Path.cwd(),4096),value)
+            self.assertNotIn('method',value['paper_settings'])
+
     def test_mc_batch_is_per_configuration(self):
         path=Path(__file__).resolve().parents[1]/'docs/research/algorithm_configuration/comparison.json'
         raw=json.loads(path.read_text());raw['estimators']=raw['estimators'][:1]

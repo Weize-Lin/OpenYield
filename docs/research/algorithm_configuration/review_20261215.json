@@ -1,0 +1,40 @@
+{
+  "reviewed_commits": [
+    "bcfb14e9d58aeb9aead20b79dc10ee600ac14f1f",
+    "3a7bde247bf0a3cb5398661a117a2da617d248c8"
+  ],
+  "reused_saved_replay": {
+    "runs": 16,
+    "rows": 158503,
+    "max_difference": 8.326672684688674e-17
+  },
+  "unchanged_prior_evidence_files": [
+    "yield_estimation/model_lib/MC.py",
+    "yield_estimation/model_lib/MNIS.py",
+    "yield_estimation/model_lib/AIS.py",
+    "yield_estimation/model_lib/ACS.py",
+    "yield_estimation/model_lib/HSCS.py",
+    "yield_estimation/model_lib/paper_common.py",
+    "yield_estimation/evaluation/common.py",
+    "yield_estimation/evaluation/diagnostics.py",
+    "yield_estimation/evaluation/experiment.py",
+    "yield_estimation/evaluation/research_settings.py",
+    "yield_estimation/evaluation/run.py",
+    "yield_estimation/evaluation/mnis_run.py",
+    "yield_estimation/evaluation/adaptive_run.py",
+    "workbench/fusion/server.py"
+  ],
+  "changed_by_targeted_fix": [
+    "yield_estimation/evaluation/algorithm_config.py",
+    "workbench/fusion/public/app.js"
+  ],
+  "python_targeted_checks": 9,
+  "javascript_checks": [
+    "MC profile batch preservation",
+    "current profile form",
+    "suite submission",
+    "syntax"
+  ],
+  "shared_function_AST_differences": [],
+  "new_solver_calls": 0
+}
