@@ -176,3 +176,7 @@ Fusion最初整合时没有改变 MC/MNIS/AIS/ACS/HSCS 的算法策略、模型�
 ## 样本核验（日常开发版）
 
 核验器已合入`codex/benchmark-oct01`。在任务详情“查看证据 → 样本核验”检查保存数据，不启动Xyce、不回写原标签或良率。保持裕量与批量入口共用精细折线几何，已完成22,800条保存记录的离线核验。见[全量结果、规则指纹与回归命令](../../docs/research/sample_verification/HOLD_FULL_OFFLINE.md)、[启动和使用方式](SAMPLE_VERIFICATION.md)及[操作支持范围](../../docs/research/sample_verification/OPERATIONS.md)。旧检查仍保留其原版本；缺少新几何指纹的旧Hold记录不能冒称同版本复算。历史研发说明见[整合记录](../../docs/research/sample_verification/INTEGRATION.md)。
+
+## 当前运行和材料保存
+
+当前默认模板采用统一任务入口和按配置/算法/种子组织的新目录。完整保存的.prn.gz可直接核验和绘图；精简未保留和预测模型任务会显示原因。见[统一运行与保存指南](../../docs/research/framework_refactor/README.md)。

@@ -458,13 +458,41 @@ def analyze(manifest_path, output):
     return result
 
 
+def plot_convergence(experiment_root, output):
+    """Explicit export only; use saved estimates, never reconstruct pseudo-prefixes."""
+    import csv
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    experiment_root=Path(experiment_root);output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    with (experiment_root/'trials.csv').open() as stream:trials=list(csv.DictReader(stream))
+    with (experiment_root/'convergence.csv').open() as stream:points=list(csv.DictReader(stream))
+    names=list(dict.fromkeys(row['estimator_id'] for row in trials));seeds=sorted({r['seed'] for r in trials})
+    colors={seed:plt.get_cmap('tab10')(i%10) for i,seed in enumerate(seeds)}
+    fig,axes=plt.subplots(len(names),1,figsize=(10,3.5*len(names)),squeeze=False,layout='constrained')
+    for name,axis in zip(names,axes[:,0]):
+        for trial in (r for r in trials if r['estimator_id']==name):
+            rows=[r for r in points if r['estimator_id']==name and r['seed']==trial['seed']]
+            label=trial['seed']+' / '+trial['status']
+            if rows:
+                axis.step([int(r['total_parameter_queries']) for r in rows],[100*float(r['pfail']) for r in rows],
+                          where='post',color=colors[trial['seed']],label=label)
+            else:axis.plot([],[],color=colors[trial['seed']],label=label+' / no estimate')
+        axis.set(title=name,xlabel='Total parameter queries (including initialization and search)',ylabel='Estimated failure / %')
+        axis.grid(alpha=.2);axis.legend(fontsize=8)
+    fig.savefig(output/'convergence.png',dpi=180);plt.close(fig)
+    return output/'convergence.png'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--plot-convergence',action='store_true',help='Export saved trial curves; no new simulation or estimates')
     args = parser.parse_args()
     try:
         analyze(args.manifest, args.output_dir)
+        if args.plot_convergence:plot_convergence(args.manifest.parent,args.output_dir)
     except (OSError, ValueError) as exc:
         parser.exit(2, f'{exc}\n')
 

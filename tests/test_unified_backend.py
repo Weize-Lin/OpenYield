@@ -33,6 +33,10 @@ class UnifiedBackendTests(unittest.TestCase):
                          profile['initial_batch'],profile['initial_failures'],profile['estimation_batch'],name))
                     self.assertEqual(code,0)
                     summary=json.loads((out/'run_summary.json').read_text())
+                    import csv
+                    points=list(csv.DictReader((out/'convergence.csv').open()))
+                    self.assertTrue(points)
+                    self.assertLessEqual(int(points[-1]['total_parameter_queries']),summary.get('algorithm_requested_samples',summary['model_requested_rows']))
                     self.assertEqual(summary['backend'],'predicted_snm')
                     self.assertEqual(summary['xyce_processes'],0)
                     self.assertEqual(summary['simulator_submitted_samples'],0)
@@ -47,11 +51,15 @@ class UnifiedBackendTests(unittest.TestCase):
                 self.assertEqual(trial['run'],'runs/mc/mc/seed_2026112801/data')
                 actual=json.loads((root/'scheduled'/trial['run']/'run_summary.json').read_text())
                 self.assertEqual(actual['model_returned_rows'],2)
+                self.assertTrue((root/'scheduled/convergence.csv').is_file())
                 self.assertEqual(actual['simulator_submitted_samples'],0)
                 from yield_estimation.evaluation.analyze_results import analyze
                 report=analyze(root/'scheduled/analysis_manifest.json',root/'reanalyzed')
                 self.assertEqual(report['groups'][0]['checks']['total_runs'],1)
                 self.assertEqual(report['groups'][0]['checks']['plan_mismatch'],0)
+                from yield_estimation.evaluation.analyze_results import plot_convergence
+                image=plot_convergence(root/'scheduled',root/'reanalyzed')
+                self.assertTrue(image.read_bytes().startswith(b'\x89PNG'))
                 registry.write_text(json.dumps(dict(models={'fixture':dict(record,output_unit='V')})))
                 with self.assertRaisesRegex(ValueError,'registration changed'):normalize_backend(normalized['backend'])
 

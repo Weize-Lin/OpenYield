@@ -60,6 +60,8 @@ def normalize_experiment(config):
     if 'backend' in config:
         from .backends import normalize_backend
         result['backend']=normalize_backend(config['backend'])
+        if result['backend']['kind']=='predicted_snm' and unit!='algorithm_draws':
+            raise ValueError('Prediction tasks use algorithm_draws, not an Xyce sample budget')
     if 'layout' in config:
         if config['layout']!='runs_v2':raise ValueError('Unknown output layout')
         result['layout']='runs_v2'
@@ -174,6 +176,14 @@ def run_experiment(config, output_dir, *, reference_runs=()):
         jobs.append((profile, seed, folder, relative, name, command, audit))
 
     def save_trials():
+        with (output/'convergence.csv').open('w',newline='') as stream:
+            keys=['estimator_id','algorithm','seed','total_parameter_queries','formal_samples','contributing_samples','pfail']
+            writer=csv.DictWriter(stream,fieldnames=keys);writer.writeheader()
+            for trial in trials:
+                curve=output/trial['run']/'convergence.csv'
+                if curve.exists():
+                    with curve.open() as source:
+                        for row in csv.DictReader(source):writer.writerow(dict(row,estimator_id=trial['estimator_id'],algorithm=trial['algorithm'],seed=trial['seed']))
         with (output / "trials.csv").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(trials[0]))
             writer.writeheader()

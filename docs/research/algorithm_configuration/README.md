@@ -72,14 +72,12 @@ python -m yield_estimation.evaluation.experiment \
 Fusion网页 或 experiment.py
   ├─ algorithm_config.py：读取各算法默认值，检查允许参数
   ├─ common.py：电路、工艺分布、判据、测量与批次证据
-  ├─ run.py → MC.py
-  ├─ mnis_run.py → MNIS.py
-  └─ adaptive_run.py → AIS.py / ACS.py / HSCS.py
+  └─ run.py → MC.py / MNIS.py / AIS.py / ACS.py / HSCS.py
                          └─ paper_common.py：高斯分布、几何、预算与逐轮记录
 诊断与分析共用 diagnostics.py、analyze_results.py
 ```
 
-`run.py` 是MC启动入口；其他算法的公共电路代码从 `common.py` 获取。旧实验脚本从 `run.py` 导入已有函数的方式继续可用。
+`run.py` 是统一任务入口；公共电路代码从 `common.py` 获取。mnis_run.py和adaptive_run.py仅为旧命令的短转接，正常调度不经过它们。旧实验脚本从run.py导入已有函数的方式继续可用。
 
 ## 结果放在哪里
 
@@ -112,3 +110,7 @@ PYTHONPATH=.:tests:tools:workbench/fusion python -m unittest discover -s workben
 ```
 
 此次另使用已保存的四算法、各四种子记录逐批重放；只返回原测量，逐项核对生成的输入和最终估计。一致性数据见 [saved_replay.json](saved_replay.json)。
+
+## 统一框架更新
+
+新实验调度直接调用evaluation.run，mnis_run/adaptive_run仅为旧命令转接。新目录、总成本收敛CSV、完整/精简保存与模型登记见[当前指南](../framework_refactor/README.md)。

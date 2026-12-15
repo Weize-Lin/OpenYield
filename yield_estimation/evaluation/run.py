@@ -181,6 +181,11 @@ def _run_custom_mc(config, options, rule, means, process, recorder, output):
     algorithm.indicator = rule.failures
     os.chdir(output)
     estimates, _ = algorithm.start_estimate(max_num=config["budget"], fixed_budget=True)
+    with (output/'convergence.csv').open('w',newline='') as stream:
+        writer=csv.writer(stream);writer.writerow(['total_parameter_queries','formal_samples','contributing_samples','pfail'])
+        for i,value in enumerate(estimates,1):
+            count=min(i*config['batch_size'],config['budget'])
+            writer.writerow([count,count,count,float(value)])
     failures = recorder.functional_failures + recorder.timing_failures + recorder.margin_failures
     if recorder.returned != config["budget"] or not math.isclose(
         estimates[-1], failures / recorder.returned,
@@ -333,6 +338,14 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
     for i, record in enumerate(records):
         np.savez_compressed(output / f"estimation_{i:04d}.npz", **record)
     stats = weight_summary(records)
+    curve=output/'paper_estimates.csv'
+    with (output/'convergence.csv').open('w',newline='') as stream:
+        writer=csv.writer(stream);writer.writerow(['total_parameter_queries','formal_samples','contributing_samples','pfail'])
+        if curve.exists():
+            pilot=sum(len(rec['samples']) for rec in records if rec.get('stage')=='pilot' and rec['status']=='evaluated')
+            with curve.open() as source:
+                for row in csv.DictReader(source):
+                    n=int(row['formal_draws']);writer.writerow([row['charged_draws'],n,n+pilot,row['pfail']])
     current_mnis = bool(algorithm_name == "mnis" and research and research.profile.get("parameters") is not None)
     if current_mnis:
         ready = getattr(algorithm, "estimate_ready", False)

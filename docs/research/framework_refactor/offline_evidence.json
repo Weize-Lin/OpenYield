@@ -1,0 +1,43 @@
+{
+  "baseline": "a9aff944a3dd24acee238488b33aeac7da5037bf",
+  "core_checks": 90,
+  "fusion_checks": 113,
+  "saved_material": {
+    "source": "/home/shammy/projects/OpenYield-fusion/outputs/fusion_workbench/3a26dd30f09b4453ae50efff880d4c4d/execution/acs/seed_9101/acs/batch_0000/mc_hold_snm_1x1_rc1_tb.sp.prn",
+    "source_sha256": "9f4b62ffa21b7a806af8a695f37d3bf22fe80da19dffbcd792bb9458df78eb41",
+    "segments": 4,
+    "points": 5684,
+    "before_bytes": 341132,
+    "archive_bytes": 95556,
+    "all_saved_values_equal": true,
+    "original_unchanged": true,
+    "algorithm_files_unchanged": {
+      "MC": true,
+      "MNIS": true,
+      "AIS": true,
+      "ACS": true,
+      "HSCS": true
+    }
+  },
+  "runner_lines": {
+    "yield_estimation/evaluation/run.py": {
+      "before": 192,
+      "after": 457
+    },
+    "yield_estimation/evaluation/mnis_run.py": {
+      "before": 245,
+      "after": 16
+    },
+    "yield_estimation/evaluation/adaptive_run.py": {
+      "before": 240,
+      "after": 16
+    }
+  },
+  "xyce_calls": 0,
+  "targeted_final_checks": {
+    "model_analysis_subset": 13,
+    "convergence_and_scheduler_subset": 29,
+    "plot_export_and_analysis_subset": 13
+  },
+  "checks_note": "Final subsets overlap the 90 core cases; not added as independent tests"
+}

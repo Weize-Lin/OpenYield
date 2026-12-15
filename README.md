@@ -128,3 +128,7 @@ The main flow is YAML → `SRAM_CONFIG` → subcircuit factories → `Sram6TCore
   doi={10.1109/ICCD65941.2025.00030}
 }
 ```
+
+### 统一实验运行与保存
+
+五算法使用同一调度和任务入口，支持Xyce或本地注册的冻结模型；新任务默认完整无损压缩波形。见[运行框架、存储策略与使用说明](docs/research/framework_refactor/README.md)。
