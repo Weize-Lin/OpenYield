@@ -73,6 +73,7 @@ def prepare(config,options,output,summary,services):
     summary.update(backend='predicted_snm',sampling_source='predicted_snm',model_sha256=entry['sha256'],
         prediction_model_id=backend['model_id'],prediction_spec_sha256=backend['spec_sha256'],
         prediction_dependencies=dependencies,xyce_processes=0,resolved_circuit=options,
+        rows=options['array'][0],cols=options['array'][1],target=options['target'],
         driver_sizes=entry['driver_sizes'],timing=entry['timing'],interconnect=entry['interconnect'],equivalent=entry['equivalent'],
         nominal_parameters_per_cell=means.tolist(),bitcell_parameter_order=entry['parameter_order'])
     return means,target,ModelMeasurements(joblib.load(artifact),config['budget'],entry['output_unit'])

@@ -80,3 +80,48 @@ class UnifiedBackendTests(unittest.TestCase):
         a,_=target_evidence(dict(backend='predicted_snm',prediction_spec_sha256='a'))
         b,_=target_evidence(dict(backend='predicted_snm',prediction_spec_sha256='b'))
         self.assertNotEqual(a,b)
+
+    def test_two_ais_profiles_four_shared_seeds_keep_distinct_runs(self):
+        """Named configurations use independent paths through the public scheduler."""
+        import csv
+        from yield_estimation.evaluation.analyze_results import analyze
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);artifact=root/'fixture.joblib'
+            joblib.dump(DummyRegressor(strategy='constant',constant=300).fit(np.zeros((2,18)),[300,300]),artifact)
+            raw=json.loads(Path('docs/research/algorithm_configuration/comparison.json').read_text())
+            raw.update(seeds=list(range(2026112801,2026112805)),budget_per_algorithm=1024,max_algorithm_draws=1024,
+                estimators=[dict(id='ais-a',algorithm='ais',configuration_name='配置A',parameters={'gaussian_std_scale':.5}),
+                            dict(id='ais-b',algorithm='ais',configuration_name='配置B',parameters={'gaussian_std_scale':.75})])
+            raw['execution']=dict(task_timeout_seconds=30,experiment_timeout_seconds=120,
+                task_kill_grace_seconds=2,experiment_kill_grace_seconds=3,order='seed_major')
+            e=experiment.normalize_experiment(raw)['experiment']
+            binding={k:e[k] for k in ['corner','vdd','temperature_c','relative_std','u0_positive']};binding['circuit']=e['circuit']
+            entry=dict(artifact='fixture.joblib',sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),experiment=binding,
+                means=MEANS.tolist(),output_unit='mV',parameter_order=['p'+str(i) for i in range(18)],
+                driver_sizes={'fixture':1},timing={'fixture':1},interconnect={'fixture':1},equivalent={'fixture':1},
+                dependencies=dict(numpy=np.__version__,sklearn=sklearn.__version__,scipy=scipy.__version__))
+            registry=root/'registry.json';registry.write_text(json.dumps(dict(models={'fixture':entry})))
+            raw['backend']=dict(kind='predicted_snm',model_id='fixture')
+            with patch.dict(os.environ,OPENYIELD_MODEL_REGISTRY=str(registry)):
+                result=experiment.run_experiment(raw,root/'execution')
+            trials=result['trials'];self.assertEqual(len(trials),8)
+            self.assertEqual(len({r['run'] for r in trials}),8)
+            for trial in trials:
+                self.assertEqual(trial['exit_code'],0)
+                self.assertEqual(trial['run'],f"runs/{trial['estimator_id']}/ais/seed_{trial['seed']}/data")
+                folder=root/'execution'/trial['run'];summary=json.loads((folder/'run_summary.json').read_text())
+                scale=.5 if trial['estimator_id']=='ais-a' else .75
+                self.assertEqual(summary['resolved_parameters']['gaussian_std_scale'],scale)
+                self.assertEqual(summary['seed'],trial['seed']);self.assertEqual(summary['xyce_processes'],0)
+                self.assertEqual(summary['simulator_submitted_samples'],0)
+                self.assertLessEqual(summary['algorithm_requested_samples'],1024)
+                self.assertTrue((folder/'convergence.csv').is_file())
+            report=analyze(root/'execution/analysis_manifest.json',root/'analysis')
+            self.assertEqual(report['groups'][0]['checks']['total_runs'],8)
+            self.assertEqual(report['groups'][0]['checks']['plan_mismatch'],0,
+                [(r['estimator'],r['plan_target_differences']) for r in report['groups'][0]['runs']])
+            self.assertEqual(len(report['groups'][0]['methods']),2)
+            with (root/'execution/convergence.csv').open() as stream:
+                points=list(csv.DictReader(stream))
+            self.assertEqual({(p['estimator_id'],int(p['seed'])) for p in points},
+                             {(p,s) for p in ['ais-a','ais-b'] for s in raw['seeds']})
