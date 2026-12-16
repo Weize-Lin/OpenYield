@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from statistics import mean, stdev
+from statistics import mean, median, stdev
 
 from .analysis_plan import load_planned_trials
 from .common import wilson_interval
@@ -119,6 +119,20 @@ def source_evidence(directory, summary, digest, expected_digest, read_issue):
                 issues=problems, **plugin)
 
 
+def saved_convergence(directory):
+    path=directory/'convergence.csv'
+    if not path.exists():return dict(status='not_saved',points=[])
+    try:
+        if path.is_symlink():raise ValueError('Curve must belong to the saved run')
+        with path.open() as stream:
+            points=[dict(cost=int(r['total_parameter_queries']),pfail=float(r['pfail'])) for r in csv.DictReader(stream)]
+        if any(p['cost']<0 or not math.isfinite(p['pfail']) or p['pfail']<0 for p in points):
+            raise ValueError('Invalid saved curve value')
+        if any(b['cost']<=a['cost'] for a,b in zip(points,points[1:])):raise ValueError('Curve cost order is invalid')
+        return dict(status='saved',points=points)
+    except (OSError,ValueError,KeyError) as exc:return dict(status='invalid',points=[],detail=str(exc))
+
+
 def analyze_run(entry, base, planned=None):
     directory = (base / entry['run']).resolve()
     summary, digest, read_issue = read_summary(directory)
@@ -194,7 +208,8 @@ def analyze_run(entry, base, planned=None):
                 estimate_available=linear or log_only, linear_usable=linear, source_integrity=integrity,
                 seed_matches=seed_matches, target=target, missing_target_fields=missing,
                 strategy=strategy, cost=cost, cost_issues=cost_issues, source=source,
-                planned=planned, plan_issues=plan_issues, plan_target_differences=plan_target_differences)
+                planned=planned, plan_issues=plan_issues, plan_target_differences=plan_target_differences,
+                convergence=saved_convergence(directory))
 
 
 def evaluate_reference(entries, base, anchor, trial_seeds, trial_paths):
@@ -321,6 +336,11 @@ def summarize_methods(rows, reference):
                    reference_estimate=center, reference_interval=interval, error_runs=len(errors),
                    errors_with_unverified_or_different_source=sum(r['reference_source_match'] != 'same'
                                                                   for r in usable) if errors else 0,
+                   median_absolute_error=median(errors) if errors else None,
+                   median_estimate=median(values) if values else None,
+                   total_parameter_queries=sum(r['cost']['algorithm_requests'] for r in trials if integer(r['cost']['algorithm_requests'])),
+                   known_query_cost_runs=sum(integer(r['cost']['algorithm_requests']) for r in trials),
+                   mean_wall_seconds=mean([r['cost']['wall_seconds'] for r in trials if finite(r['cost']['wall_seconds'])]) if any(finite(r['cost']['wall_seconds']) for r in trials) else None,
                    mean_absolute_error=mean(errors) if errors else None,
                    rmse=math.hypot(*(error / math.sqrt(len(errors)) for error in errors)) if errors else None)
 
@@ -384,6 +404,41 @@ def analyze_group(group, base, planned):
     return dict(id=group['id'], checks=checks, runs=rows, reference=ref, methods=list(summarize_methods(rows, ref)))
 
 
+def rank_methods(group):
+    """Local error ordering, only for complete comparable seed cohorts."""
+    buckets = {}
+    for method in group['methods']:
+        method.update(error_rank=None, ranking_note='需要完整独立参考与可比较的运行')
+        tier = {k: method['budget_tier'].get(k) for k in ('budget_protocol','budget','draw_cap','xyce_cap','estimation_cap','time_limit_s')}
+        buckets.setdefault(signature(tier), []).append(method)
+    for methods in buckets.values():
+        reason = None
+        seed_sets = []
+        ref = group['reference']
+        if ref.get('status') != 'available' or not ref.get('provenance_complete'):
+            reason = '独立参考缺失或来源不完整'
+        for method in methods:
+            rows = [r for r in group['runs'] if r['estimator']==method['estimator']
+                    and ((r['planned'] is not None and method['target_cohort']=='planned_target'
+                          and method['strategy']=={'estimator_profile':r['planned']['profile']})
+                         or (r['planned'] is None and signature(r['strategy'])==signature(method['strategy'])
+                             and r['target_status']==method['target_cohort']
+                             and all(r['cost'].get(k)==v for k,v in method['budget_tier'].items())))]
+            seed_sets.append({r['seed'] for r in rows})
+            if (len(rows)<2 or method['error_runs']!=len(rows) or any(r['target_status']!='same' for r in rows)
+                    or any(r['source']['issues'] for r in rows)):
+                reason = reason or '需要至少两次同目标完整估计及完整源码来源'
+        if len(methods)<2 or any(x!=seed_sets[0] for x in seed_sets[1:]):
+            reason = reason or '需要至少两种方法使用相同计划种子和预算档'
+        if reason:
+            for method in methods:method['ranking_note']=reason
+            continue
+        for method in methods:
+            method['error_rank']=1+sum(other['mean_absolute_error']<method['mean_absolute_error'] for other in methods)
+            method['ranking_note']='仅为本工况、种子和预算下的平均绝对误差顺序，不代表显著性或普遍优劣'
+    group['checks']['ranking_eligible']=any(m['error_rank'] is not None for m in group['methods'])
+
+
 def validate_manifest(manifest, base, output):
     if not isinstance(manifest, dict) or type(manifest.get('schema_version')) is not int or manifest['schema_version'] != 1:
         raise ValueError('Expected analysis manifest schema_version 1')
@@ -443,9 +498,10 @@ def analyze(manifest_path, output):
         validate_manifest(manifest, manifest_path.parent, output)
         planned = load_planned_trials(manifest, manifest_path.parent)
         groups = [analyze_group(group, manifest_path.parent, planned) for group in manifest['groups']]
+    for group in groups:rank_methods(group)
     result = dict(kind='offline_comparison', manifest_path=str(manifest_path),
                   manifest_sha256=hashlib.sha256(raw).hexdigest(),
-                  ranking_eligible=False, groups=groups)
+                  ranking_eligible=any(g['checks']['ranking_eligible'] for g in groups), groups=groups)
     output.mkdir(parents=True, exist_ok=False)
     (output / 'input_manifest.json').write_bytes(raw)
     (output / 'analysis.json').write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
@@ -470,7 +526,13 @@ def plot_convergence(experiment_root, output):
     names=list(dict.fromkeys(row['estimator_id'] for row in trials));seeds=sorted({r['seed'] for r in trials})
     colors={seed:plt.get_cmap('tab10')(i%10) for i,seed in enumerate(seeds)}
     fig,axes=plt.subplots(len(names),1,figsize=(10,3.5*len(names)),squeeze=False,layout='constrained')
+    analysis_file=output/'analysis.json'
+    groups=json.loads(analysis_file.read_text()).get('groups',[]) if analysis_file.exists() else []
+    reference=groups[0]['reference'] if len(groups)==1 and groups[0]['reference'].get('status')=='available' else None
     for name,axis in zip(names,axes[:,0]):
+        if reference:
+            axis.axhline(100*reference['estimate'],color='red',linestyle='--',label='Independent MC reference')
+            if reference.get('interval'):axis.axhspan(*(100*x for x in reference['interval']),color='red',alpha=.10)
         for trial in (r for r in trials if r['estimator_id']==name):
             rows=[r for r in points if r['estimator_id']==name and r['seed']==trial['seed']]
             label=trial['seed']+' / '+trial['status']

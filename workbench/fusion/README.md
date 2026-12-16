@@ -1,3 +1,5 @@
+日常配置、五算法参数及结果分析见[研究人员指南](../../docs/research/RESEARCHER_GUIDE.md)。
+
 > 当前读测评已移除HSCS辅助写选项和实际调用，保留同操作/同目标的搜索及独立写测评。见[读搜索策略变更与离线证据](../../docs/research/READ_SEARCH_POLICY.md)。三项真实电路验收及未通过的核验范围见[有限验收结果](../../docs/research/sample_verification/CLOSEOUT_RESULT.md)。下文历史整合与固定案例说明保留，不代表本次新版HSCS已做真实仿真。
 
 ## 当前五算法配置
@@ -47,7 +49,7 @@ bash workbench/fusion/start.sh
 
 打开 **http://127.0.0.1:8766**。启动页面不会自动仿真；点击运行才提交任务。
 Ctrl+C 停止服务。默认结果在本仓库 `outputs/fusion_workbench/`。
-现有后端本地页面和命令行入口继续保留。
+旧重复网页已停用；命令行入口和历史结果读取保留。
 如果 8766 已被占用，可以用 `bash workbench/fusion/start.sh --port 8770` 并打开 http://127.0.0.1:8770。
 
 `start.sh` 从脚本所在位置定位仓库，不依赖用户名和当前目录。可以显式指定：

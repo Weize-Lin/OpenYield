@@ -513,6 +513,8 @@
         const cell = button("", () => openMethod(job, g, m), "matrix-cell");
         cell.setAttribute("aria-label", `${jobName(job)}，${groupName(group, g)}，${m.estimator}，查看种子列表`);
         cell.append(node("span", "badge accent", `有估计 ${text(m.estimates_available)} / ${text(m.total_runs)} 轮`), node("span", "big", percent(m.mean_estimate)), node("span", "cell-label", "平均失效概率估计"), node("span", "cell-error", `平均绝对误差 ${points(m.mean_absolute_error)}`), node("span", "cell-meta", `无估计 ${text(m.no_estimate_runs)} · 低权重告警 ${text(m.weight_warning_runs)} · 超 1 告警 ${text(m.above_one_runs)}`), node("span", "cell-meta", "成本：进入种子列表查看四项原值"));
+        cell.append(node("span", "cell-meta", `中位绝对误差 ${points(m.median_absolute_error)} · 跨种子标准差 ${points(m.seed_std)}`));
+        cell.append(node("span", "cell-meta", m.error_rank != null ? `本工况/同预算误差顺序 #${m.error_rank}（非普遍排名）` : `未排名：${m.ranking_note || "参考或可比证据不足"}`));
         const indexed = methodRuns(group, m);
         if (indexed && indexed.length === m.total_runs) {
           const costRows = indexed.filter(({ run }) => finite(run.cost?.xyce_returned) && finite(run.cost?.xyce_submitted));
@@ -579,6 +581,39 @@
   function stopEvidenceRequest() {
     state.modalSequence++; state.modalController?.abort(); state.modalController = null;
   }
+  function savedCurveChart(indexed, group) {
+    const box = node("section", "", "收敛曲线：累计总参数查询次数 / 失效概率（%）");
+    const palette = ["#1479b8", "#d75b31", "#328a54", "#9856af", "#a48712"];
+    const seeds = [...new Set(group.runs.map(r => r.seed))].sort((a,b) => a-b);
+    const rows = indexed.map(({run}) => run), points = rows.flatMap(r => r.convergence?.points || []);
+    rows.forEach(r => box.append(node("p", "hint", `种子 ${r.seed}：${r.status} · ${r.convergence?.status === "saved" ? `${r.convergence.points.length}个保存点` : r.convergence?.detail || "未保存可用曲线，不由最终值补造"}`)));
+    if (!points.length) return box;
+    const reference = group.reference?.status === "available" ? group.reference : null;
+    const xmax = Math.max(1,...points.map(p => p.cost));
+    const ymax = Math.max(.001,...points.map(p => p.pfail),reference?.interval?.[1] || 0,reference?.estimate || 0)*1.08;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 800 270"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "按保存数据绘制的同方法各种子收敛图"); svg.style.width="100%";
+    const x=v=>55+720*v/xmax, y=v=>235-215*v/ymax;
+    function add(tag, attrs, text) { const e=document.createElementNS(svg.namespaceURI,tag); Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v)); if(text!==undefined)e.textContent=text;svg.append(e); }
+    add("path",{d:"M55 20 V235 H775",stroke:"currentColor",fill:"none"});
+    for(let i=0;i<=4;i++){const v=ymax*i/4;add("text",{x:1,y:y(v)+4,"font-size":11},(v*100).toPrecision(3));}
+    add("text",{x:55,y:258,"font-size":11},"0");add("text",{x:735,y:258,"font-size":11},String(xmax));
+    if(reference){
+      if(reference.interval)add("rect",{x:55,y:y(reference.interval[1]),width:720,height:y(reference.interval[0])-y(reference.interval[1]),fill:"red",opacity:.08});
+      add("path",{d:`M55 ${y(reference.estimate)} H775`,stroke:"red","stroke-dasharray":"6 4"});
+      box.append(node("p","hint",`独立MC参考 ${percent(reference.estimate)}，红色虚线及区间`));
+    }
+    rows.forEach(r=>{
+      const values=r.convergence?.points||[], color=palette[seeds.indexOf(r.seed)%palette.length];
+      if(!values.length)return;
+      const d=values.map((p,i)=>i?`H${x(p.cost)} V${y(p.pfail)}`:`M${x(p.cost)} ${y(p.pfail)}`).join(" ");
+      add("path",{d,stroke:color,fill:"none","stroke-width":1.5});
+      values.forEach(p=>add("circle",{cx:x(p.cost),cy:y(p.pfail),r:2,fill:color}));
+      const label=node("span","hint",`● ${r.seed}  `);label.style.color=color;box.append(label);
+    });
+    box.append(svg);return box;
+  }
+
   function openMethod(job, g, method) {
     stopEvidenceRequest();
     state.modal = { type: "method", job, g, method };
@@ -590,7 +625,7 @@
       container.append(node("p", "notice error", "上游聚合缺少 target_cohort、budget_tier 或 strategy；为避免混合策略，未按方法 ID 猜测轮次。请从证据记录逐轮打开。"));
     } else {
       if (indexed.length !== method.total_runs) container.append(node("p", "notice error", `分组核对异常：匹配 ${indexed.length} 轮，上游分母 ${text(method.total_runs)}。保留原分母，不重算均值。`));
-      container.append(table(runHeaders, runRows(job, g, indexed)));
+      container.append(savedCurveChart(indexed, group), table(runHeaders, runRows(job, g, indexed)));
     }
     const details = node("details"); details.append(node("summary", "", "上游方法聚合原值 / 完整策略与预算"), node("pre", "", pretty(method))); container.append(details);
     $("close-detail").focus({ preventScroll: true });

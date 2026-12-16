@@ -129,6 +129,10 @@ The main flow is YAML → `SRAM_CONFIG` → subcircuit factories → `Sram6TCore
 }
 ```
 
+### 研究人员使用入口
+
+安装、网页配置、五算法全部参数、结果与比较、扩展算法请从[研究人员指南](docs/research/RESEARCHER_GUIDE.md)开始。
+
 ### 统一实验运行与保存
 
 五算法使用同一调度和任务入口，正式平台只调用Xyce；预测模型仅供research目录内部研究；新任务默认完整无损压缩波形。见[运行框架、存储策略与使用说明](docs/research/framework_refactor/README.md)。

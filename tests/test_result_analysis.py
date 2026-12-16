@@ -292,3 +292,55 @@ class AnalysisContract(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ResearcherOrdering(unittest.TestCase):
+    setUp=AnalysisContract.setUp
+    summary=AnalysisContract.summary
+    save=AnalysisContract.save
+    reference=AnalysisContract.reference
+    run_manifest=AnalysisContract.run_manifest
+    def test_error_order_keeps_above_one_and_warned_results(self):
+        rows=[]
+        for name,values in [('a',[.04,.06]),('b',[.001,1.2])]:
+            for seed,value in enumerate(values,1):
+                summary=self.summary(seed);summary.update(pfail_estimate=value)
+                if name=='b':summary['sampling_diagnostics']={'warnings':['low_observed_weight_mass']}
+                rows.append(self.save(name+str(seed),summary,name))
+        group=self.run_manifest(rows,[self.reference()]);methods={m['estimator']:m for m in group['methods']}
+        self.assertEqual(methods['a']['error_rank'],1);self.assertEqual(methods['b']['error_rank'],2)
+        self.assertEqual(methods['b']['above_one_runs'],1)
+        self.assertEqual(methods['b']['weight_warning_runs'],2)
+        self.assertAlmostEqual(methods['a']['median_absolute_error'],.01)
+
+    def test_incomplete_run_retained_and_blocks_order(self):
+        rows=[]
+        for name in ['a','b']:
+            for seed in [1,2]:
+                summary=self.summary(seed)
+                if name=='b' and seed==2:summary.update(status='initialization_insufficient',pfail_estimate=None)
+                rows.append(self.save(name+str(seed),summary,name))
+        group=self.run_manifest(rows,[self.reference()])
+        self.assertEqual(len(group['runs']),4)
+        self.assertTrue(all(m['error_rank'] is None for m in group['methods']))
+
+    def test_default_json_roundtrip_and_execution_settings(self):
+        from yield_estimation.evaluation.algorithm_config import normalize_parameters,execution_settings
+        raw=json.loads(Path('docs/research/algorithm_configuration/comparison.json').read_text())
+        config=experiment.normalize_experiment(raw)
+        self.assertEqual(experiment.normalize_experiment(json.loads(json.dumps(config))),config)
+        for profile,seed,child in experiment.child_configs(config):
+            name=profile['algorithm'];defaults=normalize_parameters(name,{})
+            self.assertEqual(profile['parameters'],defaults)
+            self.assertEqual(child['research']['estimator']['parameters'],defaults)
+            if name!='mc':self.assertEqual(profile['paper_settings'],execution_settings(name,defaults))
+
+
+    def test_saved_curve_preserves_zero_and_above_one_and_rejects_wrong_order(self):
+        from yield_estimation.evaluation.analyze_results import saved_convergence
+        p=self.root/'convergence.csv'
+        p.write_text('total_parameter_queries,pfail\n16,0\n32,1.2\n')
+        actual=saved_convergence(self.root)
+        self.assertEqual(actual['points'],[{'cost':16,'pfail':0.},{'cost':32,'pfail':1.2}])
+        p.write_text('total_parameter_queries,pfail\n32,.2\n16,.3\n')
+        self.assertEqual(saved_convergence(self.root)['status'],'invalid')
