@@ -24,7 +24,7 @@ def normalize_experiment(config):
     if not isinstance(config, dict):
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     require_keys(config, ("schema_version", "experiment", "budget_unit", "budget_per_algorithm",
-                          "max_algorithm_draws", "estimators", "seeds", "execution", "storage", "backend", "layout"), "experiment envelope")
+                          "max_algorithm_draws", "estimators", "seeds", "execution", "storage", "layout"), "experiment envelope")
     if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
         raise ValueError("Use schema_version 1")
     base = config.get("experiment")
@@ -57,11 +57,6 @@ def normalize_experiment(config):
                   seeds=list(seeds), estimators=profiles)
     from .storage import normalize_storage
     if 'storage' in config:result['storage']=normalize_storage(config['storage'])
-    if 'backend' in config:
-        from .backends import normalize_backend
-        result['backend']=normalize_backend(config['backend'])
-        if result['backend']['kind']=='predicted_snm' and unit!='algorithm_draws':
-            raise ValueError('Prediction tasks use algorithm_draws, not an Xyce sample budget')
     if 'layout' in config:
         if config['layout']!='runs_v2':raise ValueError('Unknown output layout')
         result['layout']='runs_v2'
@@ -93,7 +88,6 @@ def child_configs(config):
                      research=dict(budget_unit=config["budget_unit"],
                                    max_algorithm_draws=config["max_algorithm_draws"], estimator=profile))
         if 'storage' in config:child['storage']=config['storage']
-        if 'backend' in config:child['backend']=config['backend']
         if profile["algorithm"] == "mc" and "parameters" in profile:
             child["batch_size"] = profile["parameters"]["batch_size"]
         if profile["algorithm"] != "mc" and profile["mode"] == "variant" and "paper_settings" not in profile:

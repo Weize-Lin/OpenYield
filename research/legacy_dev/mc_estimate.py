@@ -23,14 +23,14 @@ mc_estimate.py —— 照着 yield_estimation/model_lib/MC.py 的逻辑，重写
 用法
 ----
   # 先用很小的规模试通（2 轮 × 5 个样本，约 5 分钟）
-  python dev/mc_estimate.py --mc-runs 5 --max-samples 10 --fom-target 0.20
+  python research/legacy_dev/mc_estimate.py --mc-runs 5 --max-samples 10 --fom-target 0.20
 
   # 正式跑：每轮 20 个，最多 200 个，FOM 目标 10%
-  python dev/mc_estimate.py --mc-runs 20 --max-samples 200 --fom-target 0.10
+  python research/legacy_dev/mc_estimate.py --mc-runs 20 --max-samples 200 --fom-target 0.10
 
   # 让失效出现：放大 sigma / 收紧时序预算
-  python dev/mc_estimate.py --vth-std 0.15 --mc-runs 10 --max-samples 60 --fom-target 0.15
-  python dev/mc_estimate.py --budget 7.5e-10 --mc-runs 10 --max-samples 60 --fom-target 0.15
+  python research/legacy_dev/mc_estimate.py --vth-std 0.15 --mc-runs 10 --max-samples 60 --fom-target 0.15
+  python research/legacy_dev/mc_estimate.py --budget 7.5e-10 --mc-runs 10 --max-samples 60 --fom-target 0.15
 
 退出码
 ------
@@ -46,7 +46,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 from check_run import build_checks, load_summary, mt_files, parse_measures  # noqa: E402

@@ -64,7 +64,7 @@ def finalize_storage(root,settings):
                     path.unlink()
                     continue
                 with path.open('rb') as source,tmp.open('wb') as raw:
-                    with gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0) as dest:shutil.copyfileobj(source,dest)
+                    with gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0,compresslevel=6) as dest:shutil.copyfileobj(source,dest)
                 with gzip.open(tmp,'rb') as source:
                     if digest(source)!=sha:raise ValueError('Compressed content hash differs')
                 after=path.stat()

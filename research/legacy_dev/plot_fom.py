@@ -10,10 +10,10 @@ plot_fom.py —— 把 mc_estimate.py 的过程表画成 FOM 收敛曲线
 
 用法
 ----
-  python dev/plot_fom.py                                   # 读默认 CSV
-  python dev/plot_fom.py --target 0.15                     # 画上目标线
-  python dev/plot_fom.py a.csv b.csv --target 0.15         # 多条曲线对比（比如 MC vs MNIS）
-  python dev/plot_fom.py --out dev/results/fom_a.png --no-pf
+  python research/legacy_dev/plot_fom.py                                   # 读默认 CSV
+  python research/legacy_dev/plot_fom.py --target 0.15                     # 画上目标线
+  python research/legacy_dev/plot_fom.py a.csv b.csv --target 0.15         # 多条曲线对比（比如 MC vs MNIS）
+  python research/legacy_dev/plot_fom.py --out dev/results/fom_a.png --no-pf
 
 输出
 ----
@@ -27,7 +27,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(HERE))
 
 
 def read_csv(path):
@@ -61,7 +61,7 @@ def main():
     missing = [p for p in paths if not os.path.isfile(p)]
     if missing:
         print("找不到文件: " + ", ".join(missing), file=sys.stderr)
-        print("先跑一次 dev/mc_estimate.py，它会生成这张表。", file=sys.stderr)
+        print("先跑一次 research/legacy_dev/mc_estimate.py，它会生成这张表。", file=sys.stderr)
         return 3
 
     series = []

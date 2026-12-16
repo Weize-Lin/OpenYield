@@ -93,8 +93,10 @@ def run_evaluation(config, output):
     estimate, log_estimate, warnings = None, None, []
     original_dir = Path.cwd()
     try:
-        from .backends import prepare
-        means,process,testbench=prepare(config,options,output,summary,globals())
+        xyce=shutil.which('Xyce')
+        if not xyce:raise RuntimeError('Xyce not found; activate openyield')
+        summary.update(xyce_fingerprint(xyce),backend='xyce')
+        means,process,testbench=build_evaluation_case(config,options,output,summary)
         recorder = RecordedAccessTestbench(testbench, output, config)
         if is_upload:
             from .uploaded import evaluate
@@ -152,8 +154,6 @@ def run_evaluation(config, output):
             algorithm_draw_cap=context["max_algorithm_draws"], phases={"estimation": dict(
                 algorithm_charged_draws=summary.get("algorithm_requested_samples", submitted),
                 xyce_submitted=submitted, xyce_returned=returned)})
-    from .backends import record_model_cost
-    record_model_cost(summary,recorder)
     if 'storage' in config:
         from .storage import record_storage
         record_storage(summary,output,config['storage'])
@@ -248,8 +248,10 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
     error = None
     status = "incomplete"
     try:
-        from .backends import prepare
-        means,target,bench=prepare(config,options,output,summary,services)
+        xyce=services['shutil'].which('Xyce')
+        if not xyce:raise RuntimeError('Xyce not found; activate openyield')
+        summary.update(fingerprint(xyce),backend='xyce')
+        means,target,bench=build_case(config,options,output,summary)
         summary["nominal_parameters"] = means.tolist()
         if "research" in config:
             research = ResearchRun(config, output, target, summary, rule)
@@ -411,8 +413,6 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
     original = summary["original_estimate"]
     if original:
         summary["original_estimate"] = {k: str(v) if isinstance(v, float) and not math.isfinite(v) else v for k, v in original.items()}
-    from .backends import record_model_cost
-    record_model_cost(summary,recorder)
     if 'storage' in config:
         from .storage import record_storage
         record_storage(summary,output,config['storage'])

@@ -179,4 +179,4 @@ Fusion最初整合时没有改变 MC/MNIS/AIS/ACS/HSCS 的算法策略、模型�
 
 ## 当前运行和材料保存
 
-当前默认模板采用统一任务入口和按配置/算法/种子组织的新目录。完整保存的.prn.gz可直接核验和绘图；精简未保留和预测模型任务会显示原因。见[统一运行与保存指南](../../docs/research/framework_refactor/README.md)。
+当前默认模板采用统一任务入口和按配置/算法/种子组织的新目录。完整保存的.prn.gz可直接核验和绘图；精简未保留的材料会显示具体原因；预测研究不从正式工作台启动。见[统一运行与保存指南](../../docs/research/framework_refactor/README.md)。

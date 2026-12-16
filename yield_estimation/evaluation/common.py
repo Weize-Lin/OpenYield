@@ -72,7 +72,7 @@ def normalize_config(config):
     required = FIELDS | {MeasurementRule.threshold_key_for(operation)}
     if config.keys() - {
             "circuit", "initialization_sigma", "mnis_proposal_covariance", "hscs_search_origin",
-            "mnis_target_fraction", "research", "storage", "backend",
+            "mnis_target_fraction", "research", "storage",
     } != required:
         raise ValueError(f"{operation} requires an optional circuit block and these fields: {', '.join(sorted(required))}")
     if config["corner"] not in ("TT", "FF", "SS", "FS", "SF"):
@@ -97,9 +97,6 @@ def normalize_config(config):
         search = config["research"]["estimator"].get("initialization", {})
         if search.get("method") == "sphere_surface" and max(search["radii"]) * config["relative_std"] >= 1:
             raise ValueError("sphere_surface affine mapping requires max(radii)*relative_std < 1 for positive u0")
-    if 'backend' in config:
-        from .backends import normalize_backend
-        config['backend']=normalize_backend(config['backend'])
     if 'storage' in config:
         from .storage import normalize_storage
         config['storage']=normalize_storage(config['storage'])

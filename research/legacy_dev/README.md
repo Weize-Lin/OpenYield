@@ -1,3 +1,7 @@
+# 历史实验工具（不属于正式运行入口）
+
+仅保存旧实验复跑能力。正式MC和判据使用evaluation公共入口；本目录不是新的算法实现。原源码位置dev/，由Git历史保留。
+
 # dev/ — 本地实验脚本（不属于上游仓库）
 
 > **注意**：本目录被 `.gitignore` 第 35 行 `/dev/` 忽略，普通 `git add` 不会收录。
@@ -28,11 +32,11 @@
 **用法**：
 
 ```bash
-python dev/check_run.py outputs/mc100            # 判定一个运行目录
-python dev/check_run.py outputs/*/               # 批量
-python dev/check_run.py outputs/mc100 --list     # 列出全部 25 个测量项
-python dev/check_run.py outputs/mc100 --detail   # 逐项打印每个样本的检查
-python dev/check_run.py outputs/mc100 --no-timing  # 只查电压判据
+python research/legacy_dev/check_run.py outputs/mc100            # 判定一个运行目录
+python research/legacy_dev/check_run.py outputs/*/               # 批量
+python research/legacy_dev/check_run.py outputs/mc100 --list     # 列出全部 25 个测量项
+python research/legacy_dev/check_run.py outputs/mc100 --detail   # 逐项打印每个样本的检查
+python research/legacy_dev/check_run.py outputs/mc100 --no-timing  # 只查电压判据
 ```
 
 **输出示例**：
@@ -64,14 +68,14 @@ python dev/check_run.py outputs/mc100 --no-timing  # 只查电压判据
 
 ```bash
 # 小规模试通
-python dev/mc_estimate.py --mc-runs 5 --max-samples 10 --fom-target 0.20
+python research/legacy_dev/mc_estimate.py --mc-runs 5 --max-samples 10 --fom-target 0.20
 
 # 另开一轮实验：下面两个保存位置都应尚未使用
 # 720 ps 下，已有 100 个样本重新判定为 14% 失效；新抽样结果可能不同
-python dev/mc_estimate.py --budget 7.2e-10 --mc-runs 10 --max-samples 60 --fom-target 0.15 --out-dir outputs/mc_read720_trial01 --csv dev/results/mc_read720_trial01.csv
+python research/legacy_dev/mc_estimate.py --budget 7.2e-10 --mc-runs 10 --max-samples 60 --fom-target 0.15 --out-dir outputs/mc_read720_trial01 --csv dev/results/mc_read720_trial01.csv
 
 # 只用电压判据
-python dev/mc_estimate.py --budget 7.2e-10 --no-timing --mc-runs 10 --max-samples 60
+python research/legacy_dev/mc_estimate.py --budget 7.2e-10 --no-timing --mc-runs 10 --max-samples 60
 ```
 
 **输出**：终端逐轮打印 `[MC] # 样本 N · 失效 M · Pf … · FOM …`，并写 `dev/results/mc_estimate.csv`
@@ -84,8 +88,8 @@ python dev/mc_estimate.py --budget 7.2e-10 --no-timing --mc-runs 10 --max-sample
 ## 3. `plot_fom.py` —— FOM 收敛曲线
 
 ```bash
-python dev/plot_fom.py --target 0.15
-python dev/plot_fom.py a.csv b.csv --target 0.15    # 多组对比（如 MC vs MNIS）
+python research/legacy_dev/plot_fom.py --target 0.15
+python research/legacy_dev/plot_fom.py a.csv b.csv --target 0.15    # 多组对比（如 MC vs MNIS）
 ```
 
 上图 = FOM（带目标线与停止点圆圈），下图 = Pf。图内文字用英文，避免 Linux 缺中文字体导致方框。

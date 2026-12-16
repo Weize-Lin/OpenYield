@@ -1,0 +1,32 @@
+{
+  "samples": [
+    {
+      "batch": "collection/batches/00078/raw.tar.gz",
+      "path": "batch_0000/mc_hold_snm_1x1_rc1_tb.sp.prn",
+      "bytes": 1364252,
+      "gzip_bytes": 390972,
+      "sha256": "16362ad9c1f9a5d8a0f4ff6bc8c229c6da09a0a5948bd260d9190a6e49c37877",
+      "raw_read_median_s": 0.0007642000000487315,
+      "gzip_read_median_s": 0.004820550000090407
+    },
+    {
+      "batch": "collection/batches/00015/raw.tar.gz",
+      "path": "batch_0000/mc_hold_snm_1x1_rc1_tb.sp.prn",
+      "bytes": 10913372,
+      "gzip_bytes": 3126624,
+      "sha256": "b1d6f36a8340f554b23188e165df9ba05e5ce2ae7c0ae582ca601287c5dc23f8",
+      "raw_read_median_s": 0.005480950000105622,
+      "gzip_read_median_s": 0.03401584999994611
+    },
+    {
+      "batch": "collection/batches/00074/raw.tar.gz",
+      "path": "batch_0000/mc_hold_snm_1x1_rc1_tb.sp.prn",
+      "bytes": 10913372,
+      "gzip_bytes": 3126970,
+      "sha256": "6b694dc5d238fdedd00a12a944318b1df1f34ddf1532f8cc2424bd9a851a8831",
+      "raw_read_median_s": 0.0054639999999608335,
+      "gzip_read_median_s": 0.03429825000000619
+    }
+  ],
+  "method": "Three saved waveforms, temporary files on local filesystem, ten warm-cache reads each; includes gzip decoding, excludes parsing; not extrapolated as cold disk performance."
+}

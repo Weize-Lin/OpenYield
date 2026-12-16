@@ -1,0 +1,107 @@
+{
+  "batches": 783,
+  "sample_rows": 100000,
+  "files": 18831,
+  "before_bytes": 9059551216,
+  "after_bytes": 2976416320,
+  "extensions": {
+    ".json": {
+      "files": 6287,
+      "bytes": 136029826,
+      "after_bytes": 136029826,
+      "read_seconds": 0.32685510001044804,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".csv": {
+      "files": 3135,
+      "bytes": 37707237,
+      "after_bytes": 37707237,
+      "read_seconds": 0.28059349999909955,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".npy": {
+      "files": 788,
+      "bytes": 45123904,
+      "after_bytes": 45123904,
+      "read_seconds": 0.3134010000035232,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".jsonl": {
+      "files": 785,
+      "bytes": 129617491,
+      "after_bytes": 129617491,
+      "read_seconds": 0.21941669999591795,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".lock": {
+      "files": 2,
+      "bytes": 0,
+      "after_bytes": 0,
+      "read_seconds": 1.4599999872189073e-05,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".prn": {
+      "files": 783,
+      "bytes": 8526072036,
+      "after_bytes": 2442937140,
+      "read_seconds": 27.79965099999572,
+      "encode_seconds": 274.174907100004,
+      "decode_seconds": 23.225480700003345
+    },
+    ".log": {
+      "files": 2351,
+      "bytes": 19454892,
+      "after_bytes": 19454892,
+      "read_seconds": 0.584290599995029,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".data": {
+      "files": 1566,
+      "bytes": 75424100,
+      "after_bytes": 75424100,
+      "read_seconds": 0.25553510000304414,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".res": {
+      "files": 783,
+      "bytes": 39234341,
+      "after_bytes": 39234341,
+      "read_seconds": 0.19564700000069024,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".sp": {
+      "files": 1566,
+      "bytes": 24694254,
+      "after_bytes": 24694254,
+      "read_seconds": 0.030127999999649546,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".spice": {
+      "files": 783,
+      "bytes": 26186652,
+      "after_bytes": 26186652,
+      "read_seconds": 0.031117100000301434,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    },
+    ".py": {
+      "files": 2,
+      "bytes": 6483,
+      "after_bytes": 6483,
+      "read_seconds": 0.0004784999998719286,
+      "encode_seconds": 0.0,
+      "decode_seconds": 0.0
+    }
+  },
+  "elapsed_seconds": 352.3716349000001,
+  "scope": "All archive leaves, including 783 nested raw archives; original archives unchanged. Per-PRN gzip6, full byte equality; other leaves retained. File count unchanged; gzip is not file consolidation. Read timings are nested archive decoding, not an uncompressed disk baseline."
+}

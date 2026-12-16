@@ -26,11 +26,11 @@ deck.sp.mt0 / .mt1 / ... 里（每个样本一个文件，20 多个测量项）�
 
 用法
 ----
-    python dev/check_run.py outputs/timed4
-    python dev/check_run.py outputs/*/
-    python dev/check_run.py outputs/timed4 --list          # 列出全部测量项
-    python dev/check_run.py outputs/timed4 --no-timing     # 只查电压判据
-    python dev/check_run.py outputs/timed4 --detail        # 逐项打印每个检查
+    python research/legacy_dev/check_run.py outputs/timed4
+    python research/legacy_dev/check_run.py outputs/*/
+    python research/legacy_dev/check_run.py outputs/timed4 --list          # 列出全部测量项
+    python research/legacy_dev/check_run.py outputs/timed4 --no-timing     # 只查电压判据
+    python research/legacy_dev/check_run.py outputs/timed4 --detail        # 逐项打印每个检查
 
 退出码
 ------
