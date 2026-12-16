@@ -3,7 +3,6 @@
 No compiler, classifier or simulator is called here. Files are selected by task
 and saved sample identity, never by a path supplied to an HTTP endpoint.
 """
-from tools.saved_files import SavedPath
 import copy
 import csv
 from datetime import datetime, timezone
@@ -15,6 +14,10 @@ import re
 import sys
 import threading
 import uuid
+
+# The documented launcher executes server.py by file, without PYTHONPATH.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.saved_files import SavedPath
 
 
 def load(path):

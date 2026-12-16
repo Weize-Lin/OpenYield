@@ -17,3 +17,6 @@ dialog{border:1px solid #cdd9e4;border-radius:14px;padding:0;width:min(1060px,94
 .sample-check-table th,.sample-check-table td{padding:9px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
 .sample-check-results{overflow-x:auto}.sample-check-wave svg{display:block;width:100%;min-width:560px;background:white;border:1px solid #ddd;margin:8px 0}
 .sample-check-wave{overflow:auto}.sample-check-detail pre{max-height:340px;overflow:auto}
+
+.quick-comparison td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quick-comparison th { min-width: 65px; }

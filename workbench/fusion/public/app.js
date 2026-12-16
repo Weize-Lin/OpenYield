@@ -477,10 +477,39 @@
       }
     });
   }
+  function compactComparison(job, g, group) {
+    const box=node("section","card");
+    box.append(node("h3","",`${jobName(job)} · 五算法同表与同图`),node("p","hint",condition(group)),referenceBlock(group));
+    const methods=group.methods || [];
+    const revisions=[...new Set((group.runs||[]).map(r=>r.source?.git_revision).filter(Boolean))];
+    box.append(node("p","hint",`保存运行源码：${revisions.map(r=>r.slice(0,7)).join(" / ") || "未知"}。这里展示已保存配置，不代表当前默认参数的性能；误差顺序按原始MAE数值排列，显示舍入相同不表示统计上有区别。`));
+    const short = v => !finite(v) ? "—" : v!==0 && Math.abs(v)<.0001 ? v.toExponential(3) : Number(v.toPrecision(5)).toString();
+    box.append(table(["算法 / 配置", "估计均值/%", "绝对误差/百分点", "种子标准差/百分点", "估计可用", "查询合计", "误差顺序"],methods.map(m=>[
+      button(methodName(m).toUpperCase(),()=>openMethod(job,g,m)),short(finite(m.mean_estimate)?100*m.mean_estimate:null),short(finite(m.mean_absolute_error)?100*m.mean_absolute_error:null),short(finite(m.seed_std)?100*m.seed_std:null),
+      `${m.estimates_available}/${m.total_runs}`,m.known_query_cost_runs ? text(m.total_parameter_queries) : "未记录",m.error_rank != null ? `#${m.error_rank}`:"未排名"
+    ]),"quick-comparison"));
+    box.append(node("p","hint","下图只比较本组已保存的各方法轨迹。颜色区分方法；先按一个种子比较，可切换或显示所有种子。线性纵轴保留零和跃升，极小估计可能贴近零。排名条件及全部原值见下方详细矩阵。"));
+    const select=document.createElement("select");select.setAttribute("aria-label","同图比较种子");
+    const seeds=[...new Set((group.runs||[]).map(r=>r.seed))].sort((a,b)=>a-b);
+    seeds.forEach(seed=>{const option=document.createElement("option");option.value=String(seed);option.textContent=`种子 ${seed}`;select.append(option);});
+    const all=document.createElement("option");all.value="all";all.textContent="全部种子（保留每条曲线，不取平均）";select.append(all);
+    const plot=node("div");
+    const draw=()=>{
+      const indexed=methods.flatMap(m=>methodRuns(group,m)||[]).filter(({run})=>select.value==="all" || String(run.seed)===select.value);
+      const targets=new Set(indexed.map(({run})=>canonical(run.target)));
+      if(targets.size>1 || indexed.some(({run})=>run.target_status!=="same")){
+        plot.replaceChildren(node("p","notice","目标不一致或证据未知，不能叠加为同一比较图；请查看逐方法记录。"));return;
+      }
+      plot.replaceChildren(savedCurveChart(indexed,group,true));
+    };
+    select.addEventListener("change",draw);box.append(select,plot);draw();return box;
+  }
+
   function renderMatrix() {
     const container = $("matrix-content"); container.replaceChildren(); readErrors(container);
     const columns = visibleGroups();
     if (!columns.length) { container.append(empty("暂无可对照的分析", "先载入已有证据，或调整实验与来源筛选。")); return; }
+    columns.forEach(({job,group,g})=>container.append(compactComparison(job,g,group)));
     const rows = new Map();
     columns.forEach(({ group }, col) => (group.methods || []).forEach((method, mi) => {
       const revisions = [...new Set((methodRuns(group, method) || []).map(({ run }) => run.source?.git_revision).filter(Boolean))].sort();
@@ -581,12 +610,13 @@
   function stopEvidenceRequest() {
     state.modalSequence++; state.modalController?.abort(); state.modalController = null;
   }
-  function savedCurveChart(indexed, group) {
+  function savedCurveChart(indexed, group, byMethod = false) {
     const box = node("section", "", "收敛曲线：累计总参数查询次数 / 失效概率（%）");
     const palette = ["#1479b8", "#d75b31", "#328a54", "#9856af", "#a48712"];
     const seeds = [...new Set(group.runs.map(r => r.seed))].sort((a,b) => a-b);
+    const methods=[...new Set(group.runs.map(r=>r.estimator))].sort();
     const rows = indexed.map(({run}) => run), points = rows.flatMap(r => r.convergence?.points || []);
-    rows.forEach(r => box.append(node("p", "hint", `种子 ${r.seed}：${r.status} · ${r.convergence?.status === "saved" ? `${r.convergence.points.length}个保存点` : r.convergence?.detail || "未保存可用曲线，不由最终值补造"}`)));
+    rows.forEach(r => box.append(node("p", "hint", `${byMethod ? r.estimator + " · " : ""}种子 ${r.seed}：${r.status} · ${r.convergence?.status === "saved" ? `${r.convergence.points.length}个保存点` : r.convergence?.detail || "未保存可用曲线，不由最终值补造"}`)));
     if (!points.length) return box;
     const reference = group.reference?.status === "available" ? group.reference : null;
     const xmax = Math.max(1,...points.map(p => p.cost));
@@ -604,12 +634,12 @@
       box.append(node("p","hint",`独立MC参考 ${percent(reference.estimate)}，红色虚线及区间`));
     }
     rows.forEach(r=>{
-      const values=r.convergence?.points||[], color=palette[seeds.indexOf(r.seed)%palette.length];
+      const values=r.convergence?.points||[], color=palette[(byMethod ? methods.indexOf(r.estimator) : seeds.indexOf(r.seed))%palette.length];
       if(!values.length)return;
       const d=values.map((p,i)=>i?`H${x(p.cost)} V${y(p.pfail)}`:`M${x(p.cost)} ${y(p.pfail)}`).join(" ");
       add("path",{d,stroke:color,fill:"none","stroke-width":1.5});
       values.forEach(p=>add("circle",{cx:x(p.cost),cy:y(p.pfail),r:2,fill:color}));
-      const label=node("span","hint",`● ${r.seed}  `);label.style.color=color;box.append(label);
+      const label=node("span","hint",`● ${byMethod ? r.estimator + " · " : ""}${r.seed}  `);label.style.color=color;box.append(label);
     });
     box.append(svg);return box;
   }
