@@ -801,8 +801,8 @@ def make_handler(jobs, token):
                     self.send_data((STATIC.parent / filename).read_bytes(), content_type=mime + "; charset=utf-8")
                 elif url.path in {"/artifacts/" + name for name in ("overview-desktop.png", "evidence-samples.png", "comparison-six-rounds.png", "builder-guide.png", "circuit-evidence.png", "suite-matrix.png")}:
                     self.send_data((STATIC.parent / "artifacts" / url.path.rsplit("/", 1)[1]).read_bytes(), content_type="image/png")
-                elif url.path in ("/", "/app.js", "/style.css", "/sample-verification.js"):
-                    name, mime = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+                elif url.path in ("/", "/app.js", "/style.css", "/sample-verification.js", "/workbench-ui.js"):
+                    name, mime = {"/workbench-ui.js": ("workbench-ui.js", "text/javascript"),"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                                   "/style.css": ("style.css", "text/css"), "/sample-verification.js": ("sample-verification.js", "text/javascript")}[url.path]
                     self.send_data((STATIC / name).read_bytes(), content_type=mime + "; charset=utf-8")
                 else:

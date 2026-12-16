@@ -1,0 +1,20 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const context={window:{},console};vm.createContext(context);vm.runInContext(fs.readFileSync(require('node:path').resolve(__dirname,'../public/workbench-ui.js'),'utf8'),context);
+const ui=context.window.OpenYieldUI,plain=x=>JSON.parse(JSON.stringify(x));
+test('mean and sample SD use only common saved cost interval, with staircase alignment',()=>{
+ const curves=[[{cost:2,pfail:.1},{cost:6,pfail:.2},{cost:10,pfail:.4}],[{cost:3,pfail:.3},{cost:8,pfail:.5}]];
+ const a=plain(ui.aggregate(curves));assert.deepEqual(a.map(x=>x.cost),[3,6,8]);assert.equal(a[0].pfail,.2);assert.ok(Math.abs(a[0].sd-Math.sqrt(.02))<1e-12);assert.equal(a[2].pfail,.35);
+});
+test('missing planned seed curve cannot silently become an available-seed mean',()=>{
+ assert.deepEqual(plain(ui.aggregate([[{cost:1,pfail:.2}],[]])),[]);
+ const a=ui.series([{estimator:'mc',seed:1,status:'complete',convergence:{status:'saved',points:[{cost:1,pfail:.2}]}},{estimator:'mc',seed:2,status:'failed'}],'mean',1)[0];
+ assert.equal(a.points.length,0);assert.deepEqual(plain(a.missing),[2]);assert.equal(a.partial,true);
+});
+test('single seed keeps zero, above-one and actual estimates unchanged',()=>{
+ const a=ui.series([{estimator:'mnis',seed:3,status:'complete',convergence:{status:'saved',points:[{cost:1,pfail:0},{cost:2,pfail:2.1}]}}],'single',3)[0];
+ assert.deepEqual(plain(a.points),[{cost:1,pfail:0},{cost:2,pfail:2.1}]);
+});
+test('one-seed SD remains unknown',()=>assert.equal(ui.aggregate([[{cost:1,pfail:.3}]])[0].sd,null));
+test('default high-dimensional radii, standard deviations and cost batches remain explicit',()=>{
+ assert.equal(ui.defaults.ais.gaussian_std_scale,.5);assert.equal(ui.defaults.acs.gaussian_per_round,512);assert.equal(ui.defaults.acs.target_per_round,128);assert.equal(ui.defaults.hscs.radii.length,15);assert.equal(ui.defaults.mc.batch_size,64);
+});

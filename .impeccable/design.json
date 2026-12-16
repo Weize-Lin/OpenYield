@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T00:00:00+08:00",
+  "title": "Design System: OpenYield",
+  "extensions": {
+    "shadows": [
+      {"name":"action-bar","value":"0 -5px 20px #30276506","purpose":"Separate persistent execution controls."},
+      {"name":"chart-tooltip","value":"0 5px 22px #24233822","purpose":"Lift transient chart readouts."},
+      {"name":"primary-hover","value":"0 4px 10px #3e2caf20","purpose":"Primary action feedback."}
+    ],
+    "motion": [
+      {"name":"page-entry","value":"250ms","purpose":"Page entry."},
+      {"name":"panel-open","value":"220ms cubic-bezier(.16,1,.3,1)","purpose":"Disclosure content entry."},
+      {"name":"control-feedback","value":"160ms","purpose":"Color, border, shadow and transform changes; transform uses cubic-bezier(.16,1,.3,1)."},
+      {"name":"reduced-motion","value":"animation:none!important;transition:none!important","purpose":"Honor prefers-reduced-motion:reduce."}
+    ],
+    "breakpoints": [
+      {"name":"wide","value":"1600px"},
+      {"name":"compact-desktop","value":"1200px"},
+      {"name":"compact-fields","value":"1050px"},
+      {"name":"legacy-preview","value":"950px"},
+      {"name":"mobile","value":"760px"}
+    ]
+  },
+  "components": [
+    {
+      "name":"Primary Button",
+      "kind":"button",
+      "refersTo":"button-primary",
+      "description":"Explicit workbench action with hover, press and keyboard feedback.",
+      "html":"<button class=\"ds-primary\">验证配置</button>",
+      "css":".ds-primary{font:600 14px/1.5 'Segoe UI','Microsoft YaHei',system-ui,sans-serif;background:var(--accent,#594dfe);color:#fff;border:1px solid transparent;border-radius:7px;padding:10px 16px;cursor:pointer;transition:background-color 160ms,box-shadow 160ms,transform 160ms cubic-bezier(.16,1,.3,1)}.ds-primary:hover:not(:disabled){background:var(--accent-dark,#463bda);transform:translateY(-1px);box-shadow:0 4px 10px #3e2caf20}.ds-primary:active:not(:disabled){transform:translateY(0) scale(.98)}.ds-primary:focus-visible{outline:2px solid #7164ff;outline-offset:3px}.ds-primary:disabled{opacity:.48;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar":"The Semiconductor Research Desk",
+    "overview":"A light, precise Operate workspace. Graphite text carries dense Chinese and technical content; violet identifies actions and selection. Native SVG circuits and charts supply meaningful visual content.",
+    "keyCharacteristics":["Quiet chrome","Compact engineering controls","Progressive disclosure","Visible actual values and provenance"],
+    "rules":[
+      {"name":"The Selection Rule","body":"Combine tint, violet text and increased weight for selected navigation.","section":"colors"},
+      {"name":"The Reading Rule","body":"Keep technical labels and units adjacent to their values; use weight and spacing before ornament.","section":"typography"}
+    ],
+    "dos":["Do retain readable technical labels.","Do keep validation and execution accessible.","Do preserve warnings and provenance.","Do confine wide evidence to local scrolling."],
+    "donts":["Don't restore the superseded navy/cyan theme.","Don't use chart colors as extra interface accents.","Don't replace evidence with decorative mock data."]
+  }
+}

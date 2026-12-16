@@ -224,9 +224,11 @@
     });
   }
   function navigate(view) {
-    if (!["overview", "matrix", "evidence", "configure"].includes(view)) view = "overview";
+    if (!["overview", "matrix", "evidence", "configure", "verification"].includes(view)) view = "overview";
+    if(state.view==="verification" && view!=="verification") $("verification-content").dataset.key="";
+    const previousView=state.view;
     state.view = view;
-    const titles = { overview: "实验总览", matrix: "对照矩阵", evidence: "证据记录", configure: "配置实验" };
+    const titles = { overview: "实验总览", matrix: "算法比较", evidence: "证据记录", configure: "配置实验", verification: "电路核验" };
     $("page-title").textContent = titles[view];
     for (const key of Object.keys(titles)) $("view-" + key).hidden = view !== key;
     document.querySelectorAll(".sidebar [data-view]").forEach((el) => {
@@ -234,7 +236,8 @@
     });
     $("data-toolbar").hidden = view === "configure";
     history.replaceState(null, "", `#${view}`);
-    renderView();
+    renderView(); window.scrollTo({top:0,behavior:"instant"});
+    if(previousView!==view && !matchMedia("(prefers-reduced-motion: reduce)").matches) $("view-"+view).animate([{opacity:.25,transform:"translateY(9px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:"cubic-bezier(.16,1,.3,1)"});
   }
   function goImport() {
     navigate("overview");
@@ -324,7 +327,26 @@
     if (state.view === "overview") renderOverview();
     if (state.view === "matrix") renderMatrix();
     if (state.view === "evidence") renderEvidence();
+    if (state.view === "verification") renderVerification();
     // Configuration and open evidence dialogs are never redrawn by polling.
+  }
+  let verificationKey=null, verificationGeneration=0;
+  function renderVerification(){
+    const entries=[];
+    for(const {job,group,g} of visibleGroups()) for(const [r,run] of (group.runs||[]).entries())entries.push({job,g,r,run,key:`${job.id}:${g}:${r}`});
+    const picker=$("verification-picker"),content=$("verification-content");
+    if(!entries.some(e=>e.key===verificationKey))verificationKey=entries[0]?.key;
+    picker.replaceChildren();const label=node("label","","选择已有实验与种子"),select=node("select");select.setAttribute("aria-label","核验实验与种子");
+    entries.forEach(e=>{const o=new Option(`${jobName(e.job)} · ${e.run.estimator} · 种子${e.run.seed}`,e.key);select.append(o);});select.value=verificationKey||"";
+    label.append(select);picker.append(label);
+    select.addEventListener("change",()=>{verificationKey=select.value;content.dataset.key=verificationKey;show();});
+    async function show(){const entry=entries.find(e=>e.key===verificationKey),seq=++verificationGeneration;content.replaceChildren();
+      if(!entry){content.append(empty("尚无已载入的运行记录","在实验总览载入已有证据，或选择有分析结果的实验。",false));return;}
+      try{await window.FusionSampleChecks.mount(content,{api,queryURL,node,button,downloadLink,pretty,job:entry.job.id,group:entry.g,run:entry.r,readOnly:state.context?.demo,current:()=>state.view==='verification'&&seq===verificationGeneration});}
+      catch(error){if(seq===verificationGeneration)content.append(node("p","notice error",errorText(error)));}
+    }
+    // Polling must not discard an in-progress check or an open waveform.
+    if(content.dataset.key!==verificationKey || !content.childNodes.length){content.dataset.key=verificationKey||"";show();}
   }
   function renderOverview() {
     const jobs = filteredJobs();
@@ -334,6 +356,20 @@
       el.append(node("span", "stat-label", title), node("strong", "", state.historyLoaded ? value : "—"), node("small", "", note));
       return el;
     }));
+    const focus=$("overview-focus");focus.replaceChildren();
+    const recent=jobs.find(active)||jobs.find(j=>j.analysis_available),detail=recent&&state.details.get(recent.id),group=detail&&groupsOf(detail)[0];
+    if(recent){
+      const main=node("section","card overview-current"),side=node("section","card overview-circuit");
+      main.append(node("h2","",`${active(recent)?"当前运行":"最近实验"} · ${jobName(recent)}`),badge(recent.status));
+      main.append(node("p","hint",`已结束 ${text(recent.finished_tasks)} / 计划 ${text(recent.plan_count)} 项任务`));
+      if(group){main.append(node("p","",condition(group)),node("p","hint",`${group.runs?.length||0}条保存运行 · ${group.methods?.length||0}种方法配置`));main.append(button("查看算法比较",()=>selectJob(recent.id,"matrix"),"primary"),button("查看电路核验",()=>selectJob(recent.id,"verification"),"quiet"));}
+      else main.append(node("p","hint","尚无完整分析，打开任务查看当前记录。"),button("任务详情",()=>openJob(recent.id)));
+      side.append(node("h3","","电路与证据"));const target=group?.runs?.find(r=>r.target?.resolved_circuit)?.target,c=target?.resolved_circuit;
+      if(c?.array&&c?.target){side.append(window.OpenYieldUI.arrayDiagram({rows:c.array[0],cols:c.array[1],target:c.target,cell:String(c.cell_type||'SRAM').replace('SRAM_','').replace('_CELL','')}),node("p","hint",`${c.corner} · ${c.vdd} V · ${c.temperature_c} ℃`));}
+      else side.append(node("p","hint","此任务未保存可确认的阵列与目标位置，不使用当前表单代填。"));
+      if(group)side.append(node("p","hint",group.reference?.status==='available'?`独立参考 ${percent(group.reference.estimate)}`:'独立参考未指定或不可用'));
+      focus.append(main,side);
+    }
     const selected = jobs.filter((job) => {
       if (!state.query) return true;
       return [jobName(job), job.status, labelStatus(job.status)].some((v) => String(v).toLowerCase().includes(state.query)) ||
@@ -482,27 +518,20 @@
     box.append(node("h3","",`${jobName(job)} · 五算法同表与同图`),node("p","hint",condition(group)),referenceBlock(group));
     const methods=group.methods || [];
     const revisions=[...new Set((group.runs||[]).map(r=>r.source?.git_revision).filter(Boolean))];
-    box.append(node("p","hint",`保存运行源码：${revisions.map(r=>r.slice(0,7)).join(" / ") || "未知"}。这里展示已保存配置，不代表当前默认参数的性能；误差顺序按原始MAE数值排列，显示舍入相同不表示统计上有区别。`));
+    box.append(node("p","source-note",`保存运行源码：${revisions.map(r=>r.slice(0,7)).join(" / ") || "未知"}。这里展示已保存配置，不代表当前默认参数的性能；误差顺序按原始MAE数值排列，显示舍入相同不表示统计上有区别。`));
     const short = v => !finite(v) ? "—" : v!==0 && Math.abs(v)<.0001 ? v.toExponential(3) : Number(v.toPrecision(5)).toString();
     box.append(table(["算法 / 配置", "估计均值/%", "绝对误差/百分点", "种子标准差/百分点", "估计可用", "查询合计", "误差顺序"],methods.map(m=>[
       button(methodName(m).toUpperCase(),()=>openMethod(job,g,m)),short(finite(m.mean_estimate)?100*m.mean_estimate:null),short(finite(m.mean_absolute_error)?100*m.mean_absolute_error:null),short(finite(m.seed_std)?100*m.seed_std:null),
       `${m.estimates_available}/${m.total_runs}`,m.known_query_cost_runs ? text(m.total_parameter_queries) : "未记录",m.error_rank != null ? `#${m.error_rank}`:"未排名"
     ]),"quick-comparison"));
-    box.append(node("p","hint","下图只比较本组已保存的各方法轨迹。颜色区分方法；先按一个种子比较，可切换或显示所有种子。线性纵轴保留零和跃升，极小估计可能贴近零。排名条件及全部原值见下方详细矩阵。"));
-    const select=document.createElement("select");select.setAttribute("aria-label","同图比较种子");
-    const seeds=[...new Set((group.runs||[]).map(r=>r.seed))].sort((a,b)=>a-b);
-    seeds.forEach(seed=>{const option=document.createElement("option");option.value=String(seed);option.textContent=`种子 ${seed}`;select.append(option);});
-    const all=document.createElement("option");all.value="all";all.textContent="全部种子（保留每条曲线，不取平均）";select.append(all);
-    const plot=node("div");
-    const draw=()=>{
-      const indexed=methods.flatMap(m=>methodRuns(group,m)||[]).filter(({run})=>select.value==="all" || String(run.seed)===select.value);
-      const targets=new Set(indexed.map(({run})=>canonical(run.target)));
-      if(targets.size>1 || indexed.some(({run})=>run.target_status!=="same")){
-        plot.replaceChildren(node("p","notice","目标不一致或证据未知，不能叠加为同一比较图；请查看逐方法记录。"));return;
-      }
-      plot.replaceChildren(savedCurveChart(indexed,group,true));
-    };
-    select.addEventListener("change",draw);box.append(select,plot);draw();return box;
+    const indexed=methods.flatMap((m,i)=>(methodRuns(group,m)||[]).map(item=>({...item,run:{...item.run,chart_key:methodKey(m,g,i),chart_label:methodName(m)}})));
+    const targets=new Set(indexed.map(({run})=>canonical(run.target)));
+    if(targets.size>1 || indexed.some(({run})=>run.target_status!=="same")) box.append(node("p","notice","目标不一致或证据未知，不能叠加比较图。请查看逐方法记录。"));
+    else if(window.OpenYieldUI) {
+      const plot=window.OpenYieldUI.chart(indexed.map(({run})=>run),group,job.id+":"+g);
+      box.insertBefore(plot,box.querySelector(".table-wrap"));
+    } else box.append(savedCurveChart(indexed,group,true));
+    return box;
   }
 
   function renderMatrix() {
@@ -558,7 +587,7 @@
       });
     }
     if (!visible) { container.append(empty("没有匹配的方法或轮次", "调整搜索条件。筛选不会移除统计分母中的缺失轮。", false)); return; }
-    wrap.append(t); container.append(wrap);
+    wrap.append(t); const detailed=node("details","detailed-matrix");detailed.append(node("summary","","策略、预算与来源详细矩阵"),wrap);container.append(detailed);
     const exports = node("div", "card"); exports.style.marginTop = "20px";
     exports.append(node("h3", "", "上游原表导出"));
     filteredJobs().forEach((summary) => {
@@ -860,23 +889,20 @@
     $("seeds").value = config.seeds.join(", ");
     names.forEach((name) => { $("alg-" + name).checked = config.estimators.some((profile) => profile.algorithm === name); });
     restrictions();
-    $("profile-list").replaceChildren(...config.estimators.map((p, i) => {
-      const row = node("label", "", `${i + 1}. ${p.algorithm.toUpperCase()} · 配置名称 `);
-      const input = document.createElement("input");
-      input.value = p.configuration_name || p.id; input.maxLength = 120;
-      input.setAttribute("aria-label", `${p.algorithm}配置名称`);
-      input.addEventListener("change", () => {
-        try {
-          const current = readConfig();
-          if (!current.estimators[i] || current.estimators[i].id !== p.id) throw new Error("配置顺序已变化，请先同步JSON到表单。");
-          if (!current.estimators[i].parameters) throw new Error("历史配置保留原策略；请导入当前默认配置再填写名称。");
-          current.estimators[i].configuration_name = input.value.trim();
-          $("json").value = JSON.stringify(current, null, 2);
-          invalidate("配置名称已更新，请重新校验。");
-        } catch (error) { feedback(errorText(error)); }
-      });
-      row.append(input); return row;
-    }));
+    if (typeof window !== "undefined" && window.OpenYieldUI) window.OpenYieldUI.parameters($("profile-list"),config,(id,key,value)=>{
+      try {
+        if(state.jsonStaleForm) throw new Error("JSON已改，请先同步到表单。");
+        const current=readConfig(),profile=current.estimators.find(p=>p.id===id);
+        if(!profile?.parameters) throw new Error("配置已变化，请同步JSON后重试。");
+        if(key==='configuration_name') profile.configuration_name=value.trim();
+        else {
+          profile.parameters[key]=value;
+          for(const derived of ['mode','paper_settings','initial_batch','initial_failures','estimation_batch'])delete profile[derived];
+        }
+        $("json").value=JSON.stringify(current,null,2); invalidate("算法参数已写入JSON，请校验当前配置。");
+        window.OpenYieldUI.preview();
+      }catch(error){feedback(errorText(error));}
+    });
     state.touched.clear();
   }
   function applyConfig(config) {
@@ -884,6 +910,7 @@
     $("json").value = JSON.stringify(config, null, 2);
     state.formDirty = false; state.jsonStaleForm = false;
     invalidate("配置已载入，尚未校验；不会自动运行。");
+    if(typeof window!=="undefined" && window.OpenYieldUI)window.OpenYieldUI.preview();
   }
   function readConfig() { return JSON.parse($("json").value); }
   function number(id) {
@@ -1077,13 +1104,14 @@
       if (state.context && context.revision !== state.context.revision) invalidate("后端版本已变化，请重新校验。");
       state.context = context;
       if (!state.initializedForm) {
-        applyConfig(context.presets?.[0]?.config || context.template);
+        applyConfig(context.template);
         $("references").value = context.reference || "";
         state.initializedForm = true;
       }
       const oldPreset = $("preset").value;
-      $("preset").replaceChildren(...(context.presets || []).map((p, i) => new Option(p.name || p.id, String(i))), new Option("原版五算法模板", "template"));
-      if ([...$("preset").options].some((o) => o.value === oldPreset)) $("preset").value = oldPreset;
+      $("preset").replaceChildren(...(context.presets || []).map((p, i) => new Option(p.name || p.id, String(i))), new Option("五算法当前默认配置", "template"));
+      if (!state.presetInitialized) { $("preset").value="template"; state.presetInitialized=true; }
+      else if ([...$("preset").options].some((o) => o.value === oldPreset)) $("preset").value = oldPreset;
       ["preset", "apply-preset", "settings-fields", "import", "export", "fill-form", "json"].forEach((id) => { $(id).disabled = false; });
       state.ready = true;
       $("revision").textContent = `版本 ${context.revision || "未记录"}`; $("revision").title = `输出根目录：${context.output_root || "未记录"}`;
@@ -1096,6 +1124,7 @@
     } finally { state.loading = false; $("retry").disabled = false; syncButtons(); }
   }
 
+  window.OpenYieldUI?.mount();
   names.forEach((name) => {
     const label = node("label", "check"), input = node("input"); input.type = "checkbox"; input.id = `alg-${name}`;
     label.append(input, document.createTextNode(name.toUpperCase())); $("algorithms").append(label);

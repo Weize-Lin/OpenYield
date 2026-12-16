@@ -9,6 +9,8 @@
 
 # OpenYield Fusion 良率评测工作台
 
+页面操作见[新版页面使用说明](UI_GUIDE.md)：分组配置、五算法交互比较与独立电路核验。
+
 Fusion 把现有 OpenYield 实验和分析入口接成跨电路工作台。算法、工艺与失效判定仍由
 `yield_estimation/evaluation` 执行；网页负责配置、套件编排、证据查看和下载。
 本次整合保留双方 Git 历史，没有把算法退回 Fusion 最初使用的旧版本。

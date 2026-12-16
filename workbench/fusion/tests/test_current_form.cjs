@@ -21,14 +21,22 @@ $('json').value=JSON.stringify(config);
 const errors=[];const context={console,JSON,Number,Set,$,state:{touched:new Set()},names:['mc','mnis','ais','acs','hscs'],
   restrictions(){},node:()=>new Element(),document:{createElement:()=>new Element()},
   invalidate(){},feedback:error=>errors.push(error),errorText:e=>e.message};
+let changeProfile;
+context.window={OpenYieldUI:{parameters(container,config,change){changeProfile=change;},preview(){}}};
 vm.createContext(context);vm.runInContext(part+'\nfill(JSON.parse($("json").value));',context);
-const input=$('profile-list').children[0].children[0];
-input.value='新的中文配置名';input.events.change();
+changeProfile('mnis-a','configuration_name','新的中文配置名');
 const actual=JSON.parse($('json').value);
 assert.equal(actual.estimators[0].configuration_name,'新的中文配置名');
 assert.deepEqual(actual.estimators[0].parameters,{center_blend:.3});
 assert.deepEqual(actual.estimators[1],config.estimators[1]);
 assert.equal(errors.length,0);
+actual.estimators[0].mode='paper';actual.estimators[0].paper_settings={center_blend:.3};
+$('json').value=JSON.stringify(actual);changeProfile('mnis-a','center_blend',.6);
+const changed=JSON.parse($('json').value);
+assert.equal(changed.estimators[0].parameters.center_blend,.6);
+assert.equal(changed.estimators[0].mode,undefined);
+assert.equal(changed.estimators[0].paper_settings,undefined);
+assert.deepEqual(changed.estimators[1],config.estimators[1]);
 const from=source.indexOf('  function methodDescription(method) {');
 const to=source.indexOf('  function noScore(',from);
 const summaryContext={finite:Number.isFinite,text:String,percent:x=>`${100*x}%`,labelStatus:x=>x};

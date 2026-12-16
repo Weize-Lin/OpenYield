@@ -89,22 +89,7 @@ window.FusionSampleChecks = (() => {
         const data=await api(url("wave",{check:check.id,sample:r.id}));
         if(!ctx.current()||detail.dataset.sample!==r.id)return;
         wave.replaceChildren(node("p","hint",`波形段 ${data.segment+1}/${data.total_segments}；原始 ${data.original_points} 点，显示 ${data.display_points} 点。${data.note}`));
-        const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
-        svg.setAttribute("viewBox",`0 0 900 ${data.signals.length*125+20}`);svg.setAttribute("role","img");svg.setAttribute("aria-label",`样本${r.id}关键节点，${data.axis_label||"时间"}${data.time_unit}，电压V`);
-        function add(tag,attrs,text){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(text!=null)el.textContent=text;svg.append(el);return el;}
-        const min=data.time[0],max=data.time[data.time.length-1];
-        data.signals.forEach((signal,i)=>{
-          const y=i*125+22,lo=Math.min(-.08,...signal.values),hi=Math.max(1.08,...signal.values),X=t=>75+(t-min)/(max-min)*790,Y=v=>y+80-(v-lo)/(hi-lo)*70;
-          add("text",{x:12,y:y+8,"font-size":12,fill:"#172a35"},`${signal.label} · ${signal.node} · V`);
-          for(const v of [0,.5,1]){add("line",{x1:75,x2:865,y1:Y(v),y2:Y(v),stroke:"#ddd"});add("text",{x:30,y:Y(v)+4,"font-size":11,fill:"#444"},v);}
-          add("polyline",{points:data.time.map((t,j)=>`${X(t)},${Y(signal.values[j])}`).join(" "),fill:"none",stroke:i%2?"#b04b19":"#176f99","stroke-width":1.5});
-          for(let j=0;j<=4;j++){const t=min+(max-min)*j/4;add("text",{x:X(t),y:y+98,"font-size":11,fill:"#444"},t.toFixed(2));}
-          add("text",{x:810,y:y+115,"font-size":11,fill:"#444"},`${data.axis_label||"时间"} (${data.time_unit})`);
-        });wave.append(svg);
-        wave.append(button("导出波形图片",async()=>{
-          const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}),u=URL.createObjectURL(blob),image=new Image();
-          image.onload=()=>{const c=document.createElement("canvas");c.width=1800;c.height=(data.signals.length*125+20)*2;const g=c.getContext("2d");g.fillStyle="white";g.fillRect(0,0,c.width,c.height);g.drawImage(image,0,0,c.width,c.height);c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`sample-${r.id}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);});URL.revokeObjectURL(u);};image.onerror=()=>{wave.append(node("p","notice error","图片导出失败，核验结果和原始波形未改变。"));URL.revokeObjectURL(u);};image.src=u;
-        }));
+        wave.append(window.OpenYieldUI.waveform(data,r.id));
       }catch(e){wave.replaceChildren(node("p","notice error",`波形读取或绘图失败：${e.message}。不能据此解释为没有信号。`));}
     }
   }
