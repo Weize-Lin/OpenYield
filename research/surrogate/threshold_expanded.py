@@ -5,7 +5,7 @@ from pathlib import Path
 import contextlib,json,gzip,time,sys,subprocess,traceback,shutil
 import numpy as np
 import joblib
-R=Path('/home/shammy/projects/OpenYield-fusion');sys.path.insert(0,str(R))
+R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.surrogate import threshold_study as T
 from research.surrogate.common import file_sha,load_json,write_json,MEANS
 from yield_estimation.model_lib.paper_common import PaperRuntime,GaussianProposal
@@ -14,7 +14,7 @@ from yield_estimation.evaluation.research import InitializationInsufficient
 from yield_estimation.evaluation.algorithm_config import current_profile
 from yield_estimation.evaluation.common import IndependentProcess
 from yield_estimation.model_lib.MC import MC
-O=R/'outputs/threshold_expanded_v3_20261217';BUDGET=100000;SEEDS=list(range(2026112801,2026112821));CHECKS=[10000,20000,50000,100000]
+O=Path(os.environ.get('OPENYIELD_EXPANDED_OUTPUT',R/'outputs/threshold_expanded_v3_20261217'));BUDGET=100000;SEEDS=list(range(2026112801,2026112821));CHECKS=[10000,20000,50000,100000]
 
 class CompactBench:
     def __init__(self,model,budget):
@@ -121,6 +121,8 @@ def one(model,profile,seed,threshold,path,budget=BUDGET,compact=True):
 def prepare():
     old=load_json(T.O/'plan.json');profiles={n:current_profile(dict(id=n,algorithm=n,parameters={'sphere_batch':1024} if n in ['ais','acs','hscs'] else {},configuration_name='十万预算扩大初始化'),BUDGET) for n in T.NAMES}
     core={f:file_sha(R/f) for f in old['core_hashes']};assert core==old['core_hashes'];assert file_sha(T.BASE/'fixed_model.joblib')==T.SHA
+
+    if (O/'plan.json').exists():raise FileExistsError('Frozen plan exists; use run to resume, not prepare')
     O.mkdir(parents=True,exist_ok=True);plan=dict(budget=BUDGET,seeds=SEEDS,thresholds_v=old['thresholds_v'],profiles=profiles,core_hashes=core,model_sha=T.SHA,source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=R,text=True).strip(),runner_sha=file_sha(__file__),checkpoints=CHECKS,max_queries=30000000,storage='queries once + log densities/indicators and index; compressed native traces; no request/prediction duplicate arrays',mnis_prefix='pilot I; formal f divided by actual prefix q/f quota density; combine all contributing samples by their actual counts; prefixes of 100k trajectory, not independent 40%-pilot runs',xyce=0)
     write_json(O/'plan.json',plan);shutil.copy2(T.O/'references.json',O/'references.json');return plan
 

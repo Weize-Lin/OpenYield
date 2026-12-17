@@ -18,3 +18,9 @@ test('one-seed SD remains unknown',()=>assert.equal(ui.aggregate([[{cost:1,pfail
 test('default high-dimensional radii, standard deviations and cost batches remain explicit',()=>{
  assert.equal(ui.defaults.ais.gaussian_std_scale,.5);assert.equal(ui.defaults.acs.gaussian_per_round,512);assert.equal(ui.defaults.acs.target_per_round,128);assert.equal(ui.defaults.hscs.radii.length,15);assert.equal(ui.defaults.mc.batch_size,64);
 });
+
+test('large saved curves use binary staircase lookup and avoid argument spread limits',()=>{
+ const c=Array.from({length:5000},(_,i)=>({cost:i+1,pfail:i/5000}));
+ const all=ui.aggregate(Array.from({length:20},()=>c));assert.equal(all.length,5000);assert.ok(Math.abs(all.at(-1).pfail-c.at(-1).pfail)<1e-12);
+ assert.deepEqual(plain(ui.extent(Array.from({length:200000},(_,i)=>i),0,1)),[0,199999]);
+});

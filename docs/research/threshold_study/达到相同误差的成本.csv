@@ -1,0 +1,31 @@
+﻿group,algorithm,target_mean_relative_error_percent,earliest_grid_cost,subsequent_grid_points,stage_at_first,note
+A,mc,10,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,mc,20,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,mnis,10,10000,4,pilot_only_MC,all remaining observed budget checkpoints meet criterion
+A,mnis,20,10000,4,pilot_only_MC,all remaining observed budget checkpoints meet criterion
+A,ais,10,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,ais,20,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,acs,10,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,acs,20,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,hscs,10,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+A,hscs,20,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+B,mc,10,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+B,mc,20,10000,4,formal_available,all remaining observed budget checkpoints meet criterion
+B,mnis,10,10000,4,pilot_only_MC,all remaining observed budget checkpoints meet criterion
+B,mnis,20,10000,4,pilot_only_MC,all remaining observed budget checkpoints meet criterion
+B,ais,10,50000,2,formal_available,all remaining observed budget checkpoints meet criterion
+B,ais,20,50000,2,formal_available,all remaining observed budget checkpoints meet criterion
+B,acs,10,20000,3,formal_available,all remaining observed budget checkpoints meet criterion
+B,acs,20,20000,3,formal_available,all remaining observed budget checkpoints meet criterion
+B,hscs,10,20000,3,formal_available,all remaining observed budget checkpoints meet criterion
+B,hscs,20,20000,3,formal_available,all remaining observed budget checkpoints meet criterion
+C,mc,10,100000,1,formal_available,last point only; no sustained-speed claim
+C,mc,20,50000,2,formal_available,all remaining observed budget checkpoints meet criterion
+C,mnis,10,,0,,not reached on planned checkpoint grid
+C,mnis,20,10000,4,pilot_only_MC,all remaining observed budget checkpoints meet criterion
+C,ais,10,,0,,not reached on planned checkpoint grid
+C,ais,20,,0,,not reached on planned checkpoint grid
+C,acs,10,50000,2,formal_available,all remaining observed budget checkpoints meet criterion
+C,acs,20,20000,3,formal_available,all remaining observed budget checkpoints meet criterion
+C,hscs,10,100000,1,formal_available,last point only; no sustained-speed claim
+C,hscs,20,50000,2,formal_available,all remaining observed budget checkpoints meet criterion

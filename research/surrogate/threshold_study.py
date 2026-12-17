@@ -4,14 +4,14 @@ os.environ.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='
 from pathlib import Path
 import sys,json,csv,time,contextlib,subprocess,hashlib,shutil
 import numpy as np,joblib
-R=Path('/home/shammy/projects/OpenYield-fusion');sys.path.insert(0,str(R))
+R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.surrogate import predict as P
 from research.surrogate.common import MEANS,file_sha,write_json,load_json,wilson
 from yield_estimation.evaluation.common import IndependentProcess
 from yield_estimation.evaluation.algorithm_config import current_profile
 from yield_estimation.model_lib.MC import MC
-S=Path('/mnt/d/onedrive/文档/ChatGPT/Openyield/.sample_review/snm_surrogate_20261208/new_100000_20261208')
-BASE=S/'model_v3/fixed_response_method_checks';O=R/'outputs/threshold_study_v3_20261217'
+S=Path(os.environ.get('OPENYIELD_SURROGATE_DATA',R/'outputs/snm_surrogate_dataset'))
+BASE=S/'model_v3/fixed_response_method_checks';O=Path(os.environ.get('OPENYIELD_STUDY_OUTPUT',R/'outputs/threshold_study_v3_20261217'))
 SEEDS=list(range(2026112801,2026112805));NAMES=['mc','mnis','ais','acs','hscs'];SHA='9b358d5af4a969047232d1ff3c14fb490647631486609955d90a6f2fb9ce1ab6'
 def csvout(path,rows):
  if not rows:return

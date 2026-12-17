@@ -1,0 +1,63 @@
+{
+  "tasks": 300,
+  "estimated": 300,
+  "statuses": {
+    "complete": 120,
+    "budget_exhausted": 180
+  },
+  "max_queries": 30000000,
+  "actual_queries": 29953683,
+  "model_calculations": 29953683,
+  "controller_seconds": 1325.7,
+  "task_recorded_seconds": 1113.475492009,
+  "analysis_seconds": 86.93717377200005,
+  "model_sha": "9b358d5af4a969047232d1ff3c14fb490647631486609955d90a6f2fb9ce1ab6",
+  "core_unchanged": true,
+  "runner_sha": "eb8c2eef6a76d7455f394ccbf7ff7ba5d1d528cb67f1c5c7e04fa6ed9c8dfa3f",
+  "analysis_sha": "53d53215e271534ee81e902886348879ad75049cbdad9814dab4f34cd789df82",
+  "xyce": 0,
+  "seed_range": [
+    2026112801,
+    2026112820
+  ],
+  "recording_check": {
+    "prefix_math_checks": 4,
+    "production_storage_pairs": [
+      {
+        "algorithm": "mc",
+        "same_inputs": true,
+        "same_estimate": true,
+        "status": "complete",
+        "queries": 4000
+      },
+      {
+        "algorithm": "mnis",
+        "same_inputs": true,
+        "same_estimate": true,
+        "status": "complete",
+        "queries": 4000
+      },
+      {
+        "algorithm": "ais",
+        "same_inputs": true,
+        "same_estimate": true,
+        "status": "budget_exhausted",
+        "queries": 3712
+      },
+      {
+        "algorithm": "acs",
+        "same_inputs": true,
+        "same_estimate": true,
+        "status": "budget_exhausted",
+        "queries": 3712
+      },
+      {
+        "algorithm": "hscs",
+        "same_inputs": true,
+        "same_estimate": true,
+        "status": "budget_exhausted",
+        "queries": 3984
+      }
+    ]
+  }
+}

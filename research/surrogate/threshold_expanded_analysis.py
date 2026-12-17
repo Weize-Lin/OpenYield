@@ -7,7 +7,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-R=Path('/home/shammy/projects/OpenYield-fusion');sys.path.insert(0,str(R))
+R=Path(__file__).resolve().parents[2];sys.path.insert(0,str(R))
 from research.surrogate import threshold_expanded as E
 from research.surrogate.common import load_json,write_json,file_sha
 from research.surrogate.threshold_study import csvout,NAMES
@@ -51,7 +51,8 @@ for g in refs:
   bo={r['seed']:r for r in before};an={r['seed']:r for r in after};common=[s for s in bo if bo[s]['estimate'] is not None and an[s]['estimate'] is not None]
   paired.append(dict(group=g,algorithm=n,old_available=sum(r['estimate'] is not None for r in before),new_available=sum(r['estimate'] is not None for r in after),common_available=len(common),old_MRE_common_percent=float(np.mean([100*abs(bo[s]['estimate']-refs[g]['model_p'])/refs[g]['model_p'] for s in common])) if common else None,new_MRE_common_percent=float(np.mean([an[s]['relative_error_percent'] for s in common])) if common else None,old_mean_cost=float(np.mean([r['total_queries'] for r in before])),new_mean_cost=float(np.mean([r['total_queries'] for r in after]))))
 csvout(A/'原四种子前后配置对照.csv',paired)
-font_manager.fontManager.addfont('/mnt/c/Windows/Fonts/msyh.ttc');plt.rcParams.update({'font.family':font_manager.FontProperties(fname='/mnt/c/Windows/Fonts/msyh.ttc').get_name(),'axes.unicode_minus':False,'font.size':11})
+from research.surrogate.common import chinese_plot_family
+plt.rcParams.update({'font.family':chinese_plot_family(),'axes.unicode_minus':False,'font.size':11})
 colors=dict(zip(NAMES,['#606577','#6252f9','#0098b7','#9c5ed9','#be871b']));seedcolors=plt.get_cmap('tab20')(np.linspace(0,1,20))
 def averaged(g,n,relative=False):
  cs=[curves[g,n,s] for s in E.SEEDS if len(curves[g,n,s])]
@@ -96,12 +97,12 @@ text+=f'\n\n实际算法请求合计{sum(r["total_queries"] for r in rows):,}；
 text+='\n## 复跑\n\n```bash\ncd /home/shammy/projects/OpenYield-fusion\n/home/shammy/miniconda3/envs/openyield/bin/python -m research.surrogate.threshold_expanded run\n/home/shammy/miniconda3/envs/openyield/bin/python -m research.surrogate.threshold_expanded_analysis\n```\n执行入口跳过已有完整任务；发现半成品目录会停止而不覆盖或自动补跑。\n'
 (A/'扩大预算三门限结论.md').write_text(text,encoding='utf-8');write_json(A/'summary.json',dict(groups=summary,checkpoints=checks,efficiency=efficiency,rows=rows,total_queries=sum(r['total_queries'] for r in rows),model_queries=sum(r['model_queries'] for r in rows),task_seconds=sum(r['seconds'] for r in rows),analysis_seconds=time.perf_counter()-start,bytes=total_bytes,files=files))
 assert all(file_sha(R/f)==h for f,h in plan['core_hashes'].items())
-assert file_sha(R/'research/surrogate/threshold_expanded.py')==plan['runner_sha']
+assert file_sha((O/'execution_source/threshold_expanded.py') if (O/'execution_source/threshold_expanded.py').exists() else R/'research/surrogate/threshold_expanded.py')==plan['runner_sha']
 from research.surrogate.threshold_study import BASE,SHA,O as OLD_OUTPUT
 assert file_sha(BASE/'fixed_model.joblib')==SHA==plan['model_sha']
 assert load_json(O/'references.json')==load_json(OLD_OUTPUT/'references.json')
 for r in rows:
  if r['weight_max'] is not None:assert r['weight_max'] <= {'mc':1,'mnis':5,'ais':5,'acs':5,'hscs':10}[r['algorithm']]*(1+1e-10)
 print(json.dumps(summary,ensure_ascii=False,indent=2))
-D=Path('/mnt/d/onedrive/文档/ChatGPT/Openyield/.sample_review/threshold_study_20261217/expanded');D.mkdir(exist_ok=True);shutil.copytree(A,D/'analysis',dirs_exist_ok=True)
+D=Path(os.environ.get('OPENYIELD_STUDY_EXPORT',O/'delivery'));D.mkdir(exist_ok=True);shutil.copytree(A,D/'analysis',dirs_exist_ok=True)
 for filename in ['plan.json','references.json','recording_checks.json','controller.log']:shutil.copy2(O/filename,D/filename)

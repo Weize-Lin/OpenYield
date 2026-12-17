@@ -6,7 +6,8 @@ window.OpenYieldUI = (() => {
   const svgEl=(tag,attrs={},text)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!=null)e.textContent=text;return e;};
   const button=(text,fn)=>{const b=el("button",text,"secondary");b.type="button";b.addEventListener("click",fn);return b;};
   const pct=v=>Number.isFinite(v)?`${(100*v).toPrecision(5)}%`:"—";
-  function at(points,cost){let p=null;for(const x of points){if(x.cost>cost)break;p=x;}return p?.pfail;}
+  function at(points,cost){let lo=0,hi=points.length;while(lo<hi){const mid=(lo+hi)>>>1;if(points[mid].cost<=cost)lo=mid+1;else hi=mid;}return lo?points[lo-1].pfail:undefined;}
+  function extent(values,lo,hi){for(const v of values){if(v<lo)lo=v;if(v>hi)hi=v;}return [lo,hi];}
   function aggregate(curves){
     if(!curves.length || curves.some(c=>!c.length))return [];
     const lo=Math.max(...curves.map(c=>c[0].cost)),hi=Math.min(...curves.map(c=>c.at(-1).cost));
@@ -66,7 +67,7 @@ window.OpenYieldUI = (() => {
       const all=series(rows,state.mode,state.seed),visible=all.filter(s=>!state.hidden.has(s.key));
       legend.replaceChildren();all.forEach(s=>{const label=el("label",null,"legend-toggle"),check=el("input");check.type='checkbox';check.checked=!state.hidden.has(s.key);check.setAttribute('aria-label',`显示算法 ${s.name}`);
         check.addEventListener('change',()=>{check.checked?state.hidden.delete(s.key):state.hidden.add(s.key);draw();});label.style.setProperty('--series-color',s.color);label.append(check,el('span',s.name.toUpperCase()));legend.append(label);});
-      const raw=all.flatMap(s=>s.points);full=[Math.min(...raw.map(p=>p.cost),0),Math.max(...raw.map(p=>p.cost),1)];
+      const raw=all.flatMap(s=>s.points);full=extent(raw.map(p=>p.cost),0,1);
       const range=state.range||full,points=visible.flatMap(s=>s.points.filter(p=>p.cost>=range[0]&&p.cost<=range[1]));
       png.disabled=svgButton.disabled=!raw.length;
       if(!raw.length){host.querySelector('svg')?.remove();currentSvg=null;note.textContent='没有完整可用的保存曲线；缺失种子不会从均值中悄悄剔除。';return;}
@@ -74,7 +75,7 @@ window.OpenYieldUI = (() => {
       const bands=state.mode==='spread';let ys=points.flatMap(p=>bands&&p.sd!=null?[p.pfail-p.sd,p.pfail+p.sd]:[p.pfail]);
       if(ref)ys.push(ref.estimate,...(ref.interval||[]));
       ys=ys.filter(v=>Number.isFinite(v)&&(!state.log||v>0));
-      const vmin=state.log?Math.min(...ys,1):Math.min(...ys,0),vmax=Math.max(...ys,.00001);
+      const [vmin,vmax]=extent(ys,state.log?1:0,.00001);
       const ymin=state.log?Math.floor(Math.log10(vmin)):vmin, ymax=state.log?Math.ceil(Math.log10(vmax))+0.1:vmax*1.08;
       const yvalue=v=>state.log?Math.log10(v):v,span=(ymax-ymin)||1;
       const W=Math.max(300,Math.min(1040,host.clientWidth||1040)),mobile=W<600,H=mobile?500:520,left=mobile?52:76,right=W-(mobile?16:64),top=mobile?160:85,bottom=mobile?390:410,pw=right-left,ph=bottom-top,ticks=mobile?3:5;
@@ -168,7 +169,7 @@ window.OpenYieldUI = (() => {
       svg=svgEl('svg',{viewBox:`0 0 1040 ${height}`,xmlns:NS,role:'img','aria-label':`样本${id}自己的波形段${data.segment+1}，${data.axis_label||'时间'}单位${data.time_unit}，电压V`,'data-height':height,style:'background:white;font-family:Segoe UI,Microsoft YaHei,sans-serif'});
       svg.append(svgEl('rect',{x:0,y:0,width:1040,height,fill:'white'}));
       const X=t=>200+(t-range[0])/(range[1]-range[0]||1)*800;
-      signals.forEach((s,i)=>{const top=i*140+20,lo=Math.min(0,...s.values),hi=Math.max(1,...s.values),Y=v=>top+88-(v-lo)/(hi-lo||1)*68;
+      signals.forEach((s,i)=>{const top=i*140+20,[lo,hi]=extent(s.values,0,1),Y=v=>top+88-(v-lo)/(hi-lo||1)*68;
         const nodeLabel=svgEl('text',{x:10,y:top+38,fill:'#646c7b','font-size':11},s.node.length>27?'…'+s.node.slice(-26):s.node);nodeLabel.append(svgEl('title',{},s.node));
         svg.append(svgEl('text',{x:10,y:top+15,fill:'#343948','font-size':14},s.label),nodeLabel,svgEl('text',{x:10,y:top+60,fill:'#646c7b','font-size':12},'电压 / V'));
         for(let k=0;k<=2;k++){const v=lo+(hi-lo)*k/2;svg.append(svgEl('line',{x1:200,x2:1000,y1:Y(v),y2:Y(v),stroke:'#ececf3'}),svgEl('text',{x:190,y:Y(v)+4,'text-anchor':'end',fill:'#626977','font-size':12},v.toFixed(2)));}
@@ -185,5 +186,5 @@ window.OpenYieldUI = (() => {
     }draw();return root;
   }
   function mount(){document.getElementById('settings')?.addEventListener('input',preview);document.getElementById('settings')?.addEventListener('change',preview);preview();}
-  return {chart,aggregate,series,parameters,preview,mount,waveform,arrayDiagram,defaults:DEFAULTS};
+  return {chart,aggregate,series,extent,parameters,preview,mount,waveform,arrayDiagram,defaults:DEFAULTS};
 })();

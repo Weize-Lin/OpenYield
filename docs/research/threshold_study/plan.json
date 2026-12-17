@@ -1,0 +1,273 @@
+{
+  "budget": 100000,
+  "seeds": [
+    2026112801,
+    2026112802,
+    2026112803,
+    2026112804,
+    2026112805,
+    2026112806,
+    2026112807,
+    2026112808,
+    2026112809,
+    2026112810,
+    2026112811,
+    2026112812,
+    2026112813,
+    2026112814,
+    2026112815,
+    2026112816,
+    2026112817,
+    2026112818,
+    2026112819,
+    2026112820
+  ],
+  "thresholds_v": {
+    "A": 0.32765,
+    "B": 0.3128802900514582,
+    "C": 0.3037897957944045
+  },
+  "profiles": {
+    "mc": {
+      "id": "mc",
+      "algorithm": "mc",
+      "configuration_name": "十万预算扩大初始化",
+      "parameters": {
+        "batch_size": 64
+      },
+      "mode": "reference"
+    },
+    "mnis": {
+      "id": "mnis",
+      "algorithm": "mnis",
+      "configuration_name": "十万预算扩大初始化",
+      "parameters": {
+        "pilot_fraction": 0.4,
+        "center_blend": 0.4,
+        "target_fraction": 0.2,
+        "gaussian_std_scale": 1.0,
+        "batch_size": 1000
+      },
+      "mode": "variant",
+      "paper_settings": {
+        "pilot_fraction": 0.4,
+        "center_blend": 0.4,
+        "target_fraction": 0.2,
+        "gaussian_std_scale": 1.0,
+        "batch_size": 1000,
+        "search_rule": "target_pilot",
+        "formal_batch": 1000
+      },
+      "initial_batch": 1000,
+      "initial_failures": 1,
+      "estimation_batch": 1000
+    },
+    "ais": {
+      "id": "ais",
+      "algorithm": "ais",
+      "configuration_name": "十万预算扩大初始化",
+      "parameters": {
+        "centers": 128,
+        "sphere_batch": 1024,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "gaussian_std_scale": 0.5,
+        "gaussian_per_center": 4,
+        "target_per_round": 128
+      },
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 128,
+        "sphere_batch": 1024,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "gaussian_std_scale": 0.5,
+        "gaussian_per_center": 4,
+        "target_per_round": 128,
+        "method": "r_mixture",
+        "formal_batch": 640
+      },
+      "initial_batch": 1024,
+      "initial_failures": 128,
+      "estimation_batch": 640
+    },
+    "acs": {
+      "id": "acs",
+      "algorithm": "acs",
+      "configuration_name": "十万预算扩大初始化",
+      "parameters": {
+        "centers": 128,
+        "sphere_batch": 1024,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "cluster_starts": 5,
+        "max_clusters": 8,
+        "per_cluster": 16,
+        "gaussian_per_round": 512,
+        "target_per_round": 128
+      },
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 128,
+        "sphere_batch": 1024,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "cluster_starts": 5,
+        "max_clusters": 8,
+        "per_cluster": 16,
+        "gaussian_per_round": 512,
+        "target_per_round": 128,
+        "method": "balanced_mixture",
+        "formal_batch": 640
+      },
+      "initial_batch": 1024,
+      "initial_failures": 128,
+      "estimation_batch": 640
+    },
+    "hscs": {
+      "id": "hscs",
+      "algorithm": "hscs",
+      "configuration_name": "十万预算扩大初始化",
+      "parameters": {
+        "centers": 32,
+        "sphere_batch": 1024,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 64,
+        "cluster_starts": 5,
+        "search_batch": 20,
+        "search_relative_tolerance": 0.05,
+        "sphere_failure_fraction": 0.05,
+        "target_fraction": 0.1
+      },
+      "mode": "variant",
+      "paper_settings": {
+        "centers": 32,
+        "sphere_batch": 1024,
+        "radii": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0
+        ],
+        "formal_batch": 64,
+        "cluster_starts": 5,
+        "search_batch": 20,
+        "search_relative_tolerance": 0.05,
+        "sphere_failure_fraction": 0.05,
+        "target_fraction": 0.1
+      },
+      "initial_batch": 1024,
+      "initial_failures": 32,
+      "estimation_batch": 64
+    }
+  },
+  "core_hashes": {
+    "yield_estimation/model_lib/MC.py": "c4a45e0290f3efd351d226c94763dd5731e922918f0fff621c23c17d4dc2fba8",
+    "yield_estimation/model_lib/MNIS.py": "c362e43e35957d397dbc2ea9c4dce1f4976aab53feb9e6267e83a5ec853b3657",
+    "yield_estimation/model_lib/AIS.py": "3815ce7df2c354d97b67a7621ffd773af790ef802b6fae0b2e20b39159613552",
+    "yield_estimation/model_lib/ACS.py": "061ee7e84aac41e9f1c64499c563b951cac2e6f2f1ff0955750265079790b24f",
+    "yield_estimation/model_lib/HSCS.py": "772b68a116d2340acb4d6e4f1c4495830edb73907e8d0c3843ee980040160c33",
+    "yield_estimation/model_lib/paper_common.py": "e6d9455c2fc8a04c9f2a6b6fd578d17a4acb3d5958ff77636349c80cc3ecaa44",
+    "yield_estimation/evaluation/algorithm_config.py": "0b3aee3e5280597f872d2a6d6259a78277363d8dd790d29f6b9ef3856d40a4cf"
+  },
+  "model_sha": "9b358d5af4a969047232d1ff3c14fb490647631486609955d90a6f2fb9ce1ab6",
+  "source": "45454f74e2fe69ca4eac143937636c9c1d3bb0d8",
+  "runner_sha": "eb8c2eef6a76d7455f394ccbf7ff7ba5d1d528cb67f1c5c7e04fa6ed9c8dfa3f",
+  "checkpoints": [
+    10000,
+    20000,
+    50000,
+    100000
+  ],
+  "max_queries": 30000000,
+  "storage": "queries once + log densities/indicators and index; compressed native traces; no request/prediction duplicate arrays",
+  "mnis_prefix": "pilot I; formal f divided by actual prefix q/f quota density; combine all contributing samples by their actual counts; prefixes of 100k trajectory, not independent 40%-pilot runs",
+  "xyce": 0
+}

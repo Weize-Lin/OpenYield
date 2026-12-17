@@ -6,11 +6,12 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-R=Path('/home/shammy/projects/OpenYield-fusion');O=R/'outputs/threshold_study_v3_20261217';sys.path.insert(0,str(R))
+R=Path(__file__).resolve().parents[2];O=Path(os.environ.get('OPENYIELD_STUDY_OUTPUT',R/'outputs/threshold_study_v3_20261217'));sys.path.insert(0,str(R))
 from research.surrogate.common import load_json,write_json,file_sha
 from research.surrogate.threshold_study import csvout,NAMES,SEEDS
 start=time.perf_counter();A=O/'analysis';A.mkdir(exist_ok=True);plan=load_json(O/'plan.json');refs={r['group']:r for r in load_json(O/'references.json')}
-font_manager.fontManager.addfont('/mnt/c/Windows/Fonts/msyh.ttc');plt.rcParams.update({'font.family':font_manager.FontProperties(fname='/mnt/c/Windows/Fonts/msyh.ttc').get_name(),'axes.unicode_minus':False,'font.size':11})
+from research.surrogate.common import chinese_plot_family
+plt.rcParams.update({'font.family':chinese_plot_family(),'axes.unicode_minus':False,'font.size':11})
 colors=dict(zip(NAMES,['#606577','#6252f9','#0098b7','#9c5ed9','#be871b']));sc=['#347db2','#e28634','#54a269','#9867b4'];rows=[];curves={};curve_rows=[];weights=[]
 for g in refs:
  for name in NAMES:

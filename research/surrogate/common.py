@@ -40,3 +40,19 @@ def wilson(k,n):
     z=NormalDist().inv_cdf(.975);p=k/n;d=1+z*z/n
     c=(p+z*z/(2*n))/d;h=z*((p*(1-p)/n+z*z/(4*n*n))**.5)/d
     return [max(0.,c-h),min(1.,c+h)]
+
+
+def chinese_plot_family():
+    """Use an explicit font, an installed CJK font, or the WSL Windows font."""
+    import os
+    from matplotlib import font_manager
+    chosen=os.environ.get('OPENYIELD_PLOT_FONT')
+    candidates=([Path(chosen)] if chosen else [])+[Path('/mnt/c/Windows/Fonts/msyh.ttc')]
+    for path in candidates:
+        if path.is_file():
+            font_manager.fontManager.addfont(str(path))
+            return font_manager.FontProperties(fname=str(path)).get_name()
+    names={f.name for f in font_manager.fontManager.ttflist}
+    for name in ['Noto Sans CJK SC','WenQuanYi Zen Hei','Microsoft YaHei','SimHei']:
+        if name in names:return name
+    raise RuntimeError('Install a CJK font or set OPENYIELD_PLOT_FONT to a local font file')
