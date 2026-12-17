@@ -35,7 +35,7 @@ python -m research.learning_estimators.benchmark prepare --output outputs/learni
 python -m research.learning_estimators.benchmark verify --output outputs/learning_threshold_v3_20261217
 ```
 
-prepare只生成完整任务表和哈希，不执行。旧300逐任务冻结配置、摘要、曲线、输入与贡献文件哈希。新任务最初均not_started。源码修改状态必须为false才能执行；计划不能覆盖已有目录。
+prepare只生成完整任务表和哈希，不执行。旧300逐任务冻结配置、摘要、曲线、检查点和对应索引的内容哈希。原始参数/贡献大文件保留路径与大小，SHA留空，明确未在本次汇总复用中重读或重新全量核验；后续若重新计算逐点原始量，应再核对实际读取材料。新任务最初均not_started。源码修改状态必须为false才能执行；计划不能覆盖已有目录。
 
 资源确认后，使用对应plan.json的SHA-256，才执行：
 
