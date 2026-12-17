@@ -136,3 +136,6 @@ The main flow is YAML → `SRAM_CONFIG` → subcircuit factories → `Sram6TCore
 ### 统一实验运行与保存
 
 五算法使用同一调度和任务入口，正式平台只调用Xyce；预测模型仅供research目录内部研究；新任务默认完整无损压缩波形。见[运行框架、存储策略与使用说明](docs/research/framework_refactor/README.md)。
+
+
+新增方法的后台接入、论文差异及离线检查见[EFIAL/FUSIS/OPT研究说明](docs/research/new_estimators/README.md)。BI-BD对当前单工况比较不适用，详见该说明。

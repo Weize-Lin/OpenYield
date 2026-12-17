@@ -52,6 +52,12 @@ def make_algorithm(name,seed,settings,bench):
     from yield_estimation.model_lib.HSCS import HSCS
     means=np.asarray(MEANS);target=IndependentProcess(means,.05,seed)
     bounds=np.vstack([means+8*target.sigma,means-8*target.sigma])
+    if name in ('efial','fusis','opt'):
+        from importlib import import_module
+        cls=getattr(import_module('yield_estimation.model_lib.'+name.upper()),name.upper())
+        a=cls(target,bench,seed=seed,operation='hold_snm')
+        a.paper_settings=settings;a.indicator=lambda y:np.asarray(y)<THRESHOLD_V;bench.algorithm=a
+        return a
     if name=='mnis':a=MNIS(bench,target,18,means,.01,1,32,64,10,.24,1,seed,IS_bound_on=False,
         target=(0,0),operation='hold_snm',initialization_bounds=bounds,proposal_variance=target.sigma**2)
     elif name=='ais':a=AIS(target,bench,1,False,18,initial_failed_data_num=32,sample_num_each_sphere=128,
@@ -99,12 +105,15 @@ def run_one(model,model_hash,profile,seed,budget,output):
     total=float(logsumexp(logs)) if logs else -np.inf
     estimate=(float(np.exp(total-math.log(formal))) if np.isfinite(total) else 0.) if formal else None
     largest=float(np.exp(np.max(logs)-total)) if np.isfinite(total) else None
-    row=dict(algorithm=profile['algorithm'],seed=seed,status=status,error=error,estimate=estimate,
+    partial_estimate=estimate
+    if profile['algorithm'] in ('efial','fusis','opt') and status=='error':estimate=None
+    row=dict(partial_estimate=partial_estimate,algorithm=profile['algorithm'],seed=seed,status=status,error=error,estimate=estimate,
         algorithm_source_revision=source,algorithm_source_modified=dirty,
         backend='predicted_snm',model_sha256=model_hash,formal_samples=formal,
         algorithm_parameter_queries=getattr(a,'submitted_samples',0),model_requested_rows=bench.requested,
         actual_model_calculations=bench.computed,cache_enabled=False,xyce_processes=0,
         target_zero_queries=getattr(a,'zero_target_samples',0),phase_queries=getattr(a,'phase_samples',{}),
+        algorithm_internal_model=getattr(a,'model_metrics',None),
         largest_contribution_fraction=largest,wall_seconds=time.perf_counter()-started,prediction_seconds=bench.seconds)
     write_json(output/'run_summary.json',row);write_json(output/'prediction_calls.json',bench.calls)
     return row

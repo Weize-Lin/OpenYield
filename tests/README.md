@@ -82,3 +82,12 @@ python -m unittest discover -s workbench/fusion/tests -p test_saved_operations.p
 ```
 
 它覆盖动态目标/供电、读写/裕量分路、温度来源、RES实际行和名义模型快照。不是新的电路仿真或算法精度证据。
+
+
+## New learned estimators (CPU, no Xyce)
+
+```bash
+python -m yield_estimation.evaluation.check_learning_estimators
+```
+
+The public check generates its own 18-dimensional analytic data. It does not require private experiment outputs, a v3 artifact, or waveform files. `torch`, `scikit-learn` and `nflows` are needed; optional versions are in `research/learning_estimators/requirements.txt`. Source-trajectory comparison is a separate research check: see `docs/research/new_estimators/README.md`.

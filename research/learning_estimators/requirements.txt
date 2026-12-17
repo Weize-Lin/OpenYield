@@ -1,0 +1,5 @@
+# Optional learned-estimator dependencies; keep the base platform independent.
+# Versions actually checked on Python 3.9 / CPU.
+torch==2.8.0
+scikit-learn==1.6.1
+nflows==0.14

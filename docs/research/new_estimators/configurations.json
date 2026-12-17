@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "experiment": {
+    "case": "sram_6t_hold_snm",
+    "corner": "TT",
+    "vdd": 1,
+    "temperature_c": 27,
+    "relative_std": 0.05,
+    "u0_positive": true,
+    "batch_size": 64,
+    "threshold_mv": 327.65,
+    "circuit": {
+      "array": [
+        1,
+        1,
+        false
+      ],
+      "target": [
+        0,
+        0
+      ],
+      "cell_type": "SRAM_6T_CELL",
+      "cell_6t": null,
+      "operation": "hold_snm",
+      "variation_mode": "custom",
+      "real_cell_mode": 0,
+      "w_rc": true,
+      "interconnect_config": null
+    }
+  },
+  "budget_unit": "algorithm_draws",
+  "budget_per_algorithm": 100000,
+  "max_algorithm_draws": 100000,
+  "seeds": [
+    2026112801,
+    2026112802,
+    2026112803,
+    2026112804,
+    2026112805,
+    2026112806,
+    2026112807,
+    2026112808,
+    2026112809,
+    2026112810,
+    2026112811,
+    2026112812,
+    2026112813,
+    2026112814,
+    2026112815,
+    2026112816,
+    2026112817,
+    2026112818,
+    2026112819,
+    2026112820
+  ],
+  "estimators": [
+    {
+      "id": "efial",
+      "algorithm": "efial",
+      "configuration_name": "固定源码工程适配",
+      "parameters": {}
+    },
+    {
+      "id": "fusis",
+      "algorithm": "fusis",
+      "configuration_name": "固定源码工程适配",
+      "parameters": {
+        "batch_size": 1000
+      }
+    },
+    {
+      "id": "opt",
+      "algorithm": "opt",
+      "configuration_name": "固定源码工程适配",
+      "parameters": {}
+    }
+  ],
+  "storage": {
+    "mode": "full",
+    "compress_waveforms": true
+  },
+  "layout": "runs_v2"
+}

@@ -124,6 +124,9 @@ def result_row(profile, seed, folder, algorithm, code, summary):
                 detail=summary.get("detail", summary.get("error")),
                 run=f"{folder.as_posix()}/{algorithm}", process_log=f"{folder.as_posix()}/process.log")
 
+    model=summary.get('algorithm_internal_model') or {}
+    for field in ['training_calls','training_rows_processed','training_seconds','prediction_rows','prediction_seconds']:
+        result['algorithm_model_'+field]=model.get(field)
     return result
 
 

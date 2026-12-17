@@ -200,7 +200,7 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
     recorder_type = services.get('RecordedAccessTestbench', RecordedAccessTestbench)
     fingerprint = services.get('xyce_fingerprint', xyce_fingerprint)
     revision_reader = services.get('source_revision', source_revision)
-    if algorithm_name not in ("mnis", "ais", "acs", "hscs"):
+    if algorithm_name not in ("mnis", "ais", "acs", "hscs", "efial", "fusis", "opt"):
         raise ValueError("Choose mnis, ais, acs or hscs")
     if not math.isfinite(proposal_variance) or proposal_variance <= 0:
         raise ValueError("proposal variance must be positive and finite")
@@ -291,6 +291,10 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
             algorithm = ACS(recorder, len(means), 1, False, target, proposal_variance,
                             initial_failures, initial_batch, estimation_batch, 10, config["seed"],
                             initialization_bounds=bounds)
+        elif algorithm_name in ('efial','fusis','opt'):
+            from importlib import import_module
+            cls=getattr(import_module('yield_estimation.model_lib.'+algorithm_name.upper()),algorithm_name.upper())
+            algorithm=cls(target,recorder,seed=config['seed'],operation=operation,target_cell=options['target'])
         else:
             search_origin = config.get("hscs_search_origin", "legacy")
             algorithm = HSCS(target, recorder, means, len(means), g_var_num=proposal_variance,
@@ -327,12 +331,13 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
     if not getattr(algorithm,"paper_runtime",None):
         for i, record in enumerate(getattr(algorithm,"request_records",[])):
             np.savez_compressed(output/f"request_{i:04d}.npz",**record)
+    summary["algorithm_internal_model"]=getattr(algorithm,"model_metrics",None)
     runtime=getattr(algorithm,"paper_runtime",None)
     if runtime:
         summary["method_basis"]=runtime.basis
         stops=[row for row in runtime.trace if row['event']=='stop']
         summary['method_stop_reason']=stops[-1]['reason'] if stops else None
-        summary['formal_sample_count_policy']='completed formal batches only; initialization/search excluded'
+        summary['formal_sample_count_policy']='target pilot plus completed formal batches; pilot counted once' if algorithm_name in ('efial','fusis','opt') else 'completed formal batches only; initialization/search excluded'
         summary['stopping_scope']='fixed budget cap; data-dependent inability to construct next distribution is retained, no unbiasedness/CI claim for stopped runs'
         summary["algorithm"]="sourced_"+runtime.name.upper()
         summary["method_adaptations"]=["affine process coordinates and original positive-u0 target", "fixed total cost with whole-batch rejection", "charged center recheck", "descriptive contribution error; no precision stopping"]
@@ -370,6 +375,15 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
             stats.update(log_domain_pfail=None, log10_pfail=None, numeric_status="incomplete_formal_quota")
             if status != "error":
                 status = "incomplete"
+    if algorithm_name in ('efial','fusis','opt'):
+        summary['formal_samples']=sum(len(rec['samples']) for rec in records if rec.get('stage')!='pilot' and rec['status']=='evaluated')
+        summary['contributing_samples']=stats['estimation_draws_evaluated']
+        stats['pilot_draws_evaluated']=sum(len(rec['samples']) for rec in records if rec.get('stage')=='pilot' and rec['status']=='evaluated')
+        stats['contributing_draws_evaluated']=summary['contributing_samples']
+        stats['estimation_draws_evaluated']=summary['formal_samples']
+        stats['supported_estimation_draws']=sum(int(rec['support'].sum()) for rec in records if rec.get('stage')!='pilot' and rec['status']=='evaluated')
+        summary['target_mixture_draws']=sum(int(rec.get('from_target',np.zeros(len(rec['samples']),bool)).sum()) for rec in records if rec.get('stage')!='pilot' and rec['status']=='evaluated')
+        summary['method_adaptations']=['configured positive-u0 target pilot contributes once', 'source fixed-budget engineering adaptation; paper differences documented', 'trained proposal density frozen before current batch', 'nonfinite/failed batches retained; no filtering or clipping']
     if research:
         summary["research_cost"] = research.ledger(algorithm)
         if status == "budget_stopped" and stats["numeric_status"] == "no_estimation":
@@ -438,7 +452,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument('--algorithm',choices=('mc','mnis','ais','acs','hscs'),default='mc')
+    parser.add_argument('--algorithm',choices=('mc','mnis','ais','acs','hscs','efial','fusis','opt'),default='mc')
     parser.add_argument('--initial-batch',type=int,default=2)
     parser.add_argument('--initial-failures',type=int,default=1)
     parser.add_argument('--estimation-batch',type=int,default=1)

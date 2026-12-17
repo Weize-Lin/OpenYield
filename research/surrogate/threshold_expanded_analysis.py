@@ -96,7 +96,8 @@ for g in refs:
 text+=f'\n\n实际算法请求合计{sum(r["total_queries"] for r in rows):,}；实际模型计算{sum(r["model_queries"] for r in rows):,}；任务记录运行时间合计{sum(r["seconds"] for r in rows):.1f}秒。当前实验输出{files}文件、{total_bytes/1024**3:.3f}GiB（不含后续报告本身）；Xyce为0。\n'
 text+='\n## 复跑\n\n```bash\ncd /home/shammy/projects/OpenYield-fusion\n/home/shammy/miniconda3/envs/openyield/bin/python -m research.surrogate.threshold_expanded run\n/home/shammy/miniconda3/envs/openyield/bin/python -m research.surrogate.threshold_expanded_analysis\n```\n执行入口跳过已有完整任务；发现半成品目录会停止而不覆盖或自动补跑。\n'
 (A/'扩大预算三门限结论.md').write_text(text,encoding='utf-8');write_json(A/'summary.json',dict(groups=summary,checkpoints=checks,efficiency=efficiency,rows=rows,total_queries=sum(r['total_queries'] for r in rows),model_queries=sum(r['model_queries'] for r in rows),task_seconds=sum(r['seconds'] for r in rows),analysis_seconds=time.perf_counter()-start,bytes=total_bytes,files=files))
-assert all(file_sha(R/f)==h for f,h in plan['core_hashes'].items())
+from research.surrogate.common import verify_historical_sources
+write_json(A/'source_verification.json',verify_historical_sources(R,plan['core_hashes'],plan['source']))
 assert file_sha((O/'execution_source/threshold_expanded.py') if (O/'execution_source/threshold_expanded.py').exists() else R/'research/surrogate/threshold_expanded.py')==plan['runner_sha']
 from research.surrogate.threshold_study import BASE,SHA,O as OLD_OUTPUT
 assert file_sha(BASE/'fixed_model.joblib')==SHA==plan['model_sha']

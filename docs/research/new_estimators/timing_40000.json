@@ -1,0 +1,8 @@
+{
+  "rows": 40000,
+  "train_seconds": 111.980530011,
+  "predict_2000_seconds": 0.5133111969999931,
+  "predict_100_single_seconds": 0.056170416999989925,
+  "peak_rss_KiB": 672212,
+  "scope": "CPU synthetic timing; no fixed-v3/circuit query"
+}

@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 
-ESTIMATORS = ("mc", "mnis", "ais", "acs", "hscs", "upload")
+ESTIMATORS = ("mc", "mnis", "ais", "acs", "hscs", "efial", "fusis", "opt", "upload")
 
 
 def require_keys(value, allowed, label):
@@ -54,7 +54,7 @@ def normalize_estimator(estimator, base_directory, budget):
         if result.get("mode") != "uploaded" or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
             raise ValueError("An uploaded estimator needs mode=uploaded and a valid plugin_sha256")
         return result
-    if "parameters" in result or "configuration_name" in result:
+    if "parameters" in result or "configuration_name" in result or name in ("efial","fusis","opt"):
         from .algorithm_config import current_profile
         return current_profile(result, budget)
     if "plugin_sha256" in result:

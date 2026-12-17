@@ -56,3 +56,16 @@ def chinese_plot_family():
     for name in ['Noto Sans CJK SC','WenQuanYi Zen Hei','Microsoft YaHei','SimHei']:
         if name in names:return name
     raise RuntimeError('Install a CJK font or set OPENYIELD_PLOT_FONT to a local font file')
+
+
+def verify_historical_sources(root, manifest, revision):
+    """Verify saved execution bytes, even when the live checkout has evolved."""
+    import subprocess
+    root=Path(root);result={}
+    for rel,digest in manifest.items():
+        if file_sha(root/rel)==digest:
+            result[rel]='current checkout matches executed bytes';continue
+        data=subprocess.check_output(['git','show',str(revision)+':'+rel],cwd=root)
+        if hashlib.sha256(data).hexdigest()!=digest:raise ValueError('Historical source mismatch: '+rel)
+        result[rel]='verified Git blob at recorded revision; current checkout differs'
+    return result

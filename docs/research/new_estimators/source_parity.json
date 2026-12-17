@@ -1,0 +1,33 @@
+[
+  {
+    "algorithm": "efial",
+    "rows": 1000,
+    "charged_old": 1000,
+    "max_z_difference": 6.8833827526759706e-15,
+    "max_contribution_difference": 2.4702462297909733e-15,
+    "compatibility_parameters": {
+      "pilot_batch_size": 100
+    },
+    "compared": "all pilot/formal inputs and contributions; source clipping not used as expected answer"
+  },
+  {
+    "algorithm": "fusis",
+    "rows": 1000,
+    "charged_old": 1000,
+    "max_z_difference": 2.964295475749168e-14,
+    "max_contribution_difference": 5.551115123125783e-15,
+    "compatibility_parameters": {
+      "pilot_batch_size": 100,
+      "validation_fraction": 0.0
+    },
+    "compared": "all pilot/formal inputs and contributions; source clipping not used as expected answer"
+  },
+  {
+    "algorithm": "opt",
+    "scope": "learned MAF library initialization and sampler/density primitive",
+    "rows": 24,
+    "identical_samples": true,
+    "identical_log_density": true,
+    "default_identity_initialization_is_intentional_difference": true
+  }
+]

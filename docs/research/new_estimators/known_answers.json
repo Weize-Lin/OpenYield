@@ -1,0 +1,134 @@
+[
+  {
+    "algorithm": "efial",
+    "case": "single",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/efial_single_ba4a8480",
+    "analytic_probability": 0.022750131948179195,
+    "estimate": 0.02530002793661251,
+    "absolute_error": 0.0025498959884333143,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "efial",
+    "case": "multiple",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/efial_multiple_ba4a8480",
+    "analytic_probability": 0.04550026389635839,
+    "estimate": 0.05261039663545425,
+    "absolute_error": 0.007110132739095859,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "efial",
+    "case": "nonlinear",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/efial_nonlinear_ba4a8480",
+    "analytic_probability": 0.011108996538242306,
+    "estimate": 0.008650760377541799,
+    "absolute_error": 0.0024582361607005075,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "efial",
+    "case": "rare",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/efial_rare_ba4a8480",
+    "analytic_probability": 0.001,
+    "estimate": 0.0012887278978061117,
+    "absolute_error": 0.0002887278978061117,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "fusis",
+    "case": "single",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/fusis_single_ba4a8480",
+    "analytic_probability": 0.022750131948179195,
+    "estimate": 0.022767849469767214,
+    "absolute_error": 1.771752158801973e-05,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "fusis",
+    "case": "multiple",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/fusis_multiple_ba4a8480",
+    "analytic_probability": 0.04550026389635839,
+    "estimate": 0.042722113202661775,
+    "absolute_error": 0.002778150693696614,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "fusis",
+    "case": "nonlinear",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/fusis_nonlinear_ba4a8480",
+    "analytic_probability": 0.011108996538242306,
+    "estimate": 0.011743491554367269,
+    "absolute_error": 0.000634495016124963,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "fusis",
+    "case": "rare",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/fusis_rare_ba4a8480",
+    "analytic_probability": 0.001,
+    "estimate": 0.0005000000000000001,
+    "absolute_error": 0.0004999999999999999,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "opt",
+    "case": "single",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/opt_single_ba4a8480",
+    "analytic_probability": 0.022750131948179195,
+    "estimate": 0.02211308338072832,
+    "absolute_error": 0.0006370485674508757,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "opt",
+    "case": "multiple",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/opt_multiple_ba4a8480",
+    "analytic_probability": 0.04550026389635839,
+    "estimate": 0.04576197955629564,
+    "absolute_error": 0.0002617156599372533,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "opt",
+    "case": "nonlinear",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/opt_nonlinear_ba4a8480",
+    "analytic_probability": 0.011108996538242306,
+    "estimate": 0.008922128062444083,
+    "absolute_error": 0.0021868684757982235,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  },
+  {
+    "algorithm": "opt",
+    "case": "rare",
+    "execution_source_sha256": "ba4a8480286d0ab83606e0d11269e90e0a355184d8a840c22c265b60efa8fa45",
+    "relative_output": "outputs/new_estimators_software_20261217/opt_rare_ba4a8480",
+    "analytic_probability": 0.001,
+    "estimate": 0.0004701605727653958,
+    "absolute_error": 0.0005298394272346043,
+    "queries": 2000,
+    "scope": "finite-budget observation; not a universal accuracy or unbiasedness proof"
+  }
+]

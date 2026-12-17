@@ -101,15 +101,17 @@ def one(model,profile,seed,threshold,path,budget=BUDGET,compact=True):
             checks=[dict(requested_cost=k,**mnis_prefix(a,records,k)) for k in CHECKS if k<=getattr(a,'submitted_samples',0)]
         else:
             import csv
-            curve=[dict(cost=int(v['charged_draws']),estimate=float(v['pfail'])) for v in csv.DictReader((path/'paper_estimates.csv').open()) if v['pfail'] not in ('','None')]
-            assert np.isclose(curve[-1]['estimate'],estimate,rtol=1e-9,atol=1e-14)
+            curve=[dict(cost=int(v['charged_draws']),estimate=float(v['pfail'])) for v in csv.DictReader((path/'paper_estimates.csv').open()) if v['pfail'] not in ('','None')] if (path/'paper_estimates.csv').exists() else []
+            if curve:assert np.isclose(curve[-1]['estimate'],estimate,rtol=1e-9,atol=1e-14)
     else:estimate=None
     if name!='mnis' or not checks:
         checks=[]
         for k in CHECKS:
             valid=[v for v in curve if v['cost']<=k];checks.append(dict(requested_cost=k,**(valid[-1] if valid else dict(cost=None,estimate=None))))
+    partial_estimate=estimate
+    if name in ('efial','fusis','opt') and status=='error':estimate=None
     initialization=load_json(path/'initialization.json') if (path/'initialization.json').exists() else {};phase=getattr(a,'phase_samples',{'estimation':b.requested})
-    row=dict(algorithm=name,seed=seed,status=status,error=error,estimate=estimate,total_queries=getattr(a,'submitted_samples',b.requested),model_queries=b.requested,phase_queries=phase,contributing_samples=sum(len(r['samples']) for r in records) if records else (b.requested if name=='mc' else 0),formal_samples=sum(len(r['samples']) for r in records if r.get('stage')!='pilot') if records else (b.requested if name=='mc' else 0),initial_failed_candidates=initialization.get('found_failed_candidates'),weights=weights,seconds=time.perf_counter()-start,prediction_seconds=b.seconds,xyce=0)
+    row=dict(partial_estimate=partial_estimate,algorithm=name,seed=seed,status=status,error=error,estimate=estimate,total_queries=getattr(a,'submitted_samples',b.requested),model_queries=b.requested,phase_queries=phase,contributing_samples=sum(len(r['samples']) for r in records) if records else (b.requested if name=='mc' else 0),formal_samples=sum(len(r['samples']) for r in records if r.get('stage')!='pilot') if records else (b.requested if name=='mc' else 0),initial_failed_candidates=initialization.get('found_failed_candidates'),weights=weights,seconds=time.perf_counter()-start,prediction_seconds=b.seconds,xyce=0,algorithm_internal_model=getattr(a,'model_metrics',None))
     # Preserve native initialization and trace content, compressed; original older experiments unchanged.
     for f in [path/'initialization.json',path/'paper_trace.jsonl']:
         if f.exists():

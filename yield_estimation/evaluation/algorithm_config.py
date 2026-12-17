@@ -10,10 +10,11 @@ import math
 
 
 def normalize_parameters(name, parameters):
-    if name not in ('mc', 'mnis', 'ais', 'acs', 'hscs'):
-        raise ValueError('Choose mc, mnis, ais, acs or hscs')
+    if name not in ('mc', 'mnis', 'ais', 'acs', 'hscs', 'efial', 'fusis', 'opt'):
+        raise ValueError('Choose mc, mnis, ais, acs, hscs, efial, fusis or opt')
     module = importlib.import_module('yield_estimation.model_lib.' + name.upper())
     defaults = deepcopy(module.DEFAULT_PARAMETERS)
+    if name in ('efial','fusis','opt'):return module.normalize_parameters(parameters)
     if not isinstance(parameters, dict):
         raise ValueError('parameters must be an object')
     unknown = set(parameters) - set(defaults)
@@ -54,6 +55,8 @@ def execution_settings(name, parameters):
     elif name == 'acs':
         settings.update(method='balanced_mixture', formal_batch=settings['gaussian_per_round']
                         + settings['target_per_round'])
+    elif name in ('efial','fusis','opt'):
+        settings['formal_batch']=settings['batch_size']
     return settings
 
 
@@ -74,7 +77,7 @@ def current_profile(profile, budget):
     if name != 'mc':
         settings = execution_settings(name, parameters)
         result.update(paper_settings=settings,
-                      initial_batch=settings.get('sphere_batch', settings.get('batch_size')),
+                      initial_batch=settings.get('pilot_batch_size',settings.get('sphere_batch', settings.get('batch_size'))),
                       initial_failures=settings.get('centers', 1),
                       estimation_batch=settings['formal_batch'])
     for key in ('mode', 'paper_settings', 'initial_batch', 'initial_failures', 'estimation_batch'):
@@ -99,7 +102,10 @@ def report_lines(summary):
              f"正式样本：{summary['diagnostics']['estimation_draws_evaluated']}",
              "", "## 实际配置", "", "```json",
              json.dumps(parameters, ensure_ascii=False, indent=2), "```", ""]
-    if 'pilot_fraction' in parameters:
+    if summary.get('algorithm_internal_model') is not None:
+        lines += [f"目标工艺先导：{summary['diagnostics']['pilot_draws_evaluated']}；正式样本：{summary['formal_samples']}；共同贡献分母：{summary['contributing_samples']}。",
+                  '先导与正式贡献各计一次；每轮分布冻结后计算密度，再更新模型。训练和内部预测成本另记。']
+    elif 'pilot_fraction' in parameters:
         lines += [f"先导样本：{summary['diagnostics']['pilot_draws_evaluated']}；"
                   f"最终贡献分母：{summary['contributing_samples']}；"
                   f"正式样本中来自目标工艺：{summary['target_mixture_draws']}。",
@@ -108,4 +114,8 @@ def report_lines(summary):
         lines += ["初始化、复测和搜索计入预算；正式样本按产生它们的当轮混合分布计算f/g。"]
     lines += ["", "run_config.json保存本次完整配置；estimation_*.npz保存参数、测量、阶段和密度；"
               "paper_trace.jsonl保存选点和更新过程。"]
+    if summary.get('algorithm_internal_model') is not None:
+        lines += ["", "## 算法内部模型", json.dumps(summary['algorithm_internal_model'],ensure_ascii=False,indent=2)]
+    if parameters.get('surrogate_backend'):
+        lines += ["FUSIS使用软概率名义稳态目标与有限MH链；未宣称链样本是精确独立抽样。独立验证留出不参与拟合。"]
     return lines

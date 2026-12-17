@@ -1,0 +1,18 @@
+[
+  {
+    "rows": 4000,
+    "failed": 726,
+    "train_seconds": 3.153475727000014,
+    "predict_2000_seconds": 0.07407166699999834,
+    "peak_rss_KiB": 383876,
+    "scope": "CPU synthetic timing probe; not v3 or circuit evidence"
+  },
+  {
+    "rows": 10000,
+    "failed": 1854,
+    "train_seconds": 5.296037084999995,
+    "predict_2000_seconds": 0.17472957199998973,
+    "peak_rss_KiB": 497204,
+    "scope": "CPU synthetic timing probe; not v3 or circuit evidence"
+  }
+]
