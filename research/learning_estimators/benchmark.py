@@ -25,7 +25,9 @@ def prepare(output,old):
                 else:
                     d=old/'runs'/group/name/str(seed);summary=load_json(d/'run_summary.json');config=load_json(d/'run_config.json')
                     if summary['estimate'] is None or summary['status'] not in ('complete','budget_exhausted') or config['threshold_v']!=threshold or config['seed']!=seed or config['budget']!=100000 or config['profile']!=base['profiles'][name] or config['model_sha']!=base['model_sha']:raise ValueError('Old task conditions differ: '+str(d))
-                    row.update(action='reuse',directory=str(d),files={n:file_sha(d/n) for n in ('run_summary.json','run_config.json','curve.csv','checkpoints.json','contributions.npz','queries.npz','query_index.json','contribution_index.json.gz')})
+                    native_files=['run_summary.json','run_config.json','curve.csv','checkpoints.json','queries.npz','query_index.json']
+                    if name!='mc':native_files+=['contributions.npz','contribution_index.json.gz']
+                    row.update(action='reuse',directory=str(d),contribution_policy='unit target-MC indicators from queries' if name=='mc' else 'saved IS densities and query mapping',files={n:file_sha(d/n) for n in native_files})
                 tasks.append(row)
     hashes={str(f.relative_to(R)):file_sha(f) for folder in ('yield_estimation','research/surrogate','research/learning_estimators') for f in (R/folder).rglob('*.py')}
     import torch,sklearn,scipy,numpy,importlib.metadata
