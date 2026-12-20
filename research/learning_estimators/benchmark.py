@@ -7,7 +7,7 @@ from research.surrogate.common import file_sha,load_json,write_json,verify_files
 from research.surrogate import threshold_expanded as E
 from research.surrogate import threshold_study as T
 from yield_estimation.evaluation.algorithm_config import current_profile
-from yield_estimation.evaluation._process_limits import run_limited
+from yield_estimation.evaluation._process_limits import run_limited,forward_termination
 R=Path(__file__).resolve().parents[2]
 
 def prepare(output,old):
@@ -56,7 +56,7 @@ def worker(output,identifier):
     result['source_revision']=plan['source'];result['backend']='fixed_v3_prediction';result['model_sha']=plan['model_sha']
     write_json(output/task['relative_output']/'run_summary.json',result)
 
-def run(output,approval):
+def _run(output,approval):
     if approval!=file_sha(output/'plan.json'):raise ValueError('Approval hash does not identify this frozen plan')
     plan=verify(output);limits=plan['resources']
     if shutil.disk_usage(output).free<limits['min_start_free_bytes']:raise ValueError('Start disk reserve not met')
@@ -65,7 +65,12 @@ def run(output,approval):
         if item['state'].startswith('not_started_after_') or item['state']=='not_started_resource_limit':item['state']='not_started'
         elif item['state']=='running':item['state']='interrupted_previous_controller'
     write_json(output/'task_status.json',state)
-    byid={t['id']:t for t in state};deadline=time.monotonic()+limits['total_timeout_seconds'];interrupted=False
+    byid={t['id']:t for t in state}
+    clock_file=output/'execution_clock.json'
+    if not clock_file.exists():
+        write_json(clock_file,dict(started_epoch=time.time(),deadline_epoch=time.time()+limits['total_timeout_seconds'],scope='one wall-clock deadline across controller resumes; paused time counts'))
+    clock=load_json(clock_file)
+    deadline=time.monotonic()+max(0.,clock['deadline_epoch']-time.time());interrupted=False
     for task in plan['tasks']:
         if task['action']!='new':continue
         entry=byid[task['id']]
@@ -89,7 +94,12 @@ def run(output,approval):
         for item in state:
             if item['state']=='not_started':item['state']='not_started_after_cancel'
         write_json(output/'task_status.json',state)
+    write_json(output/'task_status.json',state)
     print('STATUS',str(output/'task_status.json'),flush=True)
+
+def run(output,approval):
+    with forward_termination(True):
+        return _run(output,approval)
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('action',choices=('prepare','verify','run','worker'));p.add_argument('--output',type=Path,required=True);p.add_argument('--reuse',type=Path,default=E.O);p.add_argument('--approval-sha');p.add_argument('--task');a=p.parse_args();out=a.output.resolve()

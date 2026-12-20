@@ -164,8 +164,15 @@ class LearningChecks(unittest.TestCase):
             write_json(d/'plan.json',plan);write_json(d/'task_status.json',[dict(id=n,state='not_started') for n in ('a','b','c')])
             with patch.object(B,'verify',return_value=plan),patch.object(B,'run_limited',side_effect=KeyboardInterrupt),contextlib.redirect_stdout(__import__('io').StringIO()):B.run(d,file_sha(d/'plan.json'))
             state=json.loads((d/'task_status.json').read_text());self.assertEqual([v['state'] for v in state],['cancelled','not_started_after_cancel','not_started_after_cancel'])
+            clock=json.loads((d/'execution_clock.json').read_text())
             with patch.object(B,'verify',return_value=plan),patch.object(B,'run_limited',return_value=(124,'task_timeout')),contextlib.redirect_stdout(__import__('io').StringIO()):B.run(d,file_sha(d/'plan.json'))
             state=json.loads((d/'task_status.json').read_text());self.assertEqual([v['state'] for v in state],['cancelled','task_timeout','task_timeout'])
+            self.assertEqual(json.loads((d/'execution_clock.json').read_text()),clock)
+            clock['deadline_epoch']=0.;write_json(d/'execution_clock.json',clock)
+            write_json(d/'task_status.json',[dict(id=n,state='not_started') for n in ('a','b','c')])
+            with patch.object(B,'verify',return_value=plan),patch.object(B,'run_limited') as invoke,contextlib.redirect_stdout(__import__('io').StringIO()):B.run(d,file_sha(d/'plan.json'))
+            invoke.assert_not_called()
+            self.assertEqual([v['state'] for v in json.loads((d/'task_status.json').read_text())],['not_started_after_suite_timeout']*3)
 
     def test_multiple_configurations_use_existing_normalizer(self):
         from .experiment import normalize_experiment,child_configs
