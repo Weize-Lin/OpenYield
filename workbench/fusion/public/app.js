@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
-  const names = ["mc", "mnis", "ais", "acs", "hscs"];
+  let names = [];
   const kinds = ["summary", "samples", "config", "report", "log", "circuit", "verification"];
   const kindNames = { summary: "概览", samples: "样本", config: "配置", report: "原报告", log: "日志", circuit: "电路证据", verification: "样本核验" };
   const DEMO = window.DEMO_DATA || null;
@@ -950,7 +950,8 @@
       const profiles = config.estimators.filter((profile) => !names.includes(profile.algorithm) || selected.includes(profile.algorithm));
       selected.forEach((name) => {
         if (!profiles.some((p) => p.algorithm === name)) {
-          const defaultProfile = state.context.template.estimators.find((p) => p.algorithm === name);
+          const registered=state.context.algorithm_catalog?.find(a=>a.id===name);
+          const defaultProfile = registered ? {id:name,algorithm:name,configuration_name:registered.name,parameters:clone(registered.defaults)} : state.context.template.estimators.find((p) => p.algorithm === name);
           if (!defaultProfile) throw new Error(`模板未提供 ${name} 策略。`);
           const added = clone(defaultProfile);
           if (added.id && profiles.some((p) => p.id === added.id)) {
@@ -1103,6 +1104,12 @@
       if (!context.token || !context.template) throw new Error("上下文缺少 token 或原版模板。");
       if (state.context && context.revision !== state.context.revision) invalidate("后端版本已变化，请重新校验。");
       state.context = context;
+      const previousSelection=new Set(names.filter(name=>$("alg-"+name)?.checked));
+      const available=context.algorithm_catalog || (context.template?.estimators||[]).map(p=>({id:p.algorithm,defaults:p.parameters||{}}));
+      window.OpenYieldUI?.configureAlgorithms(available);
+      names=available.map(a=>a.id);
+      $("algorithms").replaceChildren();
+      names.forEach(name=>{const label=node("label","check"),input=node("input");input.type="checkbox";input.id=`alg-${name}`;input.checked=previousSelection.has(name);label.append(input,document.createTextNode(name.toUpperCase()));$("algorithms").append(label);});
       if (!state.initializedForm) {
         applyConfig(context.template);
         $("references").value = context.reference || "";

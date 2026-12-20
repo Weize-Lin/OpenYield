@@ -179,3 +179,11 @@ def seed_torch(seed=42):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.enabled = True
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'batch_size': {'type': 'integer', 'default': 64, 'unit': 'count', 'description': 'batch size', 'minimum': 1}}
+
+def execution_settings(parameters):
+    pass
+    return parameters

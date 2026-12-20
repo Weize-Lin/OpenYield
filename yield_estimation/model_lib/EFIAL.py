@@ -39,3 +39,21 @@ class EFIAL:
                 r.emit('failure_pool',retained=len(anchors),new_failures=len(new),maximum_kernel_weight=float(weights.max()),old_contributions_recounted=False)
             r.finish('complete_fixed_budget')
         finally:self.f_norm.rng=old
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'pilot_fraction': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'pilot fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}, 'pilot_batch_size': {'type': 'integer', 'default': 1000, 'unit': 'count', 'description': 'pilot batch size', 'minimum': 1}, 'batch_size': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'batch size', 'minimum': 1}, 'target_fraction': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'target fraction', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': True}, 'proposal_scale': {'type': 'number', 'default': 1.0, 'unit': 'dimensionless', 'description': 'proposal scale', 'minimum': 0, 'exclusiveMinimum': True}, 'max_anchor_history': {'type': 'integer', 'default': 256, 'unit': 'count', 'description': 'max anchor history', 'minimum': 1}}
+def create_algorithm(c):
+    operation=c['operation']
+    target=c['target']
+    recorder=c['recorder']
+    config=c['config']
+    options=c['options']
+    from importlib import import_module
+    cls = EFIAL
+    algorithm = cls(target, recorder, seed=config['seed'], operation=operation, target_cell=options['target'])
+    return algorithm
+
+def execution_settings(parameters):
+    parameters.update(formal_batch=parameters['batch_size'])
+    return parameters

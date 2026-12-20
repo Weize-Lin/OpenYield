@@ -750,7 +750,7 @@ def make_handler(jobs, token):
                         reference = Path(os.environ.get("OPENYIELD_REFERENCE", ROOT / "outputs/independent-reference"))
                         self.send_data(dict(token=token, template=original, presets=choices, revision=source_snapshot()["git_revision"], backend_source=source_snapshot(), demo=False,
                                             reference=str(reference) if (reference / "run_summary.json").is_file() else "",
-                                            output_root=str(jobs.output_root), jobs=jobs.listing(), catalog=jobs.catalog()))
+                                            output_root=str(jobs.output_root), jobs=jobs.listing(), catalog=jobs.catalog(), algorithm_catalog=__import__('yield_estimation.evaluation.algorithm_registry',fromlist=['catalog']).catalog()))
                 elif url.path.startswith("/api/sample-check/"):
                     identifier = query["id"][0]
                     checks = jobs.checks()

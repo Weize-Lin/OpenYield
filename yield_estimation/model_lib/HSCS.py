@@ -532,3 +532,32 @@ class HSCS(RecordedAlgorithm, nn.Module):
             print(f" # Total sample: {total_num}, fail_rate: {fail_rate}, FOM: {FOM}")
 
         return fail_rate,total_num
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'centers': {'type': 'integer', 'default': 32, 'unit': 'count', 'description': 'centers', 'minimum': 1}, 'sphere_batch': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'sphere batch', 'minimum': 1}, 'radii': {'type': 'array', 'default': [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], 'unit': 'sigma', 'description': 'radii'}, 'formal_batch': {'type': 'integer', 'default': 64, 'unit': 'count', 'description': 'formal batch', 'minimum': 1}, 'cluster_starts': {'type': 'integer', 'default': 5, 'unit': 'count', 'description': 'cluster starts', 'minimum': 1}, 'search_batch': {'type': 'integer', 'default': 20, 'unit': 'count', 'description': 'search batch', 'minimum': 1}, 'search_relative_tolerance': {'type': 'number', 'default': 0.05, 'unit': 'dimensionless', 'description': 'search relative tolerance', 'minimum': 0, 'exclusiveMinimum': True}, 'sphere_failure_fraction': {'type': 'number', 'default': 0.05, 'unit': 'dimensionless', 'description': 'sphere failure fraction', 'minimum': 0, 'exclusiveMinimum': True}, 'target_fraction': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'target fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}}
+def create_algorithm(c):
+    target=c['target']
+    proposal_variance=c['proposal_variance']
+    summary=c['summary']
+    recorder=c['recorder']
+    means=c['means']
+    initial_failures=c['initial_failures']
+    initial_batch=c['initial_batch']
+    estimation_batch=c['estimation_batch']
+    config=c['config']
+    bounds=c['bounds']
+    rows=c['rows']
+    cols=c['cols']
+    search_origin = config.get('hscs_search_origin', 'legacy')
+    algorithm = HSCS(target, recorder, means, len(means), g_var_num=proposal_variance, IS_sample_num=estimation_batch, initial_failed_data_num=initial_failures, sample_num_each_sphere=initial_batch, find_MN_sam_num=1, seed=config['seed'], IS_bound_on=False, num_rows=rows, num_cols=cols, initialization_bounds=bounds, search_origin=search_origin)
+    summary['search_origin'] = search_origin
+    return algorithm
+
+def execution_settings(parameters):
+    pass
+    return parameters
+
+def validate_parameters(values):
+    from .paper_settings import normalize_paper_settings
+    normalize_paper_settings('hscs',execution_settings(dict(values)))

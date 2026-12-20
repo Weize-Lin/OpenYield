@@ -368,3 +368,27 @@ class ACS(RecordedAlgorithm):
             print(f"num:{counted}, pfail:{fail_rate}, FOM:{FOM}")
 
 
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'centers': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'centers', 'minimum': 1}, 'sphere_batch': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'sphere batch', 'minimum': 1}, 'radii': {'type': 'array', 'default': [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], 'unit': 'sigma', 'description': 'radii'}, 'cluster_starts': {'type': 'integer', 'default': 5, 'unit': 'count', 'description': 'cluster starts', 'minimum': 1}, 'max_clusters': {'type': 'integer', 'default': 8, 'unit': 'count', 'description': 'max clusters', 'minimum': 1}, 'per_cluster': {'type': 'integer', 'default': 16, 'unit': 'count', 'description': 'per cluster', 'minimum': 1}, 'gaussian_per_round': {'type': 'integer', 'default': 512, 'unit': 'count', 'description': 'gaussian per round', 'minimum': 1}, 'target_per_round': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'target per round', 'minimum': 1}}
+def create_algorithm(c):
+    target=c['target']
+    proposal_variance=c['proposal_variance']
+    recorder=c['recorder']
+    means=c['means']
+    initial_failures=c['initial_failures']
+    initial_batch=c['initial_batch']
+    estimation_batch=c['estimation_batch']
+    config=c['config']
+    bounds=c['bounds']
+    algorithm = ACS(recorder, len(means), 1, False, target, proposal_variance, initial_failures, initial_batch, estimation_batch, 10, config['seed'], initialization_bounds=bounds)
+    return algorithm
+
+def execution_settings(parameters):
+    parameters.update(method='balanced_mixture',formal_batch=parameters['gaussian_per_round']+parameters['target_per_round'])
+    return parameters
+
+def validate_parameters(values):
+    from .paper_settings import normalize_paper_settings
+    normalize_paper_settings('acs',execution_settings(dict(values)))

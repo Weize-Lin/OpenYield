@@ -112,3 +112,21 @@ class OPT:
                 r.emit('flow_failure_pool',retained=len(pool),new_failures=len(new),target_fraction=proposal.alpha,old_contributions_recounted=False)
             self.model_metrics['final_training_rows']=len(pool);r.finish('complete_fixed_budget')
         finally:self.f_norm.rng=old
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'pilot_fraction': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'pilot fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}, 'pilot_batch_size': {'type': 'integer', 'default': 1000, 'unit': 'count', 'description': 'pilot batch size', 'minimum': 1}, 'batch_size': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'batch size', 'minimum': 1}, 'target_fraction': {'type': 'number', 'default': 0.8, 'unit': 'dimensionless', 'description': 'target fraction', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': True}, 'max_failure_history': {'type': 'integer', 'default': 512, 'unit': 'count', 'description': 'max failure history', 'minimum': 1}, 'num_flow_steps': {'type': 'integer', 'default': 4, 'unit': 'count', 'description': 'num flow steps', 'minimum': 1}, 'hidden_features': {'type': 'integer', 'default': 36, 'unit': 'count', 'description': 'hidden features', 'minimum': 1}, 'num_hidden_layers': {'type': 'integer', 'default': 2, 'unit': 'count', 'description': 'num hidden layers', 'minimum': 1}, 'n_train_epochs': {'type': 'integer', 'default': 20, 'unit': 'count', 'description': 'n train epochs', 'minimum': 1}, 'flow_lr': {'type': 'number', 'default': 0.0001, 'unit': 'dimensionless', 'description': 'flow lr', 'minimum': 0, 'exclusiveMinimum': True}, 'flow_initialization': {'type': 'string', 'default': 'identity', 'unit': 'dimensionless', 'description': 'flow initialization', 'enum': ['identity', 'library']}}
+def create_algorithm(c):
+    operation=c['operation']
+    target=c['target']
+    recorder=c['recorder']
+    config=c['config']
+    options=c['options']
+    from importlib import import_module
+    cls = OPT
+    algorithm = cls(target, recorder, seed=config['seed'], operation=operation, target_cell=options['target'])
+    return algorithm
+
+def execution_settings(parameters):
+    parameters.update(formal_batch=parameters['batch_size'])
+    return parameters

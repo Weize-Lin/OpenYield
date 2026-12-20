@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 
 
-ESTIMATORS = ("mc", "mnis", "ais", "acs", "hscs", "efial", "fusis", "opt", "upload")
+from .algorithm_registry import ALGORITHMS
+ESTIMATORS = (*ALGORITHMS, 'upload')
 
 
 def require_keys(value, allowed, label):
@@ -46,7 +47,7 @@ def normalize_estimator(estimator, base_directory, budget):
     identifier = result.get("id")
     if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", identifier):
         raise ValueError("Estimator id must be a safe, unique identifier")
-    if name not in ESTIMATORS:
+    if name not in (*ALGORITHMS,'upload'):
         raise ValueError("Invalid estimator algorithm")
     if name == "upload":
         require_keys(result, ("id", "algorithm", "mode", "plugin_sha256"), "uploaded estimator")
@@ -54,7 +55,7 @@ def normalize_estimator(estimator, base_directory, budget):
         if result.get("mode") != "uploaded" or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
             raise ValueError("An uploaded estimator needs mode=uploaded and a valid plugin_sha256")
         return result
-    if "parameters" in result or "configuration_name" in result or name in ("efial","fusis","opt"):
+    if "parameters" in result or "configuration_name" in result or name in ALGORITHMS and ALGORITHMS[name].get('learned',False):
         from .algorithm_config import current_profile
         return current_profile(result, budget)
     if "plugin_sha256" in result:

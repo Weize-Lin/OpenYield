@@ -10,11 +10,10 @@ import math
 
 
 def normalize_parameters(name, parameters):
-    if name not in ('mc', 'mnis', 'ais', 'acs', 'hscs', 'efial', 'fusis', 'opt'):
-        raise ValueError('Choose mc, mnis, ais, acs, hscs, efial, fusis or opt')
-    module = importlib.import_module('yield_estimation.model_lib.' + name.upper())
+    from .algorithm_registry import implementation
+    module=implementation(name)
     defaults = deepcopy(module.DEFAULT_PARAMETERS)
-    if name in ('efial','fusis','opt'):return module.normalize_parameters(parameters)
+    if hasattr(module,'normalize_parameters'):return module.normalize_parameters(parameters)
     if not isinstance(parameters, dict):
         raise ValueError('parameters must be an object')
     unknown = set(parameters) - set(defaults)
@@ -37,27 +36,14 @@ def normalize_parameters(name, parameters):
                     raise ValueError('mnis.pilot_fraction must be between zero and one')
             elif value <= 0:
                 raise ValueError(f'{name}.{key} must be positive')
-    if name in ('ais', 'acs', 'hscs'):
-        # Reuse the existing validation of sphere schedules, quotas and search tolerances.
-        from yield_estimation.model_lib.paper_settings import normalize_paper_settings
-        normalize_paper_settings(name, execution_settings(name, values))
+    hook=getattr(module,'validate_parameters',None)
+    if hook:hook(values)
     return values
 
 
 def execution_settings(name, parameters):
-    """Adapt to the existing production loops; not a user-selectable method layer."""
-    settings = deepcopy(parameters)
-    if name == 'mnis':
-        settings.update(search_rule='target_pilot', formal_batch=settings['batch_size'])
-    elif name == 'ais':
-        settings.update(method='r_mixture', formal_batch=settings['centers'] * settings['gaussian_per_center']
-                        + settings['target_per_round'])
-    elif name == 'acs':
-        settings.update(method='balanced_mixture', formal_batch=settings['gaussian_per_round']
-                        + settings['target_per_round'])
-    elif name in ('efial','fusis','opt'):
-        settings['formal_batch']=settings['batch_size']
-    return settings
+    from .algorithm_registry import implementation
+    return implementation(name).execution_settings(deepcopy(parameters))
 
 
 def current_profile(profile, budget):
@@ -83,13 +69,8 @@ def current_profile(profile, budget):
     for key in ('mode', 'paper_settings', 'initial_batch', 'initial_failures', 'estimation_batch'):
         if key in profile and profile[key] != result.get(key):
             raise ValueError(f'Frozen {name} {key} conflicts with resolved parameters')
-    if name == 'mnis':
-        if budget < 2:
-            raise ValueError('MNIS requires at least two total samples')
-        pilot_count = min(budget - 1, max(1, int(round(budget * parameters['pilot_fraction']))))
-        remaining = budget - pilot_count
-        if remaining == 1 and round(remaining * parameters['target_fraction']) == 1:
-            raise ValueError('MNIS formal quota needs a Gaussian sample; increase budget or reduce target_fraction')
+    hook=getattr(__import__('yield_estimation.evaluation.algorithm_registry',fromlist=['implementation']).implementation(name),'validate_budget',None)
+    if hook:hook(parameters,budget)
     return result
 
 

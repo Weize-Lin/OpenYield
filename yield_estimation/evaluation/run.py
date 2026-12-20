@@ -2,6 +2,7 @@
 
 Existing imports from this module remain supported for saved experiment scripts.
 """
+from .algorithm_registry import ALGORITHMS,definition
 import argparse
 import json
 import math
@@ -200,7 +201,7 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
     recorder_type = services.get('RecordedAccessTestbench', RecordedAccessTestbench)
     fingerprint = services.get('xyce_fingerprint', xyce_fingerprint)
     revision_reader = services.get('source_revision', source_revision)
-    if algorithm_name not in ("mnis", "ais", "acs", "hscs", "efial", "fusis", "opt"):
+    if definition(algorithm_name)['runner']!='importance':
         raise ValueError("Choose mnis, ais, acs or hscs")
     if not math.isfinite(proposal_variance) or proposal_variance <= 0:
         raise ValueError("proposal variance must be positive and finite")
@@ -271,38 +272,8 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
             if proposal["covariance"] == "target_diagonal":
                 proposal_variance = target.sigma ** 2
             proposal_variance = proposal_variance * proposal["std_scale"] ** 2
-        if algorithm_name == 'mnis':
-            if paper_settings:
-                proposal_mode = 'target_diagonal'
-            variances = target.sigma ** 2 if proposal_mode == 'target_diagonal' else None
-            if research and research.profile['mode'] == 'variant' and not paper_settings and 'legacy_variance' in research.profile['proposal']:
-                variances = np.full(len(means), research.profile['proposal']['legacy_variance'])
-            summary['proposal_covariance'] = proposal_mode
-            algorithm = MNIS(recorder,target,len(means),means,.01,initial_failures,initial_batch,
-                estimation_batch,13,.24,1,seed=config['seed'],IS_bound_on=False,
-                target=options['target'],operation=operation,initialization_bounds=bounds,
-                proposal_variance=variances,target_fraction=target_fraction)
-        elif algorithm_name == "ais":
-            algorithm = AIS(target, recorder, 1, False, len(means),
-                            g_cal_num=proposal_variance, initial_failed_data_num=initial_failures,
-                            num_generate_each_norm=estimation_batch // initial_failures,
-                            sample_num_each_sphere=initial_batch, seed=config["seed"], initialization_bounds=bounds)
-        elif algorithm_name == "acs":
-            algorithm = ACS(recorder, len(means), 1, False, target, proposal_variance,
-                            initial_failures, initial_batch, estimation_batch, 10, config["seed"],
-                            initialization_bounds=bounds)
-        elif algorithm_name in ('efial','fusis','opt'):
-            from importlib import import_module
-            cls=getattr(import_module('yield_estimation.model_lib.'+algorithm_name.upper()),algorithm_name.upper())
-            algorithm=cls(target,recorder,seed=config['seed'],operation=operation,target_cell=options['target'])
-        else:
-            search_origin = config.get("hscs_search_origin", "legacy")
-            algorithm = HSCS(target, recorder, means, len(means), g_var_num=proposal_variance,
-                IS_sample_num=estimation_batch, initial_failed_data_num=initial_failures,
-                sample_num_each_sphere=initial_batch, find_MN_sam_num=1, seed=config["seed"],
-                IS_bound_on=False, num_rows=rows, num_cols=cols,
-                initialization_bounds=bounds, search_origin=search_origin)
-            summary["search_origin"] = search_origin
+        from .algorithm_registry import implementation
+        algorithm=implementation(algorithm_name).create_algorithm(locals())
         algorithm.read_target = tuple(options["target"])
         algorithm.operation = operation
         algorithm.threshold = rule.threshold
@@ -337,14 +308,15 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
         summary["method_basis"]=runtime.basis
         stops=[row for row in runtime.trace if row['event']=='stop']
         summary['method_stop_reason']=stops[-1]['reason'] if stops else None
-        summary['formal_sample_count_policy']='target pilot plus completed formal batches; pilot counted once' if algorithm_name in ('efial','fusis','opt') else 'completed formal batches only; initialization/search excluded'
+        summary['formal_sample_count_policy']='target pilot plus completed formal batches; pilot counted once' if definition(algorithm_name).get('learned',False) else 'completed formal batches only; initialization/search excluded'
         summary['stopping_scope']='fixed budget cap; data-dependent inability to construct next distribution is retained, no unbiasedness/CI claim for stopped runs'
         summary["algorithm"]="sourced_"+runtime.name.upper()
         summary["method_adaptations"]=["affine process coordinates and original positive-u0 target", "fixed total cost with whole-batch rejection", "charged center recheck", "descriptive contribution error; no precision stopping"]
     records = getattr(algorithm, "estimation_records", [])
     for i, record in enumerate(records):
         np.savez_compressed(output / f"estimation_{i:04d}.npz", **record)
-    stats = weight_summary(records)
+    custom_summary=getattr(implementation(algorithm_name),'summarize_records',None)
+    stats = custom_summary(algorithm,records) if custom_summary else weight_summary(records)
     curve=output/'paper_estimates.csv'
     with (output/'convergence.csv').open('w',newline='') as stream:
         writer=csv.writer(stream);writer.writerow(['total_parameter_queries','formal_samples','contributing_samples','pfail'])
@@ -375,7 +347,7 @@ def run_importance(config, output, initial_batch=2, initial_failures=1, estimati
             stats.update(log_domain_pfail=None, log10_pfail=None, numeric_status="incomplete_formal_quota")
             if status != "error":
                 status = "incomplete"
-    if algorithm_name in ('efial','fusis','opt'):
+    if definition(algorithm_name).get('learned',False):
         summary['formal_samples']=sum(len(rec['samples']) for rec in records if rec.get('stage')!='pilot' and rec['status']=='evaluated')
         summary['contributing_samples']=stats['estimation_draws_evaluated']
         stats['pilot_draws_evaluated']=sum(len(rec['samples']) for rec in records if rec.get('stage')=='pilot' and rec['status']=='evaluated')
@@ -452,7 +424,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument('--algorithm',choices=('mc','mnis','ais','acs','hscs','efial','fusis','opt'),default='mc')
+    parser.add_argument('--algorithm',choices=tuple(ALGORITHMS),default='mc')
     parser.add_argument('--initial-batch',type=int,default=2)
     parser.add_argument('--initial-failures',type=int,default=1)
     parser.add_argument('--estimation-batch',type=int,default=1)

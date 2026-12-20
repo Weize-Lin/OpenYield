@@ -230,3 +230,21 @@ class FUSIS:
             self.model_metrics['final_training_rows']=len(training);self.model_metrics['validation_rows']=held
             r.finish('complete_fixed_budget')
         finally:self.f_norm.rng=old
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'pilot_fraction': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'pilot fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}, 'pilot_batch_size': {'type': 'integer', 'default': 1000, 'unit': 'count', 'description': 'pilot batch size', 'minimum': 1}, 'batch_size': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'batch size', 'minimum': 1}, 'surrogate_mc_samples': {'type': 'integer', 'default': 2000, 'unit': 'count', 'description': 'surrogate mc samples', 'minimum': 1}, 'mcmc_step_size': {'type': 'number', 'default': 0.2, 'unit': 'sigma', 'description': 'mcmc step size', 'minimum': 0, 'exclusiveMinimum': True}, 'mcmc_burn_in': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'mcmc burn in', 'minimum': 1}, 'surrogate_backend': {'type': 'string', 'default': 'deep_kernel_svm', 'unit': 'dimensionless', 'description': 'surrogate backend', 'enum': ['deep_kernel_svm', 'rbf_svm']}, 'n_dnn_epochs': {'type': 'integer', 'default': 20, 'unit': 'count', 'description': 'n dnn epochs', 'minimum': 1}, 'dnn_lr': {'type': 'number', 'default': 0.001, 'unit': 'dimensionless', 'description': 'dnn lr', 'minimum': 0, 'exclusiveMinimum': True}, 'svm_c': {'type': 'number', 'default': 10.0, 'unit': 'dimensionless', 'description': 'svm c', 'minimum': 0, 'exclusiveMinimum': True}, 'svm_gamma': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'svm gamma', 'minimum': 0, 'exclusiveMinimum': True}, 'probability_floor': {'type': 'number', 'default': 1e-06, 'unit': 'dimensionless', 'description': 'probability floor', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 0.5, 'exclusiveMaximum': True}, 'validation_fraction': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'validation fraction', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': True}}
+def create_algorithm(c):
+    operation=c['operation']
+    target=c['target']
+    recorder=c['recorder']
+    config=c['config']
+    options=c['options']
+    from importlib import import_module
+    cls = FUSIS
+    algorithm = cls(target, recorder, seed=config['seed'], operation=operation, target_cell=options['target'])
+    return algorithm
+
+def execution_settings(parameters):
+    parameters.update(formal_batch=parameters['batch_size'])
+    return parameters

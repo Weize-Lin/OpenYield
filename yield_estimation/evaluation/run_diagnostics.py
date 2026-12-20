@@ -11,9 +11,8 @@ from yield_estimation.evaluation.common import (
     ROOT, evaluation_circuit_options, read_config, source_revision, validate_algorithm_case,
 )
 
-MODULES = {"mc": "yield_estimation.evaluation.run",
-           "mnis": "yield_estimation.evaluation.mnis_run",
-           **{name: "yield_estimation.evaluation.adaptive_run" for name in ("ais", "acs", "hscs", "efial", "fusis", "opt")}}
+from .algorithm_registry import ALGORITHMS
+MODULES={name: 'yield_estimation.evaluation.run' if entry['runner']=='mc' else 'yield_estimation.evaluation.mnis_run' if name=='mnis' else 'yield_estimation.evaluation.adaptive_run' for name,entry in ALGORITHMS.items()}
 
 
 def plan(config_path, output, algorithms, initial_batch, initial_failures, estimation_batch,
@@ -25,7 +24,7 @@ def plan(config_path, output, algorithms, initial_batch, initial_failures, estim
         if algorithm != "mc":
             command += ["--initial-batch", str(initial_batch), "--initial-failures",
                         str(initial_failures), "--estimation-batch", str(estimation_batch)]
-        if algorithm in ("ais", "acs", "hscs", "efial", "fusis", "opt"):
+        if ALGORITHMS[algorithm]['runner']!='mc' and algorithm!='mnis':
             command += ["--algorithm", algorithm, "--proposal-variance", str(proposal_variance)]
         commands.append((algorithm, command))
     if set(algorithms) == {"mc", "mnis"}:

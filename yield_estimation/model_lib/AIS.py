@@ -388,3 +388,27 @@ class AIS(RecordedAlgorithm, nn.Module):
 
         return fail_rate, sample_data_num, FOM_metric, used_time
 
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'centers': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'centers', 'minimum': 1}, 'sphere_batch': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'sphere batch', 'minimum': 1}, 'radii': {'type': 'array', 'default': [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], 'unit': 'sigma', 'description': 'radii'}, 'gaussian_std_scale': {'type': 'number', 'default': 0.5, 'unit': 'sigma', 'description': 'gaussian std scale', 'minimum': 0, 'exclusiveMinimum': True}, 'gaussian_per_center': {'type': 'integer', 'default': 4, 'unit': 'count', 'description': 'gaussian per center', 'minimum': 1}, 'target_per_round': {'type': 'integer', 'default': 128, 'unit': 'count', 'description': 'target per round', 'minimum': 1}}
+def create_algorithm(c):
+    target=c['target']
+    proposal_variance=c['proposal_variance']
+    recorder=c['recorder']
+    means=c['means']
+    initial_failures=c['initial_failures']
+    initial_batch=c['initial_batch']
+    estimation_batch=c['estimation_batch']
+    config=c['config']
+    bounds=c['bounds']
+    algorithm = AIS(target, recorder, 1, False, len(means), g_cal_num=proposal_variance, initial_failed_data_num=initial_failures, num_generate_each_norm=estimation_batch // initial_failures, sample_num_each_sphere=initial_batch, seed=config['seed'], initialization_bounds=bounds)
+    return algorithm
+
+def execution_settings(parameters):
+    parameters.update(method='r_mixture',formal_batch=parameters['centers']*parameters['gaussian_per_center']+parameters['target_per_round'])
+    return parameters
+
+def validate_parameters(values):
+    from .paper_settings import normalize_paper_settings
+    normalize_paper_settings('ais',execution_settings(dict(values)))

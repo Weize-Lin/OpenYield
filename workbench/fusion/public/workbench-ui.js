@@ -121,7 +121,8 @@ window.OpenYieldUI = (() => {
     seed.addEventListener('change',()=>{state.seed=seed.value;draw();});scale.addEventListener('change',()=>{state.log=scale.value==='log';draw();});draw();if(typeof ResizeObserver!=='undefined'){let width=0;const ro=new ResizeObserver(entries=>{const w=Math.round(entries[0].contentRect.width);if(w!==width){width=w;draw();}if(!root.isConnected)ro.disconnect();});ro.observe(host);}return root;
   }
   // DEFAULTS is generated from the five algorithm modules; regression guards drift.
-  const DEFAULTS = {"mc": {"batch_size": 64}, "mnis": {"pilot_fraction": 0.4, "center_blend": 0.4, "target_fraction": 0.2, "gaussian_std_scale": 1.0, "batch_size": 1000}, "ais": {"centers": 128, "sphere_batch": 128, "radii": [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], "gaussian_std_scale": 0.5, "gaussian_per_center": 4, "target_per_round": 128}, "acs": {"centers": 128, "sphere_batch": 128, "radii": [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], "cluster_starts": 5, "max_clusters": 8, "per_cluster": 16, "gaussian_per_round": 512, "target_per_round": 128}, "hscs": {"centers": 32, "sphere_batch": 128, "radii": [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0], "formal_batch": 64, "cluster_starts": 5, "search_batch": 20, "search_relative_tolerance": 0.05, "sphere_failure_fraction": 0.05, "target_fraction": 0.1}};
+  const DEFAULTS = {}, SCHEMAS = {};
+  function configureAlgorithms(catalog){for(const key of Object.keys(DEFAULTS))delete DEFAULTS[key];for(const a of catalog){DEFAULTS[a.id]=a.defaults;SCHEMAS[a.id]=a.parameters||{};}}
   const labels={batch_size:'求值批量',pilot_fraction:'目标工艺先导比例',center_blend:'中心偏移保留比例',target_fraction:'目标工艺混合比例',gaussian_std_scale:'高斯标准差 / σ',centers:'初始失效中心数',sphere_batch:'每层球面候选数',radii:'球面半径 / σ',gaussian_per_center:'每中心高斯条数',target_per_round:'每轮目标条数',cluster_starts:'聚类起点数',max_clusters:'最多簇数',per_cluster:'每簇保留上限',gaussian_per_round:'每轮高斯条数',formal_batch:'正式批量',search_batch:'搜索批量',search_relative_tolerance:'搜索相对容差',sphere_failure_fraction:'球面失效比例设置'};
   function parameters(container,config,change){container.replaceChildren();for(const p of config.estimators){
     const d=el('details',null,'algorithm-editor'),summary=el('summary',`${p.algorithm.toUpperCase()} · ${p.configuration_name||p.id}`);d.append(summary);
@@ -129,9 +130,9 @@ window.OpenYieldUI = (() => {
     const grid=el('div',null,'fields'),nameLabel=el('label','配置名称'),name=el('input');name.value=p.configuration_name||p.id;name.maxLength=120;name.setAttribute('aria-label',`${p.id}配置名称`);nameLabel.append(name);grid.append(nameLabel);
     name.addEventListener('change',()=>change(p.id,'configuration_name',name.value));
     for(const [key,def] of Object.entries(DEFAULTS[p.algorithm]||p.parameters)){
-      const label=el('label',labels[key]||key),input=el('input');input.type=Array.isArray(def)?'text':'number';if(input.type==='number')input.step=Number.isInteger(def)?'1':'any';input.value=Array.isArray(p.parameters[key]??def)?JSON.stringify(p.parameters[key]??def):p.parameters[key]??def;
+      const spec=SCHEMAS[p.algorithm]?.[key]||{},label=el('label',labels[key]||spec.description||key),input=el(spec.enum?'select':'input');if(spec.enum)for(const value of spec.enum){const option=el('option',value);option.value=value;input.append(option);}input.title=[spec.description,spec.unit].filter(Boolean).join(' · ');if(!spec.enum)input.type=Array.isArray(def)||typeof def==='string'?'text':'number';if(spec.minimum!==undefined)input.min=spec.minimum;if(spec.maximum!==undefined)input.max=spec.maximum;if(input.type==='number')input.step=Number.isInteger(def)?'1':'any';input.value=Array.isArray(p.parameters[key]??def)?JSON.stringify(p.parameters[key]??def):p.parameters[key]??def;
       input.setAttribute('aria-label',`${p.id}.${key}`);label.append(input);grid.append(label);
-      input.addEventListener('change',()=>{try{const v=Array.isArray(def)?JSON.parse(input.value):input.value.trim()===''?null:Number(input.value);if(v===null||(!Array.isArray(def)&&!Number.isFinite(v)))throw new Error('请输入有效数值');input.setCustomValidity('');change(p.id,key,v);}catch(e){input.setCustomValidity(e.message);input.reportValidity();}});
+      input.addEventListener('change',()=>{try{const v=Array.isArray(def)?JSON.parse(input.value):typeof def==='string'?input.value:input.value.trim()===''?null:Number(input.value);if(v===null||(typeof def==='number'&&!Number.isFinite(v)))throw new Error('请输入有效数值');input.setCustomValidity('');change(p.id,key,v);}catch(e){input.setCustomValidity(e.message);input.reportValidity();}});
     }d.append(grid);container.append(d);
   }}
   function arrayDiagram({rows,cols,target,cell}){
@@ -186,5 +187,5 @@ window.OpenYieldUI = (() => {
     }draw();return root;
   }
   function mount(){document.getElementById('settings')?.addEventListener('input',preview);document.getElementById('settings')?.addEventListener('change',preview);preview();}
-  return {chart,aggregate,series,extent,parameters,preview,mount,waveform,arrayDiagram,defaults:DEFAULTS};
+  return {chart,aggregate,series,extent,parameters,preview,mount,waveform,arrayDiagram,configureAlgorithms,defaults:DEFAULTS};
 })();

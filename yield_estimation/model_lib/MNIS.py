@@ -551,3 +551,43 @@ class MNIS():
             self._save_result(fail_rate, FOM, self.submitted_samples, time.time()-time1, self.seed)
             print(f"[MNIS] num:{self.submitted_samples}, pfail:{fail_rate}, FOM:{FOM}")
             max_reach_flag = max_num is None or self.submitted_samples < max_num
+
+
+# Public configuration and construction hooks; numerical method above is unchanged.
+PARAMETER_SCHEMA = {'pilot_fraction': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'pilot fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}, 'center_blend': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'center blend', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': False}, 'target_fraction': {'type': 'number', 'default': 0.2, 'unit': 'dimensionless', 'description': 'target fraction', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': True}, 'gaussian_std_scale': {'type': 'number', 'default': 1.0, 'unit': 'sigma', 'description': 'gaussian std scale', 'minimum': 0, 'exclusiveMinimum': True}, 'batch_size': {'type': 'integer', 'default': 1000, 'unit': 'count', 'description': 'batch size', 'minimum': 1}}
+def create_algorithm(c):
+    operation=c['operation']
+    paper_settings=c['paper_settings']
+    proposal_mode=c['proposal_mode']
+    target=c['target']
+    research=c['research']
+    summary=c['summary']
+    recorder=c['recorder']
+    means=c['means']
+    initial_failures=c['initial_failures']
+    initial_batch=c['initial_batch']
+    estimation_batch=c['estimation_batch']
+    config=c['config']
+    options=c['options']
+    bounds=c['bounds']
+    target_fraction=c['target_fraction']
+    if paper_settings:
+        proposal_mode = 'target_diagonal'
+    variances = target.sigma ** 2 if proposal_mode == 'target_diagonal' else None
+    if research and research.profile['mode'] == 'variant' and (not paper_settings) and ('legacy_variance' in research.profile['proposal']):
+        variances = np.full(len(means), research.profile['proposal']['legacy_variance'])
+    summary['proposal_covariance'] = proposal_mode
+    algorithm = MNIS(recorder, target, len(means), means, 0.01, initial_failures, initial_batch, estimation_batch, 13, 0.24, 1, seed=config['seed'], IS_bound_on=False, target=options['target'], operation=operation, initialization_bounds=bounds, proposal_variance=variances, target_fraction=target_fraction)
+    return algorithm
+
+def execution_settings(parameters):
+    parameters.update(search_rule='target_pilot',formal_batch=parameters['batch_size'])
+    return parameters
+
+def validate_budget(parameters,budget):
+        if budget < 2:
+            raise ValueError('MNIS requires at least two total samples')
+        pilot_count = min(budget - 1, max(1, int(round(budget * parameters['pilot_fraction']))))
+        remaining = budget - pilot_count
+        if remaining == 1 and round(remaining * parameters['target_fraction']) == 1:
+            raise ValueError('MNIS formal quota needs a Gaussian sample; increase budget or reduce target_fraction')
