@@ -91,3 +91,9 @@ python -m yield_estimation.evaluation.check_learning_estimators
 ```
 
 The public check generates its own 18-dimensional analytic data. It does not require private experiment outputs, a v3 artifact, or waveform files. `torch`, `scikit-learn` and `nflows` are needed; optional versions are in `research/learning_estimators/requirements.txt`. Source-trajectory comparison is a separate research check: see `docs/research/new_estimators/README.md`.
+
+## Registered extension end-to-end check
+
+    python -m yield_estimation.evaluation.check_algorithm_registry
+
+Three public checks include a test-only algorithm in fresh subprocesses, native budget/recording and the production offline analyzer. The explicit test PYTHONPATH bootstrap substitutes electrical measurements and prohibits Xyce. Normal startup does not use it or register the example. Browser acceptance is in docs/research/algorithm_extension/ACCEPTANCE.md.

@@ -515,7 +515,7 @@
   }
   function compactComparison(job, g, group) {
     const box=node("section","card");
-    box.append(node("h3","",`${jobName(job)} · 五算法同表与同图`),node("p","hint",condition(group)),referenceBlock(group));
+    box.append(node("h3","",`${jobName(job)} · 算法同表与同图`),node("p","hint",condition(group)),referenceBlock(group));
     const methods=group.methods || [];
     const revisions=[...new Set((group.runs||[]).map(r=>r.source?.git_revision).filter(Boolean))];
     box.append(node("p","source-note",`保存运行源码：${revisions.map(r=>r.slice(0,7)).join(" / ") || "未知"}。这里展示已保存配置，不代表当前默认参数的性能；误差顺序按原始MAE数值排列，显示舍入相同不表示统计上有区别。`));

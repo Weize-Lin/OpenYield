@@ -80,7 +80,7 @@ window.OpenYieldUI = (() => {
       const yvalue=v=>state.log?Math.log10(v):v,span=(ymax-ymin)||1;
       const W=Math.max(300,Math.min(1040,host.clientWidth||1040)),mobile=W<600,H=mobile?500:520,left=mobile?52:76,right=W-(mobile?16:64),top=mobile?160:85,bottom=mobile?390:410,pw=right-left,ph=bottom-top,ticks=mobile?3:5;
       const x=v=>left+(v-range[0])/(range[1]-range[0]||1)*pw,y=v=>bottom-(yvalue(v)-ymin)/span*ph;
-      const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,xmlns:NS,role:'img','aria-label':'五算法实际保存数据收敛图',style:'background:white;font-family:Segoe UI,Microsoft YaHei,sans-serif'});
+      const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,xmlns:NS,role:'img','aria-label':'算法实际保存数据收敛图',style:'background:white;font-family:Segoe UI,Microsoft YaHei,sans-serif'});
       svg.append(svgEl('rect',{x:0,y:0,width:W,height:H,fill:'#fff'}),svgEl('text',{x:left,y:28,fill:'#20232b','font-size':mobile?15:18,'font-weight':600},'OpenYield · 算法收敛对照'));
       visible.forEach((s,i)=>{const xx=left+(mobile?i%2*(pw/2):i*175),yy=53+(mobile?Math.floor(i/2)*19:0);svg.append(svgEl('line',{x1:xx,x2:xx+18,y1:yy,y2:yy,stroke:s.color,'stroke-width':3}),svgEl('text',{x:xx+24,y:yy+5,fill:'#394153','font-size':12},s.name.toUpperCase()));});
       svg.append(svgEl('text',{x:left,y:mobile?125:77,fill:'#626977','font-size':11},state.mode==='single'?`单种子 ${state.seed}`:(mobile?(bands?'均值 ± 样本标准差':'全部种子均值'):`${bands?'跨种子均值±1样本标准差（非置信区间）':'全部种子均值'} · 共同成本区间`)));

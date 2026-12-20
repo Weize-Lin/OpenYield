@@ -1,6 +1,6 @@
 # 接入自己的良率算法（接口建设中的可运行示例）
 
-当前注册/构造已接通，完整网页与子进程第三方链路仍在验收，不把本页当成最终完成声明。现阶段完整可运行软件示例位于tests/fixtures/extension_example.py；公共检查命令：
+独立示例的配置、子进程运行、自动保存、原分析器和真实网页链路已验收，详见docs/research/algorithm_extension/ACCEPTANCE.md。现阶段完整可运行软件示例位于tests/fixtures/extension_example.py；公共检查命令：
 
 ```bash
 python -m yield_estimation.evaluation.check_algorithm_registry
@@ -15,4 +15,17 @@ python -m yield_estimation.evaluation.check_algorithm_registry
 7. 普通IS可复用现有权重汇总；特殊公式提供summarize_records(algorithm,records)并返回公共统计字段，其中log_domain_pfail必须来自自己的公式。不要伪装成普通IS。
 8. 用当前JSON结构设置id、algorithm、configuration_name、parameters，支持同一方法多个配置。目录API将默认值送到网页；没有重复的前端默认参数表。
 
-示例检查只替换电路答案，真实公共计费、结果保存和收敛输出保持。下一步仍需补齐子进程调度和分析器验收、全部参数范围/中文解释，再完成正式接入指南。
+示例检查只替换电路答案，真实公共计费、结果保存和收敛输出保持。子进程和分析器已有公共回归；真实网页验收见ACCEPTANCE.md。作者新方法仍需核对其专属数学流程、参数说明与计算依赖。
+
+## 一处生产注册示例
+
+将示例核心放到model_lib后，在algorithm_registry.py增加一条映射：
+
+    ALGORITHMS["my_method"] = {
+        "module": "yield_estimation.model_lib.MY_METHOD",
+        "runner": "importance",
+        "learned": False,
+        "pilot_contributes": False,
+    }
+
+测试注册在registry_bootstrap/sitecustomize.py，避免EXAMPLE进入日常列表。其余部分是禁止求解器的电路替身，正式接入不需要复制。类名可以自定；将PaperRuntime名称和方法说明改成真实方法，输入/判据/预算仍来自上下文。

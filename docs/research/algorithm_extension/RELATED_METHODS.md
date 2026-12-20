@@ -7,3 +7,5 @@ HOLMES：[原文](https://arxiv.org/pdf/2608.26758)，ICCAD2026，DOI10.1145/383
 OPTIMIS：[DAC2023原文](https://yf0812.github.io/_pages/paper/DAC2023.pdf)，作者Yanfang Liu、Guohao Dai、Wei W. Xing。最优流形/Onion及神经样条流用于固定设计良率估计；现有OPT来自ICCAD2023的提议迁移/优化论文，当前代码仅MAF固定设计工程适配。两者论文目标、初始化与流结构不同，不能按名称直接去重或称已接入OPTIMIS。当前已取得原文，作者实现/许可与精确工程配置仍需获取。
 
 CrossTopo来源链保持原PROVENANCE记录；尚未独立取得IceLab捐赠库完整源码，不把师兄封装等同官方实现。Breaking the Tuning Barrier是跨角问题，当前单TT不能把不同门限冒充PVT。其余作者/阵列协同优化资料调查尚未完成。
+
+本次验收后再查公开材料：HOLMES仓库和组织的GitHub公共API均实际返回HTTP403，不能解释成确定404或确定私有。OPTIMIS检索取得原论文，未找到可核验的作者源码地址。当前阻塞是源码、权重、版本及许可未取得，不将已有OPT重命名替代。

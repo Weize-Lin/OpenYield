@@ -30,4 +30,27 @@ class RegistryChecks(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp,patch.object(adaptive_run,'build_evaluation_case',side_effect=build),patch.object(adaptive_run,'RecordedAccessTestbench',Recorder),patch.object(adaptive_run.shutil,'which',return_value='/fixture/Xyce'),patch.object(adaptive_run,'xyce_fingerprint',return_value={'xyce_version':'software'}),contextlib.redirect_stdout(io.StringIO()):
                 out=Path(tmp)/'run';code=adaptive_run.run(child,out,algorithm_name='example');row=json.loads((out/'run_summary.json').read_text());self.assertEqual(code,0,row.get('detail'));self.assertEqual(row['pfail_estimate'],1.);self.assertEqual(row['algorithm_requested_samples'],8);self.assertTrue((out/'convergence.csv').exists());self.assertEqual(row['phase_samples'],{'estimation':8})
         self.assertNotIn('example',ALGORITHMS)
+    def test_fresh_process_execution_and_offline_analysis(self):
+        import subprocess,os
+        root=Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp=Path(tmp);config=json.loads((root/'docs/research/algorithm_configuration/comparison.json').read_text())
+            config.update(seeds=[101,102],budget_per_algorithm=8,max_algorithm_draws=8)
+            config['estimators']=[dict(id='a',algorithm='example',parameters={'batch_size':3}),dict(id='b',algorithm='example',parameters={'batch_size':4})]
+            path=tmp/'config.json';path.write_text(json.dumps(config))
+            env=dict(os.environ,PYTHONPATH=str(root/'tests/fixtures/registry_bootstrap'),OPENYIELD_EXTENSION_AUDIT=str(tmp/'children.jsonl'))
+            commands=[
+                [sys.executable,'-B','-m','yield_estimation.evaluation.experiment','--config',str(path),'--output-dir',str(tmp/'run')],
+                [sys.executable,'-B','-m','yield_estimation.evaluation.analyze_results','--manifest',str(tmp/'run/analysis_manifest.json'),'--output-dir',str(tmp/'analysis')]]
+            for i,command in enumerate(commands):
+                with (tmp/f'process{i}.log').open('w') as out:
+                    p=subprocess.run(command,cwd=root,env=env,stdout=out,stderr=subprocess.STDOUT,timeout=90)
+                self.assertEqual(p.returncode,0,(tmp/f'process{i}.log').read_text()[-3000:])
+            trials=json.loads((tmp/'run/experiment_summary.json').read_text())['trials']
+            self.assertEqual(len(trials),4);self.assertEqual(sum(t['charged_draws'] for t in trials),32)
+            self.assertTrue(all(t['estimated_pfail'] is not None for t in trials))
+            self.assertTrue((tmp/'analysis/methods.csv').exists())
+            for p in (tmp/'run').rglob('run_summary.json'):
+                self.assertEqual(json.loads(p.read_text())['backend'],'software_fixture')
+            self.assertNotIn('example',ALGORITHMS)
 if __name__=='__main__':unittest.main()
