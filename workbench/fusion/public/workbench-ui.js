@@ -151,7 +151,7 @@ window.OpenYieldUI = (() => {
     if(![rows,cols,r,c].every(Number.isInteger)||rows<1||cols<1||r<0||c<0||r>=rows||c>=cols){panel.append(el('p','目标位置或阵列尺寸无效，请校验配置。','notice'));return;}
     panel.append(arrayDiagram({rows,cols,target:[r,c],cell:get('cell').value.toUpperCase()}));
     const budget=get('budget-preview');if(budget){let cfg;try{cfg=JSON.parse(get('json').value);}catch{budget.textContent='JSON尚未解析';return;}
-      const enabled=['mc','mnis','ais','acs','hscs'].filter(n=>get('alg-'+n)?.checked),profiles=enabled.reduce((n,a)=>n+Math.max(1,cfg.estimators.filter(p=>p.algorithm===a).length),0),seeds=get('seeds').value.split(',').map(x=>x.trim()).filter(Boolean),cap=Number(get('budget').value);
+      const enabled=Object.keys(DEFAULTS).filter(n=>get('alg-'+n)?.checked),profiles=enabled.reduce((n,a)=>n+Math.max(1,cfg.estimators.filter(p=>p.algorithm===a).length),0),seeds=get('seeds').value.split(',').map(x=>x.trim()).filter(Boolean),cap=Number(get('budget').value);
       budget.replaceChildren(el('h3','查询预算上限'),el('p',`${cap.toLocaleString()} 每任务 × ${profiles} 配置 × ${seeds.length} 种子`,'hint'),el('strong',(cap*profiles*seeds.length).toLocaleString(),'budget-number'),el('p','初始化 · 复查 · 搜索 · 正式估计','budget-phases'),el('p','按实际阶段记账，数值重试另计；以校验计划为准。','hint'));
     }
   }
