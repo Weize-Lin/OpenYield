@@ -21,7 +21,8 @@ def main():
     from yield_estimation.evaluation.algorithm_config import current_profile
     artifact=a.data/'model_v3/fixed_response_method_checks/fixed_model.joblib';model=joblib.load(artifact)
     versions=dict(python=sys.version,numpy=np.__version__,scipy=scipy.__version__,sklearn=sklearn.__version__,torch=torch.__version__)
-    started=time.perf_counter();report=dict(action=a.action,dependencies=versions,model_sha=sha(artifact),device='cpu',xyce_processes=0)
+    started=time.perf_counter();import subprocess
+    report=dict(source_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=Path(__file__).resolve().parents[2],text=True).strip(),source_modified=bool(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=Path(__file__).resolve().parents[2],text=True).strip()),action=a.action,dependencies=versions,model_sha=sha(artifact),device='cpu',xyce_processes=0)
     if a.action=='verify':
         with np.load(a.data/'compatibility.npz') as z:
             y=model.predict(z['parameters']);error=float(np.max(abs(y-z['snm_mv'])))
