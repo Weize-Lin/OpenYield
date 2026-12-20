@@ -9,3 +9,5 @@ OPTIMIS：[DAC2023原文](https://yf0812.github.io/_pages/paper/DAC2023.pdf)，�
 CrossTopo来源链保持原PROVENANCE记录；尚未独立取得IceLab捐赠库完整源码，不把师兄封装等同官方实现。Breaking the Tuning Barrier是跨角问题，当前单TT不能把不同门限冒充PVT。其余作者/阵列协同优化资料调查尚未完成。
 
 本次验收后再查公开材料：HOLMES仓库和组织的GitHub公共API均实际返回HTTP403，不能解释成确定404或确定私有。OPTIMIS检索取得原论文，未找到可核验的作者源码地址。当前阻塞是源码、权重、版本及许可未取得，不将已有OPT重命名替代。
+
+用户方向更新：HOLMES、OPTIMIS均标记暂缓，源码查找不再阻塞当前八算法。下一阶段优先三方法服务器性能预检和180项计划，不继续尝试重写作者缺失部分。
