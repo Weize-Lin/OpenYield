@@ -31,6 +31,19 @@ def target_log(x,target):
     return out
 
 class LearningChecks(unittest.TestCase):
+    def test_FUSIS_cache_is_execution_parameter_and_preserves_predictions(self):
+        from yield_estimation.model_lib.FUSIS import _FailureProbabilitySurrogate,DEFAULT_PARAMETERS,normalize_parameters
+        self.assertEqual(DEFAULT_PARAMETERS['svm_cache_mb'],200)
+        with self.assertRaises(ValueError):normalize_parameters({'svm_cache_mb':0})
+        x=np.random.default_rng(23).normal(size=(80,18));labels=x[:,0]+x[:,3]>0
+        predictions=[]
+        for cache in (200,8192):
+            config=dict(DEFAULT_PARAMETERS,n_dnn_epochs=1,svm_cache_mb=cache)
+            learner=_FailureProbabilitySurrogate(47,config);learner.fit(x,labels)
+            self.assertEqual(learner._model.cache_size,cache)
+            predictions.append(learner.predict_failure_probability(x))
+        np.testing.assert_allclose(predictions[0],predictions[1],atol=1e-12,rtol=1e-12)
+
     def test_scaled_EFIAL_quota_and_independent_density(self):
         from yield_estimation.model_lib.EFIAL import _ScaledQuota
         t=IndependentProcess(np.asarray(MEANS),.05,77);q=_ScaledQuota(t,np.array([[1.]*18,[-1.]*18]),np.array([.3,.7]),512,128);q.std_scale=2.

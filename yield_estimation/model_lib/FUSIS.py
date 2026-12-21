@@ -7,7 +7,7 @@ import json,time,hashlib,pickle
 import numpy as np
 from .paper_common import PaperRuntime
 from ._learning_support import setup,pilot,parameters,train,predict,ExactTargetProposal
-DEFAULT_PARAMETERS=dict(pilot_fraction=.4,pilot_batch_size=1000,batch_size=100,surrogate_mc_samples=2000,mcmc_step_size=.2,mcmc_burn_in=100,surrogate_backend='deep_kernel_svm',n_dnn_epochs=20,dnn_lr=.001,svm_c=10.,svm_gamma=.1,probability_floor=.000001,validation_fraction=.1)
+DEFAULT_PARAMETERS=dict(pilot_fraction=.4,pilot_batch_size=1000,batch_size=100,surrogate_mc_samples=2000,mcmc_step_size=.2,mcmc_burn_in=100,surrogate_backend='deep_kernel_svm',n_dnn_epochs=20,dnn_lr=.001,svm_c=10.,svm_gamma=.1,svm_cache_mb=200,probability_floor=.000001,validation_fraction=.1)
 def normalize_parameters(values):return parameters(DEFAULT_PARAMETERS,values,{'surrogate_backend':('deep_kernel_svm','rbf_svm')})
 
 class _FailureProbabilitySurrogate:
@@ -97,6 +97,7 @@ class _FailureProbabilitySurrogate:
                 self._scaler = StandardScaler().fit(features)
                 self._model = SVC(
                     kernel="rbf",
+                    cache_size=float(self.config.get("svm_cache_mb", 200)),
                     probability=True,
                     class_weight="balanced",
                     C=float(self.config.get("svm_c", 10.0)),
@@ -121,6 +122,7 @@ class _FailureProbabilitySurrogate:
                 transformed = self._scaler.transform(samples)
                 self._model = SVC(
                     kernel="rbf",
+                    cache_size=float(self.config.get("svm_cache_mb", 200)),
                     probability=True,
                     class_weight="balanced",
                     C=float(self.config.get("svm_c", 10.0)),
@@ -233,7 +235,7 @@ class FUSIS:
 
 
 # Public configuration and construction hooks; numerical method above is unchanged.
-PARAMETER_SCHEMA = {'pilot_fraction': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'pilot fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}, 'pilot_batch_size': {'type': 'integer', 'default': 1000, 'unit': 'count', 'description': 'pilot batch size', 'minimum': 1}, 'batch_size': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'batch size', 'minimum': 1}, 'surrogate_mc_samples': {'type': 'integer', 'default': 2000, 'unit': 'count', 'description': 'surrogate mc samples', 'minimum': 1}, 'mcmc_step_size': {'type': 'number', 'default': 0.2, 'unit': 'sigma', 'description': 'mcmc step size', 'minimum': 0, 'exclusiveMinimum': True}, 'mcmc_burn_in': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'mcmc burn in', 'minimum': 1}, 'surrogate_backend': {'type': 'string', 'default': 'deep_kernel_svm', 'unit': 'dimensionless', 'description': 'surrogate backend', 'enum': ['deep_kernel_svm', 'rbf_svm']}, 'n_dnn_epochs': {'type': 'integer', 'default': 20, 'unit': 'count', 'description': 'n dnn epochs', 'minimum': 1}, 'dnn_lr': {'type': 'number', 'default': 0.001, 'unit': 'dimensionless', 'description': 'dnn lr', 'minimum': 0, 'exclusiveMinimum': True}, 'svm_c': {'type': 'number', 'default': 10.0, 'unit': 'dimensionless', 'description': 'svm c', 'minimum': 0, 'exclusiveMinimum': True}, 'svm_gamma': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'svm gamma', 'minimum': 0, 'exclusiveMinimum': True}, 'probability_floor': {'type': 'number', 'default': 1e-06, 'unit': 'dimensionless', 'description': 'probability floor', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 0.5, 'exclusiveMaximum': True}, 'validation_fraction': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'validation fraction', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': True}}
+PARAMETER_SCHEMA = {'svm_cache_mb': {'type': 'integer', 'default': 200, 'unit': 'MiB', 'description': 'libsvm kernel cache memory; execution resource, not model kernel width', 'minimum': 1}, 'pilot_fraction': {'type': 'number', 'default': 0.4, 'unit': 'dimensionless', 'description': 'pilot fraction', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 1, 'exclusiveMaximum': True}, 'pilot_batch_size': {'type': 'integer', 'default': 1000, 'unit': 'count', 'description': 'pilot batch size', 'minimum': 1}, 'batch_size': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'batch size', 'minimum': 1}, 'surrogate_mc_samples': {'type': 'integer', 'default': 2000, 'unit': 'count', 'description': 'surrogate mc samples', 'minimum': 1}, 'mcmc_step_size': {'type': 'number', 'default': 0.2, 'unit': 'sigma', 'description': 'mcmc step size', 'minimum': 0, 'exclusiveMinimum': True}, 'mcmc_burn_in': {'type': 'integer', 'default': 100, 'unit': 'count', 'description': 'mcmc burn in', 'minimum': 1}, 'surrogate_backend': {'type': 'string', 'default': 'deep_kernel_svm', 'unit': 'dimensionless', 'description': 'surrogate backend', 'enum': ['deep_kernel_svm', 'rbf_svm']}, 'n_dnn_epochs': {'type': 'integer', 'default': 20, 'unit': 'count', 'description': 'n dnn epochs', 'minimum': 1}, 'dnn_lr': {'type': 'number', 'default': 0.001, 'unit': 'dimensionless', 'description': 'dnn lr', 'minimum': 0, 'exclusiveMinimum': True}, 'svm_c': {'type': 'number', 'default': 10.0, 'unit': 'dimensionless', 'description': 'svm c', 'minimum': 0, 'exclusiveMinimum': True}, 'svm_gamma': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'svm gamma', 'minimum': 0, 'exclusiveMinimum': True}, 'probability_floor': {'type': 'number', 'default': 1e-06, 'unit': 'dimensionless', 'description': 'probability floor', 'minimum': 0, 'exclusiveMinimum': True, 'maximum': 0.5, 'exclusiveMaximum': True}, 'validation_fraction': {'type': 'number', 'default': 0.1, 'unit': 'dimensionless', 'description': 'validation fraction', 'minimum': 0, 'exclusiveMinimum': False, 'maximum': 1, 'exclusiveMaximum': True}}
 def create_algorithm(c):
     operation=c['operation']
     target=c['target']
