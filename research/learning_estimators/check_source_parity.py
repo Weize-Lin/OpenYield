@@ -34,6 +34,7 @@ class Runner:
 report=[];root=args.output.resolve();root.mkdir(parents=True,exist_ok=True)
 for name in ('efial','fusis'):
  params={'pilot_batch_size':100}
+ if name=='efial':params['max_anchor_history']=256
  if name=='fusis':params['validation_fraction']=0.
  profile=current_profile(dict(id=name,algorithm=name,parameters=params),1000);out=root/name
  if not out.exists():run_one(Oracle(),'analytic18D',profile,2026112801,1000,out)

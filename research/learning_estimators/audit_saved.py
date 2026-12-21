@@ -51,7 +51,10 @@ for task in plan['tasks']:
    if record['stage']=='pilot':assert np.array_equal(ft[lo:hi],np.ones(hi-lo,bool));continue
    roundno+=1;snap=json.loads(record['proposal_json']);xx=x[lo:hi];zz=(xx-mu)/sig;ff=target[lo:hi];oldpool=pool.copy()
    if name=='efial':
-    centers=np.array(snap['centers_z']);saved=np.array(snap['weights']);expected=(x[pool]-mu)/sig
+    if snap.get('centers_file'):
+     stored=np.load(path/snap['centers_file'],mmap_mode='r');centers=(stored[:snap['center_count']]-mu)/sig;ll=f(stored[:snap['center_count']]);saved=np.exp(ll-logsumexp(ll))
+    else:centers=np.array(snap['centers_z']);saved=np.array(snap['weights'])
+    expected=(x[pool]-mu)/sig
     dc=float(abs(centers-expected).max());max_centers=max(max_centers,dc);assert dc<1e-11
     logs=f(x[pool]);lb=logs-logsumexp(logs);db=float(abs(saved-np.exp(lb)).max());max_beta=max(max_beta,db);assert db<1e-11
     alpha=snap['target_samples']/(hi-lo);assert alpha==.1 and ft[lo:hi].sum()==10
