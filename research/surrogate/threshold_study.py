@@ -1,6 +1,7 @@
 """Frozen-v3 threshold experiment. Production algorithms unchanged; no solver."""
 import os
-os.environ.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',CUDA_VISIBLE_DEVICES='')
+_threads=os.environ.get('OPENYIELD_NUM_THREADS','1')
+os.environ.update(OMP_NUM_THREADS=_threads,OPENBLAS_NUM_THREADS=_threads,MKL_NUM_THREADS=_threads,CUDA_VISIBLE_DEVICES='')
 from pathlib import Path
 import sys,json,csv,time,contextlib,subprocess,hashlib,shutil
 import numpy as np,joblib

@@ -1,6 +1,7 @@
 """Frozen local CPU plan. Uses the existing compact production-model runner."""
 import os
-os.environ.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',CUDA_VISIBLE_DEVICES='')
+_threads=os.environ.get('OPENYIELD_NUM_THREADS','1')
+os.environ.update(OMP_NUM_THREADS=_threads,OPENBLAS_NUM_THREADS=_threads,MKL_NUM_THREADS=_threads,CUDA_VISIBLE_DEVICES='')
 import argparse,sys,time,subprocess,resource,shutil
 from pathlib import Path
 from research.surrogate.common import file_sha,load_json,write_json,verify_files,verify_historical_sources
@@ -51,7 +52,12 @@ def verify(output,check_reuse=True):
 def worker(output,identifier):
     plan=verify(output,check_reuse=False);task=next(t for t in plan['tasks'] if t['id']==identifier and t['action']=='new')
     import joblib
-    result=E.one(joblib.load(T.BASE/'fixed_model.joblib'),task['profile'],task['seed'],task['threshold_v'],output/task['relative_output'],task['budget'])
+    import torch
+    from threadpoolctl import threadpool_limits,threadpool_info
+    threads=int(plan['resources'].get('threads_per_worker',1));torch.set_num_threads(threads);torch.set_num_interop_threads(threads)
+    with threadpool_limits(limits=threads):
+        result=E.one(joblib.load(T.BASE/'fixed_model.joblib'),task['profile'],task['seed'],task['threshold_v'],output/task['relative_output'],task['budget'])
+        result['execution_threads']=dict(requested=threads,torch=torch.get_num_threads(),interop=torch.get_num_interop_threads(),native=[dict(api=x['internal_api'],threads=x['num_threads']) for x in threadpool_info()])
     result['worker_peak_rss_KiB']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     result['source_revision']=plan['source'];result['backend']='fixed_v3_prediction';result['model_sha']=plan['model_sha']
     write_json(output/task['relative_output']/'run_summary.json',result)
@@ -99,6 +105,10 @@ def _run(output,approval):
 
 def run(output,approval):
     with forward_termination(True):
+        plan=load_json(output/'plan.json')
+        if plan['resources'].get('concurrency',1)>1:
+            from research.learning_estimators.process_pool import run
+            return run(output,approval,verify,R)
         return _run(output,approval)
 
 def main():

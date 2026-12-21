@@ -93,7 +93,7 @@ class OPT:
     def start_estimate(self,max_num,*,strict_budget=True):
         if max_num<2:raise ValueError('OPT requires budget >=2')
         import torch,nflows
-        torch.set_num_threads(1)
+        torch.set_num_threads(int(__import__('os').environ.get('OPENYIELD_NUM_THREADS','1')))
         s=self.paper_settings;r=PaperRuntime(self,max_num,'opt',s,'OPT senior fixed-design flow IS; not conditional optimization')
         rng=np.random.default_rng(self.seed);old=self.f_norm.rng;self.f_norm.rng=rng;r.formal_rng=rng
         try:
