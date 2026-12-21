@@ -33,7 +33,7 @@ def run(output,approval,verify,source):
         except (ValueError,OSError) as error:
             summary=None;status='invalid_summary';x['detail']=str(error)
         final=summary.get('status','missing_summary') if status=='complete' and summary else ('missing_summary' if status=='complete' else status)
-        x.update(estimate=summary.get('estimate') if summary else None,query_cost=summary.get('cost') if summary else None,state=final,exit_code=code,elapsed_seconds=time.monotonic()-started,summary=t['relative_output']+'/run_summary.json' if summary else None)
+        x.update(estimate=summary.get('estimate') if summary else None,query_cost=summary.get('total_queries') if summary else None,state=final,exit_code=code,elapsed_seconds=time.monotonic()-started,summary=t['relative_output']+'/run_summary.json' if summary else None)
         save();print('END',key,final,flush=True)
     def halt(status):
         grace=min(limits['task_kill_grace_seconds'],limits['experiment_kill_grace_seconds']/max(1,len(active)))

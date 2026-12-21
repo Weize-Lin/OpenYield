@@ -24,6 +24,8 @@ with tempfile.TemporaryDirectory() as tmp:
  for t in tasks:
   a=tmp/'serial'/t['relative_output'];b=tmp/'parallel'/t['relative_output']
   assert len(np.load(b/'queries.npz')['parameters'])==200
+  import csv
+  assert all(int(v['query_cost'])==200 for v in csv.DictReader((tmp/'parallel/task_results.csv').open()))
   for name in ('queries.npz','contributions.npz'):
    x=np.load(a/name);y=np.load(b/name)
    for key in x.files:np.testing.assert_array_equal(x[key],y[key])
