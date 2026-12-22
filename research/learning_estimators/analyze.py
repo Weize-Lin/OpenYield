@@ -17,33 +17,51 @@ def csvout(p,rows):
 def table(rows,keys):
     def fmt(x):return '—' if x is None else f'{x:.6g}' if isinstance(x,float) else str(x)
     return '| '+' | '.join(keys)+' |\n|'+'|'.join(['---']*len(keys))+'|\n'+'\n'.join('| '+' | '.join(fmt(r.get(k)) for k in keys)+' |' for r in rows)
-def export_curves(root,plan,out):
+def export_curves(root,plan,out,overlays):
     count=0
     with gzip.open(out/'全部逐种子收敛点.csv.gz','wt',encoding='utf-8-sig',newline='') as stream:
         writer=csv.DictWriter(stream,fieldnames=['group','algorithm','seed','total_cost','estimate']);writer.writeheader()
         for t in plan['tasks']:
             if t['action'] not in ('new','reuse'):continue
-            d=root/t['relative_output'] if t['action']=='new' else root/'legacy'/t['group']/t['algorithm']/str(t['seed'])
+            d=overlays.get(t['id'], root/t['relative_output'] if t['action']=='new' else root/'legacy'/t['group']/t['algorithm']/str(t['seed']))
             for x in csv.DictReader((d/'curve.csv').open(encoding='utf-8-sig')):
                 writer.writerow(dict(group=t['group'],algorithm=t['algorithm'],seed=t['seed'],total_cost=x['cost'],estimate=x['estimate']));count+=1
     return count
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--input',type=Path,required=True);parser.add_argument('--output',type=Path);a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--input',type=Path,required=True);parser.add_argument('--output',type=Path);parser.add_argument('--efial-cumulative',type=Path);a=parser.parse_args()
     root=a.input.resolve();out=(a.output or root/'analysis').resolve();out.mkdir(exist_ok=False);started=time.perf_counter()
     manifest=load(root/'analysis_files.json')
     for rel,v in manifest.items():
         p=root/rel
         if p.stat().st_size!=v['bytes'] or hashlib.sha256(p.read_bytes()).hexdigest()!=v['sha256']:raise ValueError('Evidence changed: '+rel)
     plan=load(root/'plan.json');refs={x['group']:x for x in plan['references']};states={x['id']:x for x in load(root/'task_status.json')}
+    overlays={}
+    if a.efial_cumulative:
+        overlay=a.efial_cumulative.resolve();newplan=load(overlay/'plan.json')
+        for rel,v in load(overlay/'compact_files_sha256.json').items():
+            path=overlay/rel
+            assert path.stat().st_size==v['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==v['sha256'],rel
+        assert newplan['model_sha']==plan['model_sha']
+        newtasks={(t['group'],t['seed']):t for t in newplan['tasks'] if t['action']=='new'}
+        assert len(newtasks)==60
+        for t in plan['tasks']:
+            if t['algorithm']!='efial' or t['action']!='new':continue
+            updated=newtasks[t['group'],t['seed']]
+            assert updated['budget']==t['budget'] and updated['threshold_v']==t['threshold_v']
+            t.update(updated);t['executed_source']=newplan['source'];overlays[t['id']]=overlay/t['relative_output']
+        states.update({x['id']:x for x in load(overlay/'task_status.json')})
+        (out/'analysis_sources.json').write_text(json.dumps(dict(base_plan_sha256=hashlib.sha256((root/'plan.json').read_bytes()).hexdigest(),efial_plan_sha256=hashlib.sha256((overlay/'plan.json').read_bytes()).hexdigest(),efial_source=newplan['source'],policy='cumulative EFIAL replaces 60 primary rows; old256 retained separately'),indent=2))
+        oldrows=[x for x in load(overlay/'comparison/summary.json')['rows'] if x['history']=='bounded256']
+        csvout(out/'EFIAL_旧256点对照.csv',oldrows)
     rows=[];checks=[];curves={};statuses=[]
     for t in plan['tasks']:
         statuses.append(dict(id=t['id'],algorithm=t['algorithm'],group=t['group'],seed=t['seed'],action=t['action'],state=states[t['id']]['state']))
         if t['action'] not in ('new','reuse'):continue
-        d=root/t['relative_output'] if t['action']=='new' else root/'legacy'/t['group']/t['algorithm']/str(t['seed'])
+        d=overlays.get(t['id'], root/t['relative_output'] if t['action']=='new' else root/'legacy'/t['group']/t['algorithm']/str(t['seed']))
         s=load(d/'run_summary.json');cfg=load(d/'run_config.json')
         assert cfg['budget']==t['budget'] and cfg['seed']==t['seed'] and cfg['threshold_v']==t['threshold_v'] and cfg['model_sha']==plan['model_sha']
-        if t['action']=='new':assert cfg['profile']==t['profile'] and s['source_revision']==plan['source']
+        if t['action']=='new':assert cfg['profile']==t['profile'] and s['source_revision']==t.get('executed_source',plan['source'])
         assert s['total_queries']<=t['budget'] and s['model_queries']<=s['total_queries']
         g=t['group'];n=t['algorithm'];p=s['estimate'];ref=refs[g]['model_p'];ph=s['phase_queries'];w=s['weights'] or {};internal=s.get('algorithm_internal_model') or {}
         row=dict(group=g,algorithm=n,seed=t['seed'],status=s['status'],estimate=p,model_reference=ref,real_reference=refs[g]['real_p'],absolute_error_pp=100*abs(p-ref) if p is not None else None,relative_error_percent=100*abs(p-ref)/ref if p is not None else None,real_difference_pp=100*(p-refs[g]['real_p']) if p is not None else None,total_queries=s['total_queries'],model_queries=s['model_queries'],formal_samples=s['formal_samples'],contributing_samples=s['contributing_samples'],initial_failed_candidates=s['initial_failed_candidates'],initialization_queries=ph.get('initialization',0),recheck_queries=ph.get('recheck',0),search_queries=sum(v for k,v in ph.items() if k not in ('initialization','recheck','estimation')),formal_queries=ph.get('estimation',0),max_contribution_percent=100*w['max_contribution'] if w.get('max_contribution') is not None else None,weight_mean=w.get('mean'),weight_p99=w.get('p99'),weight_max=w.get('max'),seconds=s['seconds'],training_seconds=internal.get('training_seconds'),training_rows_processed=internal.get('training_rows_processed'),internal_prediction_rows=internal.get('prediction_rows'),internal_prediction_seconds=internal.get('prediction_seconds'),peak_rss_GiB=s.get('worker_peak_rss_KiB',0)/1024**2 if s.get('worker_peak_rss_KiB') is not None else None,source=s.get('source_revision','retained legacy source in run_config'),cost_source='run_summary.total_queries',timing_comparable_group='new_server_2threads' if t['action']=='new' else 'legacy_local_original_environment',error=s.get('error'))
@@ -81,7 +99,7 @@ def main():
                 eligible=[i for i in range(len(cc)) if all(x['available']==20 and x['MRE_percent']<=limit for x in cc[i:])];i=eligible[0] if eligible else None
                 efficiency.append(dict(group=g,algorithm=n,target_MRE_percent=limit,earliest_grid_cost=cc[i]['requested_cost'] if i is not None else None,observed_points_after=len(cc)-i if i is not None else 0,stage=cc[i]['stage'] if i is not None else None,note='terminal_only' if i==len(cc)-1 else 'remaining_observed_checkpoints' if i is not None else 'not_reached'))
     for filename,rs in [('逐种子结果.csv',rows),('七算法三门限汇总.csv',summary),('预算检查点逐种子.csv',checks),('预算检查点汇总.csv',checkpoint),('参考区间敏感性.csv',sensitivity),('达到相同误差的成本.csv',efficiency),('全部480项状态.csv',statuses)]:csvout(out/filename,rs)
-    export_curves(root,plan,out)
+    export_curves(root,plan,out,overlays)
     plt.rcParams.update({'font.family':chinese_plot_family(),'axes.unicode_minus':False,'font.size':12,'svg.fonttype':'none'})
     seeds=list(range(2026112801,2026112821));seedcolors=plt.get_cmap('tab20')(np.linspace(0,1,20))
     def average(g,n,error=False):
@@ -117,10 +135,11 @@ def main():
             x,y=average(g,n,True);ax.step(x,y,where='post',label=f'{g}组 · 参考{100*refs[g]["model_p"]:.4f}%',color=color)
         ax.set(title=n.upper()+' · 跨门限平均绝对相对误差',xlabel='累计总参数查询',ylabel='平均绝对相对误差 / %');ax.grid(alpha=.18);ax.legend();save(fig,n+'_跨门限误差')
     text='# 七算法三门限对照\n\n本轮新增EFIAL/OPT各60项，复用原五算法300项；FUSIS60项暂缓，没有伪装成失败或零估计。\n\n'
+    if overlays:text='# 七算法三门限对照（累计EFIAL）\n\n主表采用累计EFIAL60项、保留OPT60项和原五算法300项；旧256点EFIAL另表保留，不混入主表。FUSIS60项暂缓。\n\n'
     for g in refs:
         text+=f'\n## {g}组：模型参考{100*refs[g]["model_p"]:.4f}%\n\n'+table([x for x in summary if x['group']==g],['algorithm','available','mean_estimate_percent','MAE_pp','MRE_percent','std_pp','max_contribution_percent'])+'\n'
     text+='\n## 比较口径\n\n- MAE_pp为百分点，MRE_percent为平均绝对相对误差；以固定模型百万MC为参考。真实电路MC差别另列，不混为算法误差。\n- 排序是本工况/预算/20种子下的描述性排序，参考区间敏感性表在低端/点估计/高端重新计算，没有将MC有限样本参考当精确真值。\n- 所有计划记录保留；不裁剪估计、权重或坏种子。成本从原始total_queries读取，另存更正表，原task_results.csv保留。\n- 新EFIAL/OPT在学校服务器、2线程执行；旧五算法在原本机环境执行。查询成本可比较，墙钟时间和峰值内存不能据此作公平跨硬件排名。\n- 一万/两万处MNIS、EFIAL、OPT只在先导阶段，阶段已标注，不能把早期MC表现称作正式重要性抽样加速。\n- 收敛均值来自实际成本上的阶梯函数，使用所有20种子的共同已观察区间，无插值平滑；完整尾部与跃升保留在全部种子图。终值以逐种子表为准。\n- 达到同误差的成本只比较既有四个检查点，终点才达标单列，不作提前稳定或精确加速倍数声明。\n- 权重分位数和贡献集中度复用已保存诊断，未重新审计全部抽样密度。\n'
-    text+=f'\n新任务执行源码{plan["source"]}。分析验证420项配置与文件哈希；新查询{sum(x["total_queries"] for x in rows if x["algorithm"] in ("efial","opt")):,}。输入包中的完整成本更正表在derived/task_results_corrected.csv。\n'
+    text+=f'\n原EFIAL/OPT执行基线{plan["source"]}；若使用累计EFIAL覆盖，其执行来源另见analysis_sources.json和逐种子source列。分析验证420项配置与文件哈希；本轮只读分析，所用EFIAL/OPT记录的累计查询{sum(x["total_queries"] for x in rows if x["algorithm"] in ("efial","opt")):,}。输入包中的完整成本更正表在derived/task_results_corrected.csv。\n'
     (out/'七算法对照说明.md').write_text(text);(out/'summary.json').write_text(json.dumps(dict(groups=summary,rows=rows,checkpoints=checkpoint,references=refs,analysis_seconds=time.perf_counter()-started),ensure_ascii=False,indent=2))
     print(json.dumps(summary,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()
