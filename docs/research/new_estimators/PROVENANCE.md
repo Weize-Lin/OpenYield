@@ -12,6 +12,8 @@
 
 ## EFIAL
 
+累计集合修正的60项结果与保留差异：[对照报告](../algorithm_extension/EFIAL_CUMULATIVE_20261222.md)。
+
 当前恢复累计全部失效点，max_anchor_history=0为新默认；正数256保留旧窗口复跑。核密度分块计算，中心只保存一份、各轮引用前缀。40%先导、10%目标混合、固定预算仍保持单因素协议，因此只恢复论文累计核心，不声称完整复现原实验。下表保留9c14207历史适配行为。
 
 原文：[Every Failure Is A Lesson: Utilizing All Failure Samples To Deliver Tuning-Free Efficient Yield Estimation](https://yf0812.github.io/_pages/paper/DAC2024.pdf)，Wei W. Xing、Yanfang Liu、Weijian Fan、Lei He，DAC2024，DOI 10.1145/3649329.3657381。
