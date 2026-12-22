@@ -7,6 +7,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from research.surrogate.common import chinese_plot_family
 def load(p):return json.loads(p.read_text())
+def read_curve(path):
+    with path.open(encoding='utf-8-sig',newline='') as stream:return list(csv.DictReader(stream))
 def csvout(p,rows):
     with p.open('w',newline='',encoding='utf-8-sig') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
@@ -21,7 +23,7 @@ def main():
             file=directory/'run_summary.json';s=load(file) if file.exists() else None
             row=dict(id=t['id'],group=t['group'],seed=t['seed'],history=label,status=s['status'] if s else 'missing_summary',estimate=s['estimate'] if s else None,total_queries=s['total_queries'] if s else None,formal_samples=s['formal_samples'] if s else None,seconds=s['seconds'] if s else None,max_contribution_percent=100*s['weights']['max_contribution'] if s and s['weights'] and s['weights']['max_contribution'] is not None else None,initial_failures=s.get('initial_failed_candidates') if s else None)
             rows.append(row)
-            c=list(csv.DictReader((directory/'curve.csv').open())) if (directory/'curve.csv').exists() else []
+            c=read_curve(directory/'curve.csv') if (directory/'curve.csv').exists() else []
             curves[t['group'],t['seed'],label]=np.array([(int(v['cost']),float(v['estimate'])) for v in c]).reshape(-1,2)
             for cost in (40000,50000,100000):
                 valid=[v for v in c if int(v['cost'])<=cost]

@@ -13,6 +13,14 @@ from yield_estimation.evaluation.check_learning_estimators import AnalyticModel
 M=importlib.import_module('yield_estimation.model_lib.EFIAL')
 R=Path(__file__).resolve().parents[2]
 class Checks(unittest.TestCase):
+    def test_curve_csv_bom_and_plain(self):
+        from research.learning_estimators.compare_efial_history import read_curve
+        with tempfile.TemporaryDirectory() as tmp:
+            expected=[{'cost':'40100','estimate':'0.1514648063135878'}]
+            for encoding in ('utf-8-sig','utf-8'):
+                path=Path(tmp)/'curve.csv'
+                path.write_text('cost,estimate\n40100,0.1514648063135878\n',encoding=encoding)
+                self.assertEqual(read_curve(path),expected)
     def test_blocked_density_matches_independent_formula(self):
         self.assertEqual(M.normalize_parameters({})['max_anchor_history'],0)
         self.assertEqual(M.normalize_parameters({'max_anchor_history':256})['max_anchor_history'],256)
