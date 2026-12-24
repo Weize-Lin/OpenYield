@@ -124,6 +124,38 @@ class FusionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.jobs._validate_manifest(source / 'analysis_manifest.json')
 
+    def test_read_only_history_and_refresh(self):
+        job = self.load(self.read)
+        history = Path(job["directory"])
+        old = (history / "job.json").read_bytes()
+        current = server.LocalJobs(self.folder / "new", history_root=self.folder)
+        self.addCleanup(current.close)
+        self.assertEqual(current.snapshot(job["id"])["analysis"], job["analysis"])
+        self.assertTrue(current.listing()[0]["archived"])
+        self.assertEqual(current.evidence(job["id"], 0, 0, "samples")["total"], 4)
+        self.assertRaises(ValueError, current.cancel, job["id"])
+        self.assertRaises(ValueError, current.checks().start, job["id"], 0, 0)
+        self.assertEqual((history / "job.json").read_bytes(), old)
+        self.assertFalse((history / "sample_checks").exists())
+        self.assertEqual(len(current.listing()), 1)
+        self.load(self.hold)
+        self.assertEqual(len(current.listing()), 2)
+        self.assertFalse(current.processes)
+
+    def test_history_skips_active_jobs_and_prefers_local_copies(self):
+        job = self.load(self.read)
+        self.jobs.jobs[job["id"]]["status"] = "running"
+        self.jobs._save(self.jobs.jobs[job["id"]])
+        current = server.LocalJobs(self.folder / "new", history_root=self.folder)
+        self.addCleanup(current.close)
+        self.assertEqual(current.listing(), [])
+        self.assertEqual(server.read_json(Path(job["directory"]) / "job.json")["status"], "running")
+        self.jobs.jobs[job["id"]]["status"] = "complete"
+        self.jobs._save(self.jobs.jobs[job["id"]])
+        current.jobs[job["id"]] = dict(job, name="local copy")
+        self.assertFalse(current.listing()[0]["archived"])
+        self.assertEqual(current.snapshot(job["id"])["name"], "local copy")
+
     def test_history_restores_without_reexecution(self):
         job = self.load(self.read)
         restored = server.LocalJobs(self.folder)
@@ -245,6 +277,19 @@ class FusionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '演示模式只读'):
             demo.start({'manifest': str(self.hold)}, offline=True)
 
+    def test_optional_dependencies_keep_plan_available(self):
+        config, _ = server.presets()
+        config['estimators'] = [dict(id=name, algorithm=name, parameters={}, configuration_name=name)
+                                for name in ('opt', 'fusis')]
+        with patch.object(server, 'find_spec', side_effect=lambda name: None if name == 'nflows' else True):
+            result = server.preview(config)
+        self.assertEqual(result['missing'], ['OPT 缺少 nflows'])
+        self.assertEqual(result['tasks'], len(config['seeds']) * 2)
+        with patch.object(server, 'find_spec', return_value=None):
+            profile = dict(algorithm='fusis', parameters=dict(surrogate_backend='rbf_svm'))
+            self.assertEqual(server.missing_dependencies([profile]), ['FUSIS 缺少 sklearn'])
+            self.assertEqual(server.missing_dependencies([dict(algorithm='mc')]), [])
+
     def test_loopback_and_request_protection(self):
         httpd = server.ThreadingHTTPServer(('127.0.0.1', 0), server.make_handler(self.jobs, 'test-token'))
         worker = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -255,7 +300,20 @@ class FusionTests(unittest.TestCase):
             conn.request('GET', '/api/context')
             response = conn.getresponse()
             self.assertEqual(response.status, 200)
-            self.assertEqual(json.loads(response.read())['token'], 'test-token')
+            context = json.loads(response.read())
+            self.assertEqual(context['token'], 'test-token')
+            from yield_estimation.evaluation.algorithm_registry import catalog
+            self.assertEqual(context['algorithm_catalog'], json.loads(json.dumps(catalog())))
+            conn.request('GET', '/api/research')
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            records = json.loads(response.read())
+            self.assertEqual(sum(int(r['available']) for r in records['model']), 420)
+            self.assertEqual({r['group'] for r in records['references']}, {'A', 'B', 'C'})
+            checks = records['checks']
+            self.assertEqual(sum(len(g['runs']) for b in checks['math'].values() for g in b['groups']), 224)
+            self.assertEqual(sum(r['cost']['xyce_returned'] for r in checks['circuit']), 12)
+            self.assertIn('uploaded_proposal_unverified', checks['circuit'][-1]['warnings'])
             conn.request('GET', '/api/health', headers={'Host': 'evil.example'})
             response = conn.getresponse()
             self.assertEqual(response.status, 403)

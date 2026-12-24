@@ -1,6 +1,6 @@
 "use strict";
 window.OpenYieldUI = (() => {
-  const NS="http://www.w3.org/2000/svg", colors=["#606577","#6252f9","#00a5e4","#a464f6","#c58a19","#b65076"];
+  const NS="http://www.w3.org/2000/svg", colors=["#606577","#6252f9","#00a5e4","#a464f6","#c58a19","#b65076","#078573","#bb551f"];
   const chartStates=new Map();
   const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
   const svgEl=(tag,attrs={},text)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!=null)e.textContent=text;return e;};
@@ -120,7 +120,7 @@ window.OpenYieldUI = (() => {
     mode.addEventListener('change',()=>{state.mode=mode.value;seed.disabled=state.mode!=='single';state.range=null;draw();});
     seed.addEventListener('change',()=>{state.seed=seed.value;draw();});scale.addEventListener('change',()=>{state.log=scale.value==='log';draw();});draw();if(typeof ResizeObserver!=='undefined'){let width=0;const ro=new ResizeObserver(entries=>{const w=Math.round(entries[0].contentRect.width);if(w!==width){width=w;draw();}if(!root.isConnected)ro.disconnect();});ro.observe(host);}return root;
   }
-  // DEFAULTS is generated from the five algorithm modules; regression guards drift.
+  // The server supplies the registered algorithms and their parameter schemas.
   const DEFAULTS = {}, SCHEMAS = {};
   function configureAlgorithms(catalog){for(const key of Object.keys(DEFAULTS))delete DEFAULTS[key];for(const a of catalog){DEFAULTS[a.id]=a.defaults;SCHEMAS[a.id]=a.parameters||{};}}
   const labels={batch_size:'求值批量',pilot_fraction:'目标工艺先导比例',center_blend:'中心偏移保留比例',target_fraction:'目标工艺混合比例',gaussian_std_scale:'高斯标准差 / σ',centers:'初始失效中心数',sphere_batch:'每层球面候选数',radii:'球面半径 / σ',gaussian_per_center:'每中心高斯条数',target_per_round:'每轮目标条数',cluster_starts:'聚类起点数',max_clusters:'最多簇数',per_cluster:'每簇保留上限',gaussian_per_round:'每轮高斯条数',formal_batch:'正式批量',search_batch:'搜索批量',search_relative_tolerance:'搜索相对容差',sphere_failure_fraction:'球面失效比例设置'};
@@ -130,7 +130,7 @@ window.OpenYieldUI = (() => {
     const grid=el('div',null,'fields'),nameLabel=el('label','配置名称'),name=el('input');name.value=p.configuration_name||p.id;name.maxLength=120;name.setAttribute('aria-label',`${p.id}配置名称`);nameLabel.append(name);grid.append(nameLabel);
     name.addEventListener('change',()=>change(p.id,'configuration_name',name.value));
     for(const [key,def] of Object.entries(DEFAULTS[p.algorithm]||p.parameters)){
-      const spec=SCHEMAS[p.algorithm]?.[key]||{},label=el('label',labels[key]||spec.description||key),input=el(spec.enum?'select':'input');if(spec.enum)for(const value of spec.enum){const option=el('option',value);option.value=value;input.append(option);}input.title=[spec.description,spec.unit].filter(Boolean).join(' · ');if(!spec.enum)input.type=Array.isArray(def)||typeof def==='string'?'text':'number';if(spec.minimum!==undefined)input.min=spec.minimum;if(spec.maximum!==undefined)input.max=spec.maximum;if(input.type==='number')input.step=Number.isInteger(def)?'1':'any';input.value=Array.isArray(p.parameters[key]??def)?JSON.stringify(p.parameters[key]??def):p.parameters[key]??def;
+      const spec=SCHEMAS[p.algorithm]?.[key]||{},label=el('label',labels[key]||spec.description||key),input=el(spec.enum?'select':'input');if(spec.enum)for(const value of spec.enum){const option=el('option',value);option.value=value;input.append(option);}input.title=[spec.description,spec.unit].filter(Boolean).join(' · ');if(!spec.enum)input.type=Array.isArray(def)||typeof def==='string'?'text':'number';if(spec.minimum!==undefined)input.min=spec.minimum;if(spec.maximum!==undefined)input.max=spec.maximum;if(input.type==='number')input.step=spec.type==='integer'?'1':'any';input.value=Array.isArray(p.parameters[key]??def)?JSON.stringify(p.parameters[key]??def):p.parameters[key]??def;
       input.setAttribute('aria-label',`${p.id}.${key}`);label.append(input);grid.append(label);
       input.addEventListener('change',()=>{try{const v=Array.isArray(def)?JSON.parse(input.value):typeof def==='string'?input.value:input.value.trim()===''?null:Number(input.value);if(v===null||(typeof def==='number'&&!Number.isFinite(v)))throw new Error('请输入有效数值');input.setCustomValidity('');change(p.id,key,v);}catch(e){input.setCustomValidity(e.message);input.reportValidity();}});
     }d.append(grid);container.append(d);
@@ -144,14 +144,25 @@ window.OpenYieldUI = (() => {
     }
     svg.append(svgEl('text',{x:280,y:H-8,'text-anchor':'middle',fill:'#626977','font-size':12},rows>6||cols>6?`显示行${rs}–${rs+nr-1}、列${cs}–${cs+nc-1}的窗口`:'行列编号从0开始'));return svg;
   }
-  function preview(){
+  function preview(resolved){
     const get=id=>document.getElementById(id),panel=get('array-preview');if(!panel)return;
     const rows=Number(get('rows').value),cols=Number(get('cols').value),r=Number(get('target-row').value),c=Number(get('target-col').value);
     panel.replaceChildren(el('h3','SRAM阵列预览'),el('p',`${get('cell').value.toUpperCase()} · ${rows} × ${cols} · 目标 [${r},${c}]`,'hint'));
+    const budget=get('budget-preview');
+    budget.replaceChildren();
+    const enabled=Object.keys(DEFAULTS).filter(n=>get('alg-'+n)?.checked);
+    get('selection-count').textContent=enabled.length+' / '+Object.keys(DEFAULTS).length+' 已选';
     if(![rows,cols,r,c].every(Number.isInteger)||rows<1||cols<1||r<0||c<0||r>=rows||c>=cols){panel.append(el('p','目标位置或阵列尺寸无效，请校验配置。','notice'));return;}
     panel.append(arrayDiagram({rows,cols,target:[r,c],cell:get('cell').value.toUpperCase()}));
-    const budget=get('budget-preview');if(budget){let cfg;try{cfg=JSON.parse(get('json').value);}catch{budget.textContent='JSON尚未解析';return;}
-      const enabled=Object.keys(DEFAULTS).filter(n=>get('alg-'+n)?.checked),profiles=enabled.reduce((n,a)=>n+Math.max(1,cfg.estimators.filter(p=>p.algorithm===a).length),0),seeds=get('seeds').value.split(',').map(x=>x.trim()).filter(Boolean),cap=Number(get('budget').value);
+    if(budget){let cfg;try{cfg=resolved || JSON.parse(get('json').value);}catch{budget.textContent='JSON尚未解析';return;}
+      const profiles=resolved ? cfg.estimators.length : enabled.reduce((n,a)=>n+Math.max(1,cfg.estimators.filter(p=>p.algorithm===a).length),0);
+      const seeds=get('seeds').value.split(/[,，]/).map(x=>x.trim()), cap=Number(get('budget').value);
+      let error;
+      if(!profiles) error='请至少选择一种算法。';
+      else if(!Number.isSafeInteger(cap)||cap<1) error='每方法每种子预算须为正整数。';
+      else if(seeds.some(s=>!s||!Number.isSafeInteger(Number(s))||Number(s)<0)) error='请填写非负整数种子，用逗号分隔。';
+      else if(new Set(seeds.map(Number)).size!==seeds.length) error='种子重复，请检查种子列表。';
+      if(error){budget.append(el('h3','查询预算上限'),el('p',error,'feedback error'));return;}
       budget.replaceChildren(el('h3','查询预算上限'),el('p',`${cap.toLocaleString()} 每任务 × ${profiles} 配置 × ${seeds.length} 种子`,'hint'),el('strong',(cap*profiles*seeds.length).toLocaleString(),'budget-number'),el('p','初始化 · 复查 · 搜索 · 正式估计','budget-phases'),el('p','按实际阶段记账，数值重试另计；以校验计划为准。','hint'));
     }
   }
@@ -186,6 +197,6 @@ window.OpenYieldUI = (() => {
       svg.addEventListener('pointerleave',()=>cursor.setAttribute('visibility','hidden'));host.replaceChildren(svg);
     }draw();return root;
   }
-  function mount(){document.getElementById('settings')?.addEventListener('input',preview);document.getElementById('settings')?.addEventListener('change',preview);preview();}
+  function mount(){preview();}
   return {chart,aggregate,series,extent,parameters,preview,mount,waveform,arrayDiagram,configureAlgorithms,defaults:DEFAULTS};
 })();

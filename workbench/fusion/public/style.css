@@ -52,3 +52,60 @@ button,.file-label,.sidebar nav button,.algorithm-editor summary{transition:back
 @media(max-width:1050px){.config-grid{grid-template-columns:minmax(0,1.2fr) minmax(260px,1fr)}.primary-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.algorithm-editor>.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-workspace{grid-template-columns:1.4fr 1fr}.overview-current{padding:24px}.setting-body .algorithms{grid-template-columns:repeat(3,minmax(0,1fr))}.budget-fields{grid-template-columns:1fr}.config-preview{display:block;position:sticky}.config-preview .card{margin-bottom:18px}}
 @media(max-width:760px){.config-grid,.overview-workspace{grid-template-columns:1fr}.config-preview{position:static;display:block}.setting-body .primary-fields{grid-template-columns:1fr 1fr}.primary-fields{gap:0 12px}.setting-body .algorithms{grid-template-columns:repeat(3,minmax(0,1fr))}.setting-group>summary{font-size:16px}.algorithm-editor summary{font-size:14px}.setting-body label{font-size:13px}.algorithm-editor>.fields{grid-template-columns:1fr 1fr}.config-preview h3{font-size:17px}.config-preview>.hint{font-size:12px}#execution{left:0;padding:10px 14px;grid-template-columns:1fr 1fr;gap:8px}#execution>#validation-message{grid-column:1/-1;grid-row:1;font-size:12px;max-height:40px;overflow:auto}#execution>#validate{grid-column:1;grid-row:2;min-width:0}#execution>#run{grid-column:2;grid-row:2;min-width:0}#execution>#run-state{display:none}#execution>button{font-size:13px;padding:9px}.chart-host{overflow:visible}.chart-host>svg{min-width:0!important}.chart-toolbar{gap:8px}.chart-toolbar select{font-size:13px;flex:1;min-width:90px}.chart-toolbar button{font-size:12px;padding:9px}.legend-toggle{font-size:12px}.research-chart .hint{font-size:12px}.chart-legend{gap:12px}.overview-current h2{font-size:23px}.overview-current button{font-size:13px}.overview-circuit svg{max-height:230px}.config-right .execution-options{padding:16px}.preset-bar{display:flex;gap:10px}.preset-bar label{flex:1;min-width:0}.preset-bar button{font-size:12px}.preset-bar select{max-width:100%}.waveform-viewer .chart-host{overflow:auto}.waveform-viewer .chart-host>svg{min-width:1040px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#matrix-content .history-note{padding:12px 16px;background:#f4f3ff;border-radius:8px;color:#473d98;font-size:14px;line-height:1.6}
+/* Configuration review and read-only research records. */
+.setting-body .algorithms{grid-template-columns:repeat(4,minmax(0,1fr))}
+.validation-line{grid-column:1;grid-row:1;display:flex;align-items:center;gap:12px;min-width:0}
+#execution .validation-line #validation-message{padding:0;margin:0;background:none;white-space:normal;line-height:1.5;font-size:13px;max-height:60px;overflow:auto}
+#execution #show-plan{padding:0;color:var(--accent);font-size:13px;white-space:nowrap}
+#validated-plan{scroll-margin:100px 0 130px}
+#validated-plan summary,.study-detail summary{color:var(--accent);cursor:pointer;font-weight:600}
+.archive-entry,.study-top,.study-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.archive-entry{background:#f6f6fe;padding:20px 24px;margin-bottom:24px;border-radius:10px;justify-content:space-between}
+.archive-entry p,.study-top p{font-size:13px;color:var(--muted);margin:6px 0 0}
+.archive-entry h2,.study-top h2{font-size:18px;margin:0}
+.record-tabs{display:flex;gap:26px;margin-bottom:24px;border-bottom:1px solid var(--border)}
+.record-tabs button{background:none;padding:6px 2px 14px;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0}
+.record-tabs [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.study-top{margin-bottom:18px;align-items:center}.study-top label{margin-bottom:0}
+.study-top>div{margin-right:auto}
+.study-top label{min-width:120px}
+.study-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:0 0 22px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.study-stats>div+div{border-left:1px solid var(--border);padding-left:28px}
+.study-stats strong{display:block;font-size:26px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.study-stats>div:first-child strong{color:var(--accent)}
+.study-card h3{margin:0;font-size:16px}
+.study-card td,.study-card th{white-space:nowrap;padding:12px 14px;text-align:right;font-variant-numeric:tabular-nums}
+.study-card :is(td,th):first-child{text-align:left;font-weight:600}
+.study-table :is(td,th):nth-child(2){min-width:216px;width:30%}
+.study-error{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.study-error strong{font-weight:500;min-width:66px}
+.study-track{flex:1;background:#f1f0fb;height:8px;border-radius:4px;overflow:hidden}
+.study-track span{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.study-note,.study-alert{font-size:13px;line-height:1.7;margin:20px 0 0;padding:12px 16px;border-radius:6px;background:#f6f6fc;color:#53576d}
+.study-alert{background:#fff6df;color:#834800}
+.study-detail{padding-top:20px}
+.study-detail .table-wrap{max-height:380px;margin-top:12px}
+.study-foot{justify-content:space-between;margin-bottom:16px;overflow-wrap:anywhere}
+#legacy-tools{border-top:1px solid var(--border);padding-top:10px;gap:18px;font-size:13px}
+#legacy-tools a{color:var(--accent)}
+@media(max-width:1100px){.setting-body .algorithms{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ .sidebar nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+ .sidebar nav button{padding:7px 0;font-size:clamp(10px,3vw,12px)}
+ .validation-line{grid-column:1/-1}
+ #execution .validation-line #validation-message{max-height:40px;font-size:12px}
+ .study-top{gap:10px}.study-top>div{width:100%}.study-top label{flex:1;min-width:90px}
+ .study-card.card{padding:14px}
+ .study-stats{gap:6px;padding-bottom:14px;margin-bottom:16px}
+ .study-stats>div+div{padding-left:6px}
+ .study-stats .hint{font-size:11px}.study-stats strong{font-size:clamp(13px,3.9vw,19px)}
+ .study-card td,.study-card th{padding:10px 8px}
+ .study-table :is(td,th):nth-child(2){min-width:158px}
+ .study-table :is(td,th):first-child{white-space:normal;min-width:88px}
+ .study-error{gap:6px}.study-foot{gap:4px}.record-tabs{gap:18px}
+ .study-foot small{max-width:100%;margin:0}.study-top select{font-size:12px}
+ .study-top label:first-of-type{flex-grow:1.65}
+ .study-card .table-wrap{overflow:auto}.study-card .table-wrap:after{content:"左右滑动查看更多列";display:block;position:sticky;left:0;font-size:11px;color:var(--muted);padding-top:8px}
+}

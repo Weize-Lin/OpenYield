@@ -219,7 +219,9 @@ class SampleChecks:
         self.jobs, self.repository = jobs, repository
         self.lock = threading.RLock()
         self.events, self.threads = {}, {}
-        for job in jobs.jobs.values():
+        for job in list(jobs.jobs.values()):
+            if job.get("archived"):
+                continue
             job_root=Path(job["directory"]).resolve()
             for path in safe(job_root,"sample_checks").glob("*/check.json"):
                 path=safe(job_root,path)
@@ -287,6 +289,8 @@ class SampleChecks:
 
     def start(self, job, group, run, selected=None):
         if self.jobs.demo: raise ValueError("只读演示模式不能创建核验记录，请使用完整模式打开已保存任务。")
+        if self.jobs.jobs[job].get("archived"):
+            raise ValueError("历史实验为只读，无法写入新的核验记录。")
         directory = self.directory(job,group,run)
         cases, origin = index_run(directory)
         if selected is not None and (not isinstance(selected,list) or not selected or not all(isinstance(x,str) for x in selected)):

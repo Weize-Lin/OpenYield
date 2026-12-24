@@ -206,7 +206,7 @@
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? text(value) : date.toLocaleString("zh-CN", { hour12: false });
   }
-  function jobName(job) { return job.name || job.id; }
+  function jobName(job) { return (job.archived ? "历史 · " : "") + (job.name || job.id); }
   function groupName(group, index) { return group.name || group.id || `工况组 ${index + 1}`; }
   function groupsOf(job) { return Array.isArray(job?.analysis?.groups) ? job.analysis.groups : []; }
   function filteredJobs() {
@@ -224,17 +224,20 @@
     });
   }
   function navigate(view) {
-    if (!["overview", "matrix", "evidence", "configure", "verification"].includes(view)) view = "overview";
+    if (!["overview", "matrix", "evidence", "configure", "verification", "research"].includes(view) ||
+        (view === "research" && (DEMO || state.context?.demo))) view = "overview";
     if(state.view==="verification" && view!=="verification") $("verification-content").dataset.key="";
     const previousView=state.view;
     state.view = view;
-    const titles = { overview: "实验总览", matrix: "算法比较", evidence: "证据记录", configure: "配置实验", verification: "电路核验" };
+    const titles = { overview: "实验总览", matrix: "算法比较", evidence: "证据记录", configure: "配置实验", verification: "电路核验", research: "研究结果" };
     $("page-title").textContent = titles[view];
     for (const key of Object.keys(titles)) $("view-" + key).hidden = view !== key;
     document.querySelectorAll(".sidebar [data-view]").forEach((el) => {
       if (el.dataset.view === view) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
     });
-    $("data-toolbar").hidden = view === "configure";
+    $("data-toolbar").hidden = view === "configure" || view === "research";
+    $("refresh").hidden = view === "research";
+    if (view === "research" && state.ready) records.open();
     history.replaceState(null, "", `#${view}`);
     renderView(); window.scrollTo({top:0,behavior:"instant"});
     if(previousView!==view && !matchMedia("(prefers-reduced-motion: reduce)").matches) $("view-"+view).animate([{opacity:.25,transform:"translateY(9px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:"cubic-bezier(.16,1,.3,1)"});
@@ -342,7 +345,7 @@
     select.addEventListener("change",()=>{verificationKey=select.value;content.dataset.key=verificationKey;show();});
     async function show(){const entry=entries.find(e=>e.key===verificationKey),seq=++verificationGeneration;content.replaceChildren();
       if(!entry){content.append(empty("尚无已载入的运行记录","在实验总览载入已有证据，或选择有分析结果的实验。",false));return;}
-      try{await window.FusionSampleChecks.mount(content,{api,queryURL,node,button,downloadLink,pretty,job:entry.job.id,group:entry.g,run:entry.r,readOnly:state.context?.demo,current:()=>state.view==='verification'&&seq===verificationGeneration});}
+      try{await window.FusionSampleChecks.mount(content,{api,queryURL,node,button,downloadLink,pretty,job:entry.job.id,group:entry.g,run:entry.r,archived:entry.job.archived,readOnly:state.context?.demo,current:()=>state.view==='verification'&&seq===verificationGeneration});}
       catch(error){if(seq===verificationGeneration)content.append(node("p","notice error",errorText(error)));}
     }
     // Polling must not discard an in-progress check or an open waveform.
@@ -515,7 +518,7 @@
   }
   function compactComparison(job, g, group) {
     const box=node("section","card");
-    box.append(node("h3","",`${jobName(job)} · 算法同表与同图`),node("p","hint",condition(group)),referenceBlock(group));
+    box.append(node("h3","",jobName(job)),node("p","hint",condition(group)),referenceBlock(group));
     const methods=group.methods || [];
     const revisions=[...new Set((group.runs||[]).map(r=>r.source?.git_revision).filter(Boolean))];
     box.append(node("p","source-note",`保存运行源码：${revisions.map(r=>r.slice(0,7)).join(" / ") || "未知"}。这里展示已保存配置，不代表当前默认参数的性能；误差顺序按原始MAE数值排列，显示舍入相同不表示统计上有区别。`));
@@ -527,7 +530,9 @@
     const indexed=methods.flatMap((m,i)=>(methodRuns(group,m)||[]).map(item=>({...item,run:{...item.run,chart_key:methodKey(m,g,i),chart_label:methodName(m)}})));
     const targets=new Set(indexed.map(({run})=>canonical(run.target)));
     if(targets.size>1 || indexed.some(({run})=>run.target_status!=="same")) box.append(node("p","notice","目标不一致或证据未知，不能叠加比较图。请查看逐方法记录。"));
-    else if(window.OpenYieldUI) {
+    else if (job.archived && !(group.runs || []).some(run => run.convergence?.points?.length)) {
+      box.append(node("p","hint","该实验未保存收敛曲线。点击表中的方法可查看各个种子的记录。"));
+    } else if(window.OpenYieldUI) {
       const plot=window.OpenYieldUI.chart(indexed.map(({run})=>run),group,job.id+":"+g);
       box.insertBefore(plot,box.querySelector(".table-wrap"));
     } else box.append(savedCurveChart(indexed,group,true));
@@ -537,7 +542,17 @@
   function renderMatrix() {
     const container = $("matrix-content"); container.replaceChildren(); readErrors(container);
     const columns = visibleGroups();
-    if (!columns.length) { container.append(empty("暂无可对照的分析", "先载入已有证据，或调整实验与来源筛选。")); return; }
+    if (!columns.length) {
+      if (!state.historyLoaded) container.append(node("p","hint","正在读取实验历史…"));
+      else if (state.jobs.some(job => job.analysis_available)) container.append(empty("当前范围内没有分析", "请调整实验范围或记录来源。", false));
+      else container.append(empty("当前目录没有已保存的分析", "可载入已有证据，或在启动网站时用 --history-root 指定旧实验目录。"));
+      return;
+    }
+    const archived = filteredJobs().filter(job => job.archived && job.analysis_available).length;
+    if (archived) {
+      const note = node("p","history-note", "已载入 " + new Set(columns.map(c => c.job.id)).size + " 场实验，共 " + columns.length + " 组分析。其中 " + archived + " 场来自只读历史目录。");
+      container.append(note);
+    }
     columns.forEach(({job,group,g})=>container.append(compactComparison(job,g,group)));
     const rows = new Map();
     columns.forEach(({ group }, col) => (group.methods || []).forEach((method, mi) => {
@@ -756,7 +771,7 @@
     const container = $("detail-content"); container.replaceChildren();
     if (kind === "verification") {
       await window.FusionSampleChecks.mount(container, { api, queryURL, node, button, downloadLink, pretty,
-        job: modal.job.id, group: modal.g, run: modal.r, readOnly: state.context?.demo,
+        job: modal.job.id, group: modal.g, run: modal.r, archived: modal.job.archived, readOnly: state.context?.demo,
         current: () => sequence === state.modalSequence && $("detail-dialog").open });
       return;
     }
@@ -856,7 +871,9 @@
   function invalidate(message = "配置有改动，请重新校验。") {
     state.configRevision++; state.validated = null;
     $("validation-message").textContent = message; $("validation-message").className = "feedback";
-    $("resolved-json").textContent = "上次校验已失效。"; $("plan-table").replaceChildren();
+    $("resolved-json").textContent = "当前配置尚未校验。"; $("plan-table").replaceChildren();
+    $("show-plan").hidden = $("validated-plan").hidden = true;
+    $("validated-plan").open = false;
     $("form-state").textContent = state.jsonStaleForm ? "JSON 已改 · 表单待同步" : state.formDirty ? "表单有未写入改动" : "与 JSON 同步";
     syncButtons();
   }
@@ -918,9 +935,9 @@
     return Number($(id).value);
   }
   function writeForm(event) {
-    event.preventDefault();
+    event?.preventDefault();
     try {
-      if (state.jsonStaleForm) throw new Error("JSON 已改动。请先点击“JSON 同步到表单”，避免旧表单覆盖新 JSON。");
+      if (state.jsonStaleForm) throw new Error("表单和 JSON 都有改动。请先将 JSON 同步到表单，再重新编辑。");
       restrictions();
       const config = readConfig(); assertConfig(config);
       const e = config.experiment, c = e.circuit || {}, operation = $("operation").value, cell = $("cell").value;
@@ -946,6 +963,7 @@
         return value;
       });
       const selected = names.filter((name) => $("alg-" + name).checked);
+      if (!selected.length && config.estimators.every(p => names.includes(p.algorithm))) throw new Error("请至少选择一种算法。");
       // Filter existing profiles in place-order; never replace a strategy family with one template.
       const profiles = config.estimators.filter((profile) => !names.includes(profile.algorithm) || selected.includes(profile.algorithm));
       selected.forEach((name) => {
@@ -974,25 +992,52 @@
         return copy;
       });
       applyConfig(config);
-      $("validation-message").textContent = "表单已写入 JSON，全部保留策略按原顺序提交。请校验当前配置。";
+      $("validation-message").textContent = "表单已同步，请校验当前配置。";
+      return true;
     } catch (error) { feedback(errorText(error)); }
   }
   async function validateConfig() {
-    if (state.validating) return;
-    state.validating = true; syncButtons();
+    if (state.validating || !state.ready || state.context.demo) return;
+    if (state.formDirty) {
+      const invalid = $("settings").querySelector(":invalid:not(fieldset)");
+      if (invalid) {
+        for (let parent = invalid.parentElement; parent; parent = parent.parentElement) {
+          if (parent.tagName === "DETAILS") parent.open = true;
+        }
+        invalid.reportValidity();
+        feedback(invalid.id === "budget" ? "每方法每种子预算须为正整数。" : "请检查标出的字段，再次校验。");
+        return;
+      }
+      if (!writeForm()) return;
+    }
+    state.validating = true;
+    state.validated = null;
+    $("validation-message").className = "feedback";
+    $("validated-plan").hidden = $("show-plan").hidden = true;
+    $("validation-message").textContent = "正在核对参数和执行计划…";
+    syncButtons();
     const submittedText = $("json").value, submittedRevision = state.configRevision, contextRevision = state.context?.revision;
     try {
-      if (state.formDirty) throw new Error("表单有未写入改动，请先点击“将表单写入 JSON”。");
       const result = await api("/api/validate", { config: JSON.parse(submittedText) });
       if (submittedRevision !== state.configRevision || submittedText !== $("json").value || state.formDirty || contextRevision !== state.context?.revision) {
         feedback("校验期间输入已变化，已忽略旧响应。请重新校验当前配置。"); return;
       }
       fill(result.config); state.jsonStaleForm = false;
-      state.validated = { text: submittedText, revision: submittedRevision, contextRevision };
-      $("form-state").textContent = "已校验 · 表单为规范化值";
+      window.OpenYieldUI.preview(result.config);
+      $("validated-plan").hidden = $("show-plan").hidden = false;
+      const blocked = result.missing?.length > 0;
+      state.validated = blocked ? null : { text: submittedText, revision: submittedRevision, contextRevision };
+      $("form-state").textContent = blocked ? "缺少运行依赖" : "已校验";
+      $("validated-plan").querySelector("summary").textContent = "执行计划 · " + result.tasks + " 项任务";
+      $("validated-plan").querySelector(".hint").textContent = result.note || "";
       $("resolved-json").textContent = pretty(result.config);
       $("plan-table").replaceChildren(table(["方法策略", "算法", "种子", "预算"], (result.plan || []).map((row) => [row.display_name || row.estimator, row.algorithm, row.seed, row.budget])));
-      feedback(`校验通过 · ${text(result.tasks)} 条任务 · ${text(result.sample_cap)} 条预算样本上限\n${result.note || ""}`, true);
+      const summary = result.tasks + " 项任务 · 最多 " + result.sample_cap.toLocaleString() + " 次查询";
+      if (blocked) {
+        const reason = result.missing.join("，") + "。请取消对应算法或安装依赖后重新校验。";
+        $("validated-plan").querySelector(".hint").textContent = summary + "。" + reason;
+        feedback(reason);
+      } else feedback("校验通过 · " + summary, true);
     } catch (error) {
       if (submittedRevision === state.configRevision) { state.validated = null; feedback(errorText(error)); }
       else showError(`旧配置校验失败（当前输入未覆盖）· ${errorText(error)}`);
@@ -1057,8 +1102,14 @@
       if (revision !== state.suiteRevision || text !== $("suite-json").value) {
         $("suite-message").textContent = "校验期间套件已变化，已忽略旧响应。请重新校验。"; return;
       }
-      state.suiteValidated = { text, experiments };
+      const missing = [...new Set(result.plans.flatMap(p => p.missing || []))];
+      state.suiteValidated = missing.length ? null : { text, experiments };
       $("suite-plan").replaceChildren(table(["电路工况", "轮数", "仿真上限"], result.plans.map((p) => [p.label, p.tasks, p.sample_cap])));
+      if (missing.length) {
+        $("suite-message").textContent = missing.join("，") + "。请移除对应算法或安装依赖后重新校验。";
+        $("suite-message").className = "feedback error";
+        return;
+      }
       $("suite-message").textContent = `套件校验通过 · ${result.tasks} 轮 · 合计上限 ${result.sample_cap} 次仿真`;
       $("suite-message").className = "feedback success";
     } catch (error) {
@@ -1116,12 +1167,21 @@
         state.initializedForm = true;
       }
       const oldPreset = $("preset").value;
-      $("preset").replaceChildren(...(context.presets || []).map((p, i) => new Option(p.name || p.id, String(i))), new Option("五算法当前默认配置", "template"));
+      const choices = (context.presets || []).flatMap((p, i) => p.id === "defaults" ? [] : [new Option(p.name || p.id, String(i))]);
+      $("preset").replaceChildren(new Option("默认组合 · " + context.template.estimators.length + " 份配置", "template"), ...choices);
+      $("preset-hint").textContent = "可选 " + names.length + " 种算法。修改表单后直接校验即可查看执行计划。";
       if (!state.presetInitialized) { $("preset").value="template"; state.presetInitialized=true; }
       else if ([...$("preset").options].some((o) => o.value === oldPreset)) $("preset").value = oldPreset;
       ["preset", "apply-preset", "settings-fields", "import", "export", "fill-form", "json"].forEach((id) => { $(id).disabled = false; });
       state.ready = true;
       $("revision").textContent = `版本 ${context.revision || "未记录"}`; $("revision").title = `输出根目录：${context.output_root || "未记录"}`;
+      $("archive-entry").hidden = Boolean(context.demo);
+      document.querySelector('nav [data-view="research"]').hidden = Boolean(context.demo);
+      $("legacy-tools").hidden = !context.legacy_enabled;
+      if (state.view === "research") {
+        if (context.demo) navigate("overview");
+        else records.open();
+      }
       renderCatalog(); renderView(); syncButtons();
       await refreshJobs(true);
       $("global-message").hidden = state.detailErrors.size === 0;
@@ -1131,6 +1191,7 @@
     } finally { state.loading = false; $("retry").disabled = false; syncButtons(); }
   }
 
+  const records = window.OpenYieldResearch({ $, api, node, table, button, saveBlob });
   window.OpenYieldUI?.mount();
   names.forEach((name) => {
     const label = node("label", "check"), input = node("input"); input.type = "checkbox"; input.id = `alg-${name}`;
@@ -1149,20 +1210,21 @@
   listen("retry", "click", initialize);
   listen("dismiss-message", "click", () => { $("global-message").hidden = true; });
   document.addEventListener("visibilitychange", () => { schedulePoll(); });
-  listen("settings", "input", (event) => {
+  function editSettings(event) {
     state.formDirty = true; state.touched.add(event.target.id); restrictions(); invalidate();
-  });
-  listen("settings", "change", (event) => {
-    state.formDirty = true; state.touched.add(event.target.id); restrictions(); invalidate();
-  });
+    if (!state.jsonStaleForm) window.OpenYieldUI.preview();
+  }
+  listen("settings", "input", editSettings);
+  listen("settings", "change", editSettings);
   listen("settings", "submit", writeForm);
   listen("json", "input", () => {
+    $("budget-preview").textContent = "JSON 已改动，请校验以更新预算。";
     state.jsonStaleForm = true; invalidate("JSON 已改动，校验已失效。可直接校验 JSON；继续编辑表单前请先同步。");
   });
   ["experiment-name", "references", "time-limit"].forEach((id) => listen(id, "input", () => invalidate()));
   listen("fill-form", "click", () => {
     try {
-      fill(readConfig()); state.formDirty = false; state.jsonStaleForm = false; invalidate("JSON 已同步到表单，请校验当前配置。");
+      fill(readConfig()); state.formDirty = false; state.jsonStaleForm = false; window.OpenYieldUI.preview(); invalidate("JSON 已同步到表单，请校验当前配置。");
     } catch (error) { feedback(errorText(error)); }
   });
   listen("apply-preset", "click", () => {
@@ -1201,6 +1263,11 @@
       if (state.formDirty) throw new Error("表单有未写入改动，请先写入 JSON 再导出。");
       saveBlob(new Blob([JSON.stringify(readConfig(), null, 2)], { type: "application/json" }), "experiment.json");
     } catch (error) { feedback(errorText(error)); }
+  });
+  listen("show-plan", "click", () => {
+    $("validated-plan").open = true;
+    $("validated-plan").scrollIntoView({block:"center"});
+    $("validated-plan").querySelector("summary").focus({preventScroll:true});
   });
   listen("validate", "click", validateConfig);
   listen("run", "click", runConfig);

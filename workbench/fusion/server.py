@@ -9,6 +9,7 @@ import copy
 import csv
 from datetime import datetime, timezone
 import hashlib
+from importlib.util import find_spec
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
@@ -56,8 +57,20 @@ def upstream():
     return _upstream
 
 
+def current_revision():
+    return subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+
+
+def research_records():
+    folder = ROOT / "docs/research"
+    with (folder / "algorithm_extension/seven_current_summary.csv").open(encoding="utf-8-sig", newline="") as handle:
+        model = list(csv.DictReader(handle))
+    return dict(model=model, references=read_json(folder / "threshold_study/references.json"),
+                checks=read_json(folder / "independent_checks_20261217.json"))
+
+
 def source_snapshot():
-    revision = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+    revision = current_revision()
     status = subprocess.check_output(["git", "-C", str(ROOT), "status", "--porcelain"], text=True)
     tracked = any(line and not line.startswith("??") for line in status.splitlines())
     return dict(repository=str(ROOT), git_revision=revision, git_tracked_files_modified=tracked,
@@ -96,11 +109,30 @@ def contained(path, roots):
     return path
 
 
+def missing_dependencies(profiles):
+    """Check optional imports in the same Python environment as the job runner."""
+    required = {}
+    for profile in profiles:
+        method = profile["algorithm"]
+        if method == "opt":
+            required["OPT"] = {"torch", "nflows"}
+        if method == "fusis":
+            modules = required.setdefault("FUSIS", {"sklearn"})
+            if profile.get("parameters", {}).get("surrogate_backend", "deep_kernel_svm") == "deep_kernel_svm":
+                modules.add("torch")
+    messages = []
+    for name, modules in required.items():
+        absent = [m for m in sorted(modules) if find_spec(m) is None]
+        if absent:
+            messages.append(name + " 缺少 " + "、".join(absent))
+    return messages
+
+
 def preview(config):
     _, experiment = upstream()
     normalized = experiment.normalize_experiment(config)
     tasks = len(normalized["estimators"]) * len(normalized["seeds"])
-    result = dict(config=normalized, tasks=tasks, sample_cap=tasks * normalized["budget_per_algorithm"],
+    result = dict(config=normalized, tasks=tasks, missing=missing_dependencies(normalized["estimators"]), sample_cap=tasks * normalized["budget_per_algorithm"],
                   note="配置通过程序检查。电路可运行性、门限依据和估计精度需要实验验证。")
     result["plan"] = [dict(estimator=p["id"], algorithm=p["algorithm"], seed=seed,
                           display_name=(p["algorithm"].upper()+" · "+p["configuration_name"]) if "configuration_name" in p else p["id"],
@@ -150,13 +182,14 @@ def presets():
 
 
 class LocalJobs:
-    def __init__(self, output_root, demo_root=None):
+    def __init__(self, output_root, demo_root=None, history_root=None):
         self.demo = demo_root is not None
         self.demo_root = Path(demo_root).resolve() if self.demo else None
         self.output_root = Path(output_root).resolve() if output_root else self.demo_root
         if not self.demo:
             self.output_root.mkdir(parents=True, exist_ok=True)
         self.allowed_roots = [self.demo_root] if self.demo else [(ROOT / "outputs").resolve(), self.output_root]
+        self.history_root = Path(history_root).resolve() if history_root and not self.demo else None
         self.jobs = {}
         self.processes = {}
         self.threads = {}
@@ -167,6 +200,7 @@ class LocalJobs:
         source = self.demo_root if self.demo else self.output_root
         for path in sorted(source.glob("*/job.json")):
             job = read_json(path)
+            job.pop("archived", None)
             job["directory"] = str(path.parent)
             if not self.demo and job["status"] in ("running", "cancelling"):
                 job.update(status="interrupted", error="服务重启，未自动接管或重跑实验；请核对原计算进程和已写入文件。")
@@ -182,6 +216,37 @@ class LocalJobs:
             if analysis_path.is_file():
                 job["analysis"] = read_json(analysis_path)
             self.jobs[job["id"]] = job
+        self._load_history()
+
+    def _load_history(self):
+        """Discover finished analyses without taking ownership of another service's jobs."""
+        root = self.history_root
+        if not root:
+            return
+        source = root / "jobs" if (root / "jobs").is_dir() else root
+        if source.resolve() == self.output_root:
+            return
+        for path in sorted(source.glob("*/analysis/analysis.json")):
+            path = path.parents[1] / "job.json"
+            if path.parent.name in self.jobs:
+                continue
+            try:
+                folder = contained(path.parent, [root])
+                job = read_json(contained(path, [folder]))
+                if (job["id"] != path.parent.name or not isinstance(job.get("created_at"), str)
+                        or job["status"] not in {"complete", "incomplete", "failed", "cancelled", "interrupted"}):
+                    continue
+                analysis = read_json(contained(folder / "analysis/analysis.json", [folder]))
+                if not isinstance(analysis.get("groups"), list) or not all(isinstance(g, dict) and isinstance(g.get("runs"), list) for g in analysis["groups"]):
+                    continue
+                job.update(directory=str(folder), archived=True, analysis=analysis)
+                self.jobs[job["id"]] = job
+            except (KeyError, AttributeError, TypeError, ValueError, OSError) as exc:
+                # Incomplete or partially copied entries can be retried on refresh.
+                print(f"Skipping saved analysis {path.parent.name}: {exc}", file=sys.stderr)
+
+    def _evidence_roots(self, job):
+        return [self.history_root] if job.get("archived") else self.allowed_roots
 
     def verification_source(self):
         return source_snapshot()
@@ -456,7 +521,7 @@ class LocalJobs:
     def cancel(self, identifier):
         with self.lock:
             job = self.jobs[identifier]
-            if job["offline"] or job["status"] != "running":
+            if job.get("archived") or job["offline"] or job["status"] != "running":
                 raise ValueError("仅运行中的仿真实验可以取消。")
             job.update(cancel_requested=True, status="cancelling")
             process = self.processes.get(identifier)
@@ -470,7 +535,7 @@ class LocalJobs:
             self.sample_checks.close()
         with self.lock:
             self.closing = True
-            ids = [j["id"] for j in self.jobs.values() if not j["offline"] and j["status"] == "running"]
+            ids = [j["id"] for j in self.jobs.values() if j["status"] == "running" and not j["offline"]]
         for identifier in ids:
             self.cancel(identifier)
         for thread in list(self.threads.values()):
@@ -478,10 +543,12 @@ class LocalJobs:
 
     def listing(self):
         with self.lock:
-            jobs = copy.deepcopy(list(self.jobs.values()))
+            self._load_history()
+            jobs = [job.copy() for job in self.jobs.values()]
         summaries = []
         for job in jobs:
             summary = {k: job.get(k) for k in ("id", "name", "status", "source", "created_at", "plan_count", "error", "offline", "kind")}
+            summary["archived"] = bool(job.get("archived"))
             summary["analysis_available"] = bool(job.get("analysis"))
             summary["finished_tasks"] = self._finished(job)
             summaries.append(summary)
@@ -493,6 +560,7 @@ class LocalJobs:
         if trials:
             total = 0
             for path in trials:
+                path = contained(path, [folder.resolve()])
                 with path.open(encoding="utf-8", newline="") as stream:
                     total += sum(1 for row in csv.DictReader(stream)
                                  if row.get("status", row.get("state")) not in
@@ -507,7 +575,7 @@ class LocalJobs:
             job = copy.deepcopy(self.jobs[identifier])
         job["analysis_available"] = bool(job.get("analysis"))
         job["finished_tasks"] = self._finished(job)
-        log = Path(job["directory"]) / "launcher.log"
+        log = contained(Path(job["directory"]) / "launcher.log", [Path(job["directory"]).resolve()])
         job["log"] = self._text(log)[0] if log.is_file() else "尚无本场启动日志。"
         return job
 
@@ -577,14 +645,18 @@ class LocalJobs:
             directory = contained(Path(job["directory"]) / mapped, self.allowed_roots)
             summary = directory / "run_summary.json"
         else:
-            summary = contained(row["source"]["summary"], self.allowed_roots)
+            summary = contained(row["source"]["summary"], self._evidence_roots(job))
             directory = summary.parent
+        if job.get("archived") and not summary.is_file():
+            if row.get("status") != "missing_summary":
+                raise ValueError("历史轮次的原始摘要缺失，请检查原目录。")
         if summary.is_file() and row["source"].get("summary_sha256"):
             if hashlib.sha256(summary.read_bytes()).hexdigest() != row["source"]["summary_sha256"]:
                 raise ValueError("原始摘要已变化，请重新分析，避免详情与表格对应不同版本。")
         return job, row, directory
 
-    def _assets(self, directory):
+    def _assets(self, directory, roots=None):
+        roots = roots or self.allowed_roots
         candidates = dict(summary=[directory / "run_summary.json"], samples=[directory / "samples.csv"],
                           config=[directory / "run_config.json", directory.parent / "config.json"],
                           report=[directory / "report.md"],
@@ -593,7 +665,7 @@ class LocalJobs:
         paths = {}
         for kind, files in candidates.items():
             for path in files:
-                path = contained(path, self.allowed_roots)
+                path = contained(path, roots)
                 if path.is_file():
                     paths[kind] = path
                     break
@@ -603,36 +675,37 @@ class LocalJobs:
         if self.demo:
             root = directory / "batches"
             return sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-        return sorted(p for p in directory.glob("batch_*") if p.is_dir())
+        return sorted(p for p in directory.glob("batch_*") if p.is_dir() and not p.is_symlink())
 
     def asset(self, identifier, group_index, run_index, kind):
-        _, _, directory = self._run(identifier, group_index, run_index)
-        path = self._assets(directory).get(kind)
+        job, _, directory = self._run(identifier, group_index, run_index)
+        path = self._assets(directory, self._evidence_roots(job)).get(kind)
         if path is None:
             raise ValueError("这轮没有该类型的原始附件。")
         return path
 
     def batch_file(self, identifier, group_index, run_index, batch, name):
-        _, _, directory = self._run(identifier, group_index, run_index)
+        job, _, directory = self._run(identifier, group_index, run_index)
         batches = {p.name: p for p in self._batches(directory)}
         if batch not in batches:
             raise ValueError("未知仿真批次。")
         if Path(name).name != name or Path(name).suffix not in BATCH_SUFFIXES:
             raise ValueError("仅开放批次内的网表、波形图、扰动与统计文件。")
-        path = contained(batches[batch] / name, self.allowed_roots)
+        path = contained(batches[batch] / name, self._evidence_roots(job))
         if not path.is_file() or path.stat().st_size > 4000000:
             raise ValueError("该批次文件不存在或超过展示上限。")
         return path
 
     def dataset(self, identifier, group_index, run_index):
         job, row, directory = self._run(identifier, group_index, run_index)
-        bundled = self._assets(directory).get("dataset")
+        assets = self._assets(directory, self._evidence_roots(job))
+        bundled = assets.get("dataset")
         if bundled:
             return bundled.read_bytes()
         if self.demo:
             raise ValueError("演示包未包含该轮建模数据集。")
         import numpy as np
-        samples_path = self._assets(directory).get("samples")
+        samples_path = assets.get("samples")
         if not samples_path:
             raise ValueError("该轮没有样本记录，无法导出建模数据集。")
         with samples_path.open(encoding="utf-8-sig", newline="") as stream:
@@ -644,7 +717,7 @@ class LocalJobs:
         out = io.StringIO()
         writer = None
         for batch in self._batches(directory):
-            npy = batch / "samples.npy"
+            npy = contained(batch / "samples.npy", [directory])
             if not npy.is_file():
                 continue
             params = np.load(npy)
@@ -668,7 +741,7 @@ class LocalJobs:
         if page < 1:
             raise ValueError("页码从 1 开始。")
         job, row, directory = self._run(identifier, group_index, run_index)
-        assets = self._assets(directory)
+        assets = self._assets(directory, self._evidence_roots(job))
         if kind == "circuit":
             batches = []
             for batch in self._batches(directory):
@@ -739,7 +812,9 @@ def make_handler(jobs, token):
             query = parse_qs(url.query)
             try:
                 if url.path == "/api/health":
-                    self.send_data(dict(app="openyield-fusion", status="ok", revision=None if jobs.demo else source_snapshot()["git_revision"], demo=jobs.demo))
+                    self.send_data(dict(app="openyield-fusion", status="ok", revision=None if jobs.demo else current_revision(), demo=jobs.demo))
+                elif url.path == "/api/research" and not jobs.demo:
+                    self.send_data(research_records())
                 elif url.path == "/api/context":
                     if jobs.demo:
                         context = read_json(jobs.demo_root / "context.json")
@@ -748,7 +823,9 @@ def make_handler(jobs, token):
                     else:
                         original, choices = presets()
                         reference = Path(os.environ.get("OPENYIELD_REFERENCE", ROOT / "outputs/independent-reference"))
-                        self.send_data(dict(token=token, template=original, presets=choices, revision=source_snapshot()["git_revision"], backend_source=source_snapshot(), demo=False,
+                        snapshot = source_snapshot()
+                        self.send_data(dict(token=token, template=original, presets=choices, revision=snapshot["git_revision"], backend_source=snapshot, demo=False,
+                                            legacy_enabled=os.environ.get("OPENYIELD_LEGACY_8773") == "1",
                                             reference=str(reference) if (reference / "run_summary.json").is_file() else "",
                                             output_root=str(jobs.output_root), jobs=jobs.listing(), catalog=jobs.catalog(), algorithm_catalog=__import__('yield_estimation.evaluation.algorithm_registry',fromlist=['catalog']).catalog()))
                 elif url.path.startswith("/api/sample-check/"):
@@ -776,7 +853,8 @@ def make_handler(jobs, token):
                     if name not in TABLES:
                         raise ValueError("请选择上游分析表。")
                     job = jobs.snapshot(query["id"][0])
-                    self.send_data(Path(job["directory"], "analysis", name).read_bytes(),
+                    folder = Path(job["directory"]).resolve()
+                    self.send_data(contained(folder / "analysis" / name, [folder]).read_bytes(),
                                    content_type="text/csv; charset=utf-8", filename=name)
                 elif url.path == "/api/dataset":
                     args = (query["id"][0], int(query["group"][0]), int(query["run"][0]))
@@ -801,6 +879,8 @@ def make_handler(jobs, token):
                     self.send_data((STATIC.parent / filename).read_bytes(), content_type=mime + "; charset=utf-8")
                 elif url.path in {"/artifacts/" + name for name in ("overview-desktop.png", "evidence-samples.png", "comparison-six-rounds.png", "builder-guide.png", "circuit-evidence.png", "suite-matrix.png")}:
                     self.send_data((STATIC.parent / "artifacts" / url.path.rsplit("/", 1)[1]).read_bytes(), content_type="image/png")
+                elif url.path == "/research.js":
+                    self.send_data((STATIC / "research.js").read_bytes(), content_type="text/javascript")
                 elif url.path in ("/", "/app.js", "/style.css", "/sample-verification.js", "/workbench-ui.js"):
                     name, mime = {"/workbench-ui.js": ("workbench-ui.js", "text/javascript"),"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                                   "/style.css": ("style.css", "text/css"), "/sample-verification.js": ("sample-verification.js", "text/javascript")}[url.path]
@@ -836,7 +916,7 @@ def make_handler(jobs, token):
                     for index, item in enumerate(experiments):
                         result = preview(item["config"])
                         plans.append(dict(index=index, label=circuit_label(result["config"]), tasks=result["tasks"],
-                                          sample_cap=result["sample_cap"], plan=result["plan"]))
+                                          sample_cap=result["sample_cap"], plan=result["plan"], missing=result["missing"]))
                     result = dict(plans=plans, tasks=sum(p["tasks"] for p in plans), sample_cap=sum(p["sample_cap"] for p in plans))
                 elif self.path in ("/api/run", "/api/analyze"):
                     result = jobs.start(request, offline=self.path == "/api/analyze")
@@ -862,12 +942,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--output-root", type=Path, default=None)
+    parser.add_argument("--history-root", type=Path, default=os.environ.get("OPENYIELD_HISTORY_ROOT"),
+                        help="额外只读历史目录，可包含 jobs 子目录及同级证据")
     parser.add_argument("--demo", type=Path, default=None, help="只读演示证据包目录（无需 Xyce）")
     args = parser.parse_args()
     if args.demo:
         jobs = LocalJobs(None, demo_root=args.demo)
     else:
-        jobs = LocalJobs(args.output_root or ROOT / "outputs/fusion_workbench")
+        jobs = LocalJobs(args.output_root or ROOT / "outputs/fusion_workbench", history_root=args.history_root)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(jobs, secrets.token_urlsafe(32)))
     mode = "demo" if jobs.demo else "full"
     print(f"OpenYield Fusion ({mode}) http://127.0.0.1:{server.server_port}", flush=True)

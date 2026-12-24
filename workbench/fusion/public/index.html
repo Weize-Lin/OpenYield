@@ -10,6 +10,7 @@
 <link href="/style.css" rel="stylesheet"/>
 <script defer="" src="/sample-verification.js"></script>
 <script defer="" src="/workbench-ui.js"></script>
+<script defer="" src="/research.js"></script>
 <script defer="" src="/app.js"></script>
 </head>
 <body>
@@ -22,7 +23,8 @@
 <button data-view="matrix" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 19V5m0 14h17M7 15l4-6 4 3 5-8"></path></svg>算法比较</button>
 <button data-view="evidence" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 4h6"></path></svg>证据记录</button>
 <button data-view="configure" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="9" cy="6" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="10" cy="18" r="2"></circle></svg>配置实验</button>
-<button data-view="verification" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>电路核验</button></nav>
+<button data-view="verification" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>电路核验</button>
+<button data-view="research" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M9 9v11M4 14h16"/></svg>研究结果</button></nav>
 <div class="sidebar-foot"><span aria-hidden="true" class="local-dot"></span> 本地研究环境<small>Python 实验核心 · 无自动运行</small></div>
 </aside>
 <main id="main" tabindex="-1">
@@ -41,6 +43,10 @@
 <section aria-labelledby="overview-title" id="view-overview">
 <h2 class="sr-only" id="overview-title">实验总览</h2>
 <div class="stat-grid" id="overview-stats"></div><div class="overview-workspace" id="overview-focus"></div>
+<section class="archive-entry" hidden id="archive-entry">
+<div><h2>已有研究结果</h2><p>查看三档门限下的模型结果、数学复算和电路接入记录。</p></div>
+<button data-view="research" class="secondary" type="button">查看研究结果 →</button>
+</section>
 <section class="card">
 <div class="section-heading"><div><h2>实验记录</h2></div><button class="primary" data-view="configure" type="button">配置新实验</button></div>
 <p class="hint">选择实验查看独立参考、算法比较及原始证据。历史记录以服务端清单为准。</p>
@@ -64,14 +70,28 @@
 <div id="evidence-content"></div>
 </section>
 <section hidden="" id="view-verification"><div class="section-heading"><div><h2>电路结果核验</h2><p class="hint">检查已保存的数据，保留原标签。波形在打开样本时读取。</p></div><span class="badge accent">离线检查</span></div><div class="card" id="verification-picker"></div><div id="verification-content"></div></section>
+<section id="view-research" hidden>
+<div class="record-tabs" role="group" aria-label="研究类别">
+<button type="button" data-study="model" aria-pressed="true">模型评测</button>
+<button type="button" data-study="math" aria-pressed="false">数学复算</button>
+<button type="button" data-study="circuit" aria-pressed="false">电路接入</button>
+</div>
+<div id="study-content" aria-live="polite"></div>
+<div id="legacy-tools" class="toolbar" hidden>
+<span class="hint">本机研究版 · 9a78a07</span>
+<a href="http://127.0.0.1:8773/#overview" target="_blank" rel="noopener">历史实验</a>
+<a href="http://127.0.0.1:8773/#configure" target="_blank" rel="noopener">上传算法</a>
+<a href="http://127.0.0.1:8773/accuracy" target="_blank" rel="noopener">候选复测</a>
+</div>
+</section>
 <section aria-labelledby="configure-title" hidden="" id="view-configure">
-<div class="section-heading"><div><h2 class="sr-only" id="configure-title">配置实验</h2></div><span class="badge">编辑 → 写入 JSON → 校验 → 手动运行</span></div>
-<section class="card preset-bar"><label>配置预设<select disabled="" id="preset"></select></label><button class="secondary" disabled="" id="apply-preset" type="button">应用所选预设</button><p class="hint">初始载入五算法当前默认配置。历史预设保留原策略；应用后请先校验。</p></section>
+<div class="section-heading"><div><h2 class="sr-only" id="configure-title">配置实验</h2></div><span class="badge">编辑 → 校验 → 手动运行</span></div>
+<section class="card preset-bar"><label>配置预设<select disabled="" id="preset"></select></label><button class="secondary" disabled="" id="apply-preset" type="button">应用所选预设</button><p class="hint"><span id="preset-hint">正在读取可用算法…</span></p></section>
 <div class="config-grid">
 <section class="builder-form">
 
 <form id="settings">
-<fieldset disabled="" id="settings-fields"><legend class="sr-only">实验配置</legend><details class="setting-group" open=""><summary>电路与工况 <span class="badge" id="form-state">尚未加载</span></summary><div class="setting-body"><div class="fields primary-fields"><label>单元类型<select id="cell"><option value="6t">6T</option><option value="10t">10T</option></select></label><label>测量操作<select id="operation"><option value="hold_snm">保持裕量</option><option value="read_snm">读裕量</option><option value="write_snm">写裕量</option><option value="read">读延迟</option><option value="write">写延迟</option><option value="read_write">读写输出周期</option></select></label><div class="field-pair"><span class="field-title">阵列尺寸</span><div class="pair-controls"><label>阵列行数<input id="rows" min="1" required="" step="1" type="number"/></label><label>阵列列数<input id="cols" min="1" required="" step="1" type="number"/></label></div></div><div class="field-pair"><span class="field-title">目标单元</span><div class="pair-controls"><label>目标行 / 从 0 开始<input id="target-row" min="0" required="" step="1" type="number"/></label><label>目标列 / 从 0 开始<input id="target-col" min="0" required="" step="1" type="number"/></label></div></div><label>工艺角<select id="corner"><option>TT</option><option>FF</option><option>SS</option><option>FS</option><option>SF</option></select></label><label>电压 / V<input id="vdd" min="0.01" required="" step="any" type="number"/></label><label>温度 / ℃<input id="temperature" required="" step="any" type="number"/></label><label><span id="threshold-label">裕量下限 / mV</span><input id="threshold" min="0.000001" required="" step="any" type="number"/></label></div></div></details><details class="setting-group" open=""><summary>算法与预算</summary><div class="setting-body"><div class="algorithms" id="algorithms"></div><div class="profile-list" id="profile-list"></div><div class="budget-fields"><label>每方法每种子预算<input id="budget" min="1" required="" step="1" type="number"/></label><label class="wide">种子 / 逗号分隔<input id="seeds" required=""/></label></div><button class="secondary" type="submit">将表单写入 JSON</button></div></details><details class="setting-group"><summary>工艺、互连与抽样设置</summary><div class="setting-body"><div class="fields primary-fields"><label>相对标准差<input id="std" min="0.000001" required="" step="any" type="number"/></label><label class="check"><input id="rc" type="checkbox"/>启用局部 RC</label><label class="check"><input id="mux" type="checkbox"/>启用列复用</label><label>工艺抽样<select id="variation"><option value="custom">算法提供样本（custom）</option><option value="nominal">名义点（nominal）</option><option value="per-device">Xyce 逐器件抽样</option><option value="shared">Xyce 共用模型抽样</option></select></label><label>阵列模型<select id="equivalent"><option value="0">完整阵列 · 0</option><option value="1">等效 · 保留目标行列</option><option value="2">等效 · 保留目标行</option><option value="3">等效 · 保留目标列</option><option value="4">等效 · 保留目标单元</option></select></label><label>直接 MC 每批条数<input id="batch" min="1" required="" step="1" type="number"/></label><label>算法抽样上限<input id="draw-cap" min="1" required="" step="1" type="number"/></label></div><p class="hint">同算法多个配置ID与高级字段保留；取消算法后，写入时移除其全部配置。</p></div></details></fieldset>
+<fieldset disabled="" id="settings-fields"><legend class="sr-only">实验配置</legend><details class="setting-group" open=""><summary>电路与工况 <span class="badge" id="form-state">尚未加载</span></summary><div class="setting-body"><div class="fields primary-fields"><label>单元类型<select id="cell"><option value="6t">6T</option><option value="10t">10T</option></select></label><label>测量操作<select id="operation"><option value="hold_snm">保持裕量</option><option value="read_snm">读裕量</option><option value="write_snm">写裕量</option><option value="read">读延迟</option><option value="write">写延迟</option><option value="read_write">读写输出周期</option></select></label><div class="field-pair"><span class="field-title">阵列尺寸</span><div class="pair-controls"><label>阵列行数<input id="rows" min="1" required="" step="1" type="number"/></label><label>阵列列数<input id="cols" min="1" required="" step="1" type="number"/></label></div></div><div class="field-pair"><span class="field-title">目标单元（从 0 开始）</span><div class="pair-controls"><label>目标行<input id="target-row" min="0" required="" step="1" type="number"/></label><label>目标列<input id="target-col" min="0" required="" step="1" type="number"/></label></div></div><label>工艺角<select id="corner"><option>TT</option><option>FF</option><option>SS</option><option>FS</option><option>SF</option></select></label><label>电压 / V<input id="vdd" min="0.01" required="" step="any" type="number"/></label><label>温度 / ℃<input id="temperature" required="" step="any" type="number"/></label><label><span id="threshold-label">裕量下限 / mV</span><input id="threshold" min="0.000001" required="" step="any" type="number"/></label></div></div></details><details class="setting-group" open=""><summary>算法与预算 <span id="selection-count" class="badge"></span></summary><div class="setting-body"><div class="algorithms" id="algorithms"></div><div class="profile-list" id="profile-list"></div><div class="budget-fields"><label>每方法每种子预算<input id="budget" min="1" required="" step="1" type="number"/></label><label class="wide">种子（中英文逗号分隔）<input id="seeds" required=""/></label></div><button class="secondary" type="submit">将表单写入 JSON</button></div></details><details class="setting-group"><summary>工艺、互连与抽样设置</summary><div class="setting-body"><div class="fields primary-fields"><label>相对标准差<input id="std" min="0.000001" required="" step="any" type="number"/></label><label class="check"><input id="rc" type="checkbox"/>启用局部 RC</label><label class="check"><input id="mux" type="checkbox"/>启用列复用</label><label>工艺抽样<select id="variation"><option value="custom">算法提供样本（custom）</option><option value="nominal">名义点（nominal）</option><option value="per-device">Xyce 逐器件抽样</option><option value="shared">Xyce 共用模型抽样</option></select></label><label>阵列模型<select id="equivalent"><option value="0">完整阵列 · 0</option><option value="1">等效 · 保留目标行列</option><option value="2">等效 · 保留目标行</option><option value="3">等效 · 保留目标列</option><option value="4">等效 · 保留目标单元</option></select></label><label>直接 MC 每批条数<input id="batch" min="1" required="" step="1" type="number"/></label><label>算法抽样上限<input id="draw-cap" min="1" required="" step="1" type="number"/></label></div><p class="hint">同算法多个配置ID与高级字段保留；取消算法后，写入时移除其全部配置。</p></div></details></fieldset>
 </form>
 </section>
 <aside class="config-preview"><section class="card" id="array-preview"></section><section class="card" id="budget-preview"></section><p class="hint">示意图用于确认阵列与目标，实际连接以生成网表为准。</p></aside>
@@ -93,10 +113,12 @@
 <div class="toolbar"><label class="file-label">导入 JSON<input accept=".json,application/json" disabled="" id="import" type="file"/></label><button class="quiet" disabled="" id="export" type="button">导出 JSON</button><button class="quiet" disabled="" id="fill-form" type="button">JSON 同步到表单</button></div>
 <label class="sr-only" for="json">实验完整 JSON</label><textarea class="code-editor" disabled="" id="json" rows="19" spellcheck="false"></textarea>
 </details>
-<details class="card execution-options"><summary>执行选项与校验计划</summary><label>实验名称<input id="experiment-name" placeholder="可选，例如 MNIS 策略对照"/></label><label>独立参考目录 / 每行一个，可留空<textarea id="references" placeholder="包含 run_summary.json 的目录" rows="2"></textarea></label><label>整场限时 / 秒<input id="time-limit" max="3600" min="1" required="" step="1" type="number" value="600"/></label><details id="resolved"><summary>规范化配置与实际执行计划</summary><pre id="resolved-json">尚未校验。</pre><div id="plan-table"></div></details></details><section class="card" id="execution">
+<details class="card execution-options"><summary>执行选项与校验计划</summary><label>实验名称<input id="experiment-name" placeholder="可选，例如 MNIS 策略对照"/></label><label>独立参考目录 / 每行一个，可留空<textarea id="references" placeholder="包含 run_summary.json 的目录" rows="2"></textarea></label><label>整场限时 / 秒<input id="time-limit" max="3600" min="1" required="" step="1" type="number" value="600"/></label><details id="resolved"><summary>规范化配置</summary><pre id="resolved-json">尚未校验。</pre></details></details>
+<details class="card" id="validated-plan" hidden><summary>执行计划</summary><p class="hint"></p><div id="plan-table"></div></details><section class="card" id="execution">
 <h3 class="sr-only">校验与执行</h3>
 <button class="primary" disabled="" id="validate" type="button">校验当前配置</button>
-<p aria-live="polite" class="execution-status" id="validation-message" role="status">加载配置后可进行校验。</p>
+<div class="validation-line"><p aria-live="polite" class="execution-status" id="validation-message" role="status">加载配置后可进行校验。</p>
+<button type="button" class="quiet" id="show-plan" hidden>查看计划</button></div>
 
 
 

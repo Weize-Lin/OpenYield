@@ -1,18 +1,24 @@
-"""Frontend defaults must mirror the five current production modules."""
-import ast
-import json
+"""The browser receives parameters from the production catalog."""
 from pathlib import Path
 import re
 import unittest
+from yield_estimation.evaluation.algorithm_registry import catalog, implementation
+
 ROOT=Path(__file__).resolve().parents[3]
 class UIDefaultContract(unittest.TestCase):
     def test_defaults_match_production_modules(self):
-        src=(ROOT/'workbench/fusion/public/workbench-ui.js').read_text()
-        saved=json.loads(re.search(r'const DEFAULTS = (.*);',src).group(1))
-        for name in ('MC','MNIS','AIS','ACS','HSCS'):
-            tree=ast.parse((ROOT/f'yield_estimation/model_lib/{name}.py').read_text())
-            actual=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='DEFAULT_PARAMETERS' for t in n.targets))
-            self.assertEqual(saved[name.lower()],actual,name)
+        saved={entry["id"]:entry for entry in catalog()}
+        self.assertTrue({"mc","mnis","ais","acs","hscs","efial","fusis","opt"} <= saved.keys())
+        for name, entry in saved.items():
+            self.assertEqual(entry["defaults"], implementation(name).DEFAULT_PARAMETERS, name)
+            self.assertEqual(set(entry["parameters"]),set(entry["defaults"]),name)
+        self.assertEqual(saved["ais"]["defaults"]["gaussian_std_scale"],.5)
+        self.assertEqual(saved["acs"]["defaults"]["gaussian_per_round"],512)
+        self.assertEqual(saved["acs"]["defaults"]["target_per_round"],128)
+        self.assertEqual(len(saved["hscs"]["defaults"]["radii"]),15)
+        self.assertEqual(saved["mc"]["defaults"]["batch_size"],64)
+        self.assertEqual(saved["efial"]["defaults"]["max_anchor_history"],0)
+
     def test_html_ids_remain_unique(self):
         from html.parser import HTMLParser
         ids=[]

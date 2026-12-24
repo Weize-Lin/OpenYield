@@ -15,7 +15,14 @@ test('single seed keeps zero, above-one and actual estimates unchanged',()=>{
  assert.deepEqual(plain(a.points),[{cost:1,pfail:0},{cost:2,pfail:2.1}]);
 });
 test('one-seed SD remains unknown',()=>assert.equal(ui.aggregate([[{cost:1,pfail:.3}]])[0].sd,null));
-test('default high-dimensional radii, standard deviations and cost batches remain explicit',()=>{
+test('catalog initializes and replaces browser defaults, including zero and fractional values',()=>{
+ const defaults={ais:{gaussian_std_scale:.5},acs:{gaussian_per_round:512,target_per_round:128},
+   hscs:{radii:Array.from({length:15},(_,i)=>1+.5*i)},mc:{batch_size:64},efial:{max_anchor_history:0}};
+ ui.configureAlgorithms(Object.entries(defaults).map(([id,defaults])=>({id,defaults})));
+ assert.deepEqual(plain(ui.defaults),defaults);
+ ui.configureAlgorithms([{id:'mc',defaults:{batch_size:17}}]);
+ assert.deepEqual(plain(ui.defaults),{mc:{batch_size:17}});
+ ui.configureAlgorithms(Object.entries(defaults).map(([id,defaults])=>({id,defaults})));
  assert.equal(ui.defaults.ais.gaussian_std_scale,.5);assert.equal(ui.defaults.acs.gaussian_per_round,512);assert.equal(ui.defaults.acs.target_per_round,128);assert.equal(ui.defaults.hscs.radii.length,15);assert.equal(ui.defaults.mc.batch_size,64);
 });
 

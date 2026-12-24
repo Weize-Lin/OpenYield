@@ -11,6 +11,7 @@ window.FusionSampleChecks = (() => {
     const args={id:ctx.job,group:ctx.group,run:ctx.run};
     const url=(action,extra={})=>queryURL(`/api/sample-check/${action}`,{...args,...extra});
     container.replaceChildren(node("h4","","样本核验"),node("p","notice","只检查保存的数据，不启动电路仿真。保留原标签，不改变原良率结果或排名。"));
+    if(ctx.archived){container.append(node("p","notice","历史实验为只读。可以从证据记录查看已保存的样本和电路文件。"));return;}
     if(ctx.readOnly){container.append(node("p","notice","只读演示包未开放创建核验；请在完整模式中打开已有任务。"));return;}
     const status=node("p","hint","正在核对支持范围和已有材料…");container.append(status);
     let availability;
