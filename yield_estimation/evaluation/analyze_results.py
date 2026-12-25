@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import mean, median, stdev
 
 from .analysis_plan import load_planned_trials
+from .cohorts import run_key, signature
 from .common import wilson_interval
 
 
@@ -20,10 +21,6 @@ STRATEGY_FIELDS = ('algorithm', 'settings', 'initialization', 'initialization_si
                    'mnis_proposal_covariance', 'mnis_target_fraction', 'search_origin', 'hscs_search_origin',
                    'batch_size')
 COMPLETED = {'complete', 'budget_stopped', 'stopped'}
-
-
-def signature(value):
-    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
 
 
 def finite(value):
@@ -288,23 +285,8 @@ def summarize_methods(rows, reference):
     totals = Counter(row['estimator'] for row in rows)
     without_estimate = Counter(row['estimator'] for row in rows if not row['estimate_available'])
     cohorts = {}
-    budget_fields = ('budget_protocol', 'budget', 'draw_cap', 'xyce_cap', 'estimation_cap',
-                     'time_limit_s', 'legacy_budget_basis')
     for row in rows:
-        if row['planned'] is not None:
-            planned = row['planned']
-            budget = {key: planned.get(key) for key in budget_fields}
-            if planned.get('execution'):
-                budget.update(time_limit_s=planned['execution']['task_timeout_seconds'],
-                              execution_limits=planned['execution'])
-            strategy = {'estimator_profile': planned['profile']}
-            target_group = 'different' if row['target_status'] == 'different' else 'planned_target'
-        else:
-            budget = {key: row['cost'][key] for key in budget_fields}
-            strategy = row['strategy']
-            target_group = row['target_status']
-        key = row['estimator'], target_group, signature(budget), signature(strategy)
-        cohorts.setdefault(key, []).append(row)
+        cohorts.setdefault(run_key(row), []).append(row)
     for (estimator, target_group, budget_id, strategy_id), trials in cohorts.items():
         matched = [row for row in trials if row['target_status'] == 'same']
         usable = [row for row in matched if eligible_for_metrics(row)]

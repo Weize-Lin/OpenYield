@@ -38,7 +38,10 @@ class RegistryChecks(unittest.TestCase):
             config.update(seeds=[101,102],budget_per_algorithm=8,max_algorithm_draws=8)
             config['estimators']=[dict(id='a',algorithm='example',parameters={'batch_size':3}),dict(id='b',algorithm='example',parameters={'batch_size':4})]
             path=tmp/'config.json';path.write_text(json.dumps(config))
-            env=dict(os.environ,PYTHONPATH=str(root/'tests/fixtures/registry_bootstrap'),OPENYIELD_EXTENSION_AUDIT=str(tmp/'children.jsonl'))
+            # Prepend the test-only software fixture without losing runtime dependencies.
+            bootstrap = str(root / 'tests/fixtures/registry_bootstrap')
+            search = os.pathsep.join(filter(None, (bootstrap, os.environ.get('PYTHONPATH'))))
+            env=dict(os.environ,PYTHONPATH=search,OPENYIELD_EXTENSION_AUDIT=str(tmp/'children.jsonl'))
             commands=[
                 [sys.executable,'-B','-m','yield_estimation.evaluation.experiment','--config',str(path),'--output-dir',str(tmp/'run')],
                 [sys.executable,'-B','-m','yield_estimation.evaluation.analyze_results','--manifest',str(tmp/'run/analysis_manifest.json'),'--output-dir',str(tmp/'analysis')]]

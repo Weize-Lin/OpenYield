@@ -10,6 +10,9 @@
 <link href="/style.css" rel="stylesheet"/>
 <script defer="" src="/sample-verification.js"></script>
 <script defer="" src="/workbench-ui.js"></script>
+<link href="/report.css" rel="stylesheet"/>
+<link href="/study-views.css" rel="stylesheet"/>
+<script defer="" src="/study-views.js"></script>
 <script defer="" src="/research.js"></script>
 <script defer="" src="/app.js"></script>
 </head>
@@ -34,14 +37,20 @@
 </header>
 <div class="notice" hidden="" id="global-message" role="alert"><span id="global-message-text"></span><button class="secondary" id="retry" type="button">重试加载</button><button class="quiet" id="dismiss-message" type="button">关闭提示</button></div>
 <div class="notice" hidden="" id="demo-banner">演示模式：当前展示随仓库分发的真实实验证据包，只读；不能校验新配置或启动仿真。完整模式需连接 OpenYield 与 Xyce 环境。</div>
+<details id="history-issues" class="notice" hidden><summary>历史目录检查</summary><div></div></details>
 <noscript><p class="notice error">此工作台需要启用 JavaScript。页面不会自动启动仿真。</p></noscript>
 <div class="filter-bar" id="data-toolbar">
 <label>实验范围<select id="scope"><option value="all">全部已有分析</option></select></label>
-<label>记录来源<select id="source-filter"><option value="all">全部来源</option><option value="local">本地实验</option><option value="imported">导入证据（来源待核对）</option><option value="published">公开证据</option></select></label>
+<label>记录来源<select id="source-filter"><option value="all">全部来源</option><option value="current">本次新任务</option><option value="archive">只读历史</option><option value="local">本地实验（含历史）</option><option value="imported">导入证据（来源待核对）</option><option value="published">公开证据</option></select></label>
 <label class="search-field">搜索记录<input autocomplete="off" id="search" placeholder="方法 / 种子 / 状态" type="search"/></label>
 </div>
 <section aria-labelledby="overview-title" id="view-overview">
 <h2 class="sr-only" id="overview-title">实验总览</h2>
+<section class="study-shortcuts" id="study-shortcuts" hidden>
+<a href="#research?tab=compare&amp;kind=efial&amp;group=C"><small>查看保存记录</small><strong>看一份完整案例 →</strong><span>核对 EFIAL 的改动与逐轮误差</span></a>
+<button id="quick-mc" type="button"><small>配置预览</small><strong>准备四样本实验 →</strong><span>手动运行时将启动 Xyce</span></button>
+<a href="#matrix"><small>本机实验</small><strong>比较我的算法 →</strong><span>筛选已保存的任务并追查证据</span></a>
+</section>
 <div class="stat-grid" id="overview-stats"></div><div class="overview-workspace" id="overview-focus"></div>
 <section class="archive-entry" hidden id="archive-entry">
 <div><h2>已有研究结果</h2><p>查看三档门限下的模型结果、数学复算和电路接入记录。</p></div>
@@ -61,7 +70,16 @@
 </section>
 <section aria-labelledby="matrix-title" hidden="" id="view-matrix">
 <div class="section-heading"><div><h2 class="sr-only" id="matrix-title">算法结果比较</h2></div><button class="secondary" data-import="" type="button">载入已有证据</button></div>
-<p class="hint">选择一个已有实验，比较各方法的误差、成本与实际收敛轨迹。</p>
+<div class="comparison-purpose">
+<label>比较用途<select id="purpose"><option value="reference">多方法且有参考</option><option value="alerts">异常与告警</option><option value="no_reference">未指定可用参考</option><option value="small">小样本检查（上限 ≤ 4）</option><option value="incomplete">未完成或取消</option><option value="all">全部分析组</option></select></label>
+<div><strong>选择本机实验，查看每种方法的估计、成本与缺项</strong><p class="hint">拥有参考只满足初步比较条件。原分析器的排名限制继续生效。</p></div>
+</div>
+<div class="lab-actions" id="question-links">
+<a class="download" href="#research?tab=thresholds">同预算谁更准？</a>
+<a class="download" href="#research?tab=cost&amp;group=C">达到目标谁更省？</a>
+<a class="download" href="#research?tab=compare&amp;kind=efial&amp;group=C">改动值得保留吗？</a>
+<button type="button" class="secondary" id="find-alert">追查异常轮次</button>
+</div>
 <div id="matrix-content"></div>
 </section>
 <section aria-labelledby="evidence-title" hidden="" id="view-evidence">
@@ -71,11 +89,19 @@
 </section>
 <section hidden="" id="view-verification"><div class="section-heading"><div><h2>电路结果核验</h2><p class="hint">检查已保存的数据，保留原标签。波形在打开样本时读取。</p></div><span class="badge accent">离线检查</span></div><div class="card" id="verification-picker"></div><div id="verification-content"></div></section>
 <section id="view-research" hidden>
+<p class="study-caption">课题组保存的模型、数学与电路案例。浏览和导出只读取记录。</p>
 <div class="record-tabs" role="group" aria-label="研究类别">
+<button type="button" data-study="compare" aria-pressed="false">改动前后</button>
+<button type="button" data-study="thresholds" aria-pressed="false">三档门槛</button>
+<button type="button" data-study="sensitivity" aria-pressed="false">参考敏感性</button>
+<button type="button" data-study="cost" aria-pressed="false">达标成本</button>
 <button type="button" data-study="model" aria-pressed="true">模型评测</button>
 <button type="button" data-study="math" aria-pressed="false">数学复算</button>
+<button type="button" data-study="explain" aria-pressed="false">误差诊断</button>
+<button type="button" data-study="replay" aria-pressed="false">独立复算</button>
 <button type="button" data-study="circuit" aria-pressed="false">电路接入</button>
 </div>
+<div id="study-lab" hidden></div>
 <div id="study-content" aria-live="polite"></div>
 <div id="legacy-tools" class="toolbar" hidden>
 <span class="hint">本机研究版 · 9a78a07</span>

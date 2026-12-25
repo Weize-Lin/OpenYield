@@ -1,0 +1,21 @@
+{
+  "dataset": "openyield-e6cb9eb-20261224",
+  "base_commit": "e6cb9eb653cf0ab076662b4d2697689b99623ba7",
+  "normalization": "CRLF to LF",
+  "sources": {
+    "algorithm_extension/efial_cumulative_20261222/runs.csv": "47fd396113a1e67dea445bc9c1f570c64b4020a9d0743715589a88894c553d5f",
+    "algorithm_extension/efial_cumulative_20261222/stages.csv": "23c64adaeac4991d2ffb4cffce5848ec0d1720e9d915befbe78ade58256c235d",
+    "algorithm_extension/efial_cumulative_20261222/paired_integrity.csv": "88dd859f83d13fcb4829bacbd6e2c1096ede7b261fb126da5140d8fb266bf001",
+    "algorithm_extension/efial_cumulative_20261222/summary.csv": "bb75e6327160cde8f6d17088246b4a270d1526f144f53cc942b4dac96e951c5f",
+    "threshold_study/plan.json": "dd0f5035d1e244dd90578a72d2533335bee854eca80fa179d1a4ead50b8c5c0a",
+    "threshold_study/references.json": "a62f03033465e8fb61d9538b5591859709bb4e12c3667610d0a69a5954d040cf",
+    "threshold_study/逐种子结果.csv": "06cf016c0322bdd624c3e715eac5a78e2d60a56c26899973b882e7720bc05abf",
+    "threshold_study/预算检查点逐种子.csv": "d3bfd999ee829bd2e734f8303cd0bc9b719c99fa6fc5a7ab8a7c7b04783bb0a9",
+    "threshold_study/预算检查点汇总.csv": "8933b125e90f451c6fdc47a8849bf38f94a8df16fb0cd3eb0867421738c22c20",
+    "threshold_study/达到相同误差的成本.csv": "86d8879614cb707ddff64b54ca3ad1881225f3df9f549687b5c6d52cb7ad124a",
+    "independent_diagnostics_20261217.json": "63e7f0a82015cc085b9ba86aa5ec1c7467cb0d89ef2166151f1c484c9f166a93",
+    "independent_checks_20261217.json": "c84d0bd73355b27ec82035673dbb71f668601a1fb11738848a294f9e90fa87ba",
+    "algorithm_extension/seven_current_summary.csv": "3ebe92f6f708f3aa1e82b688d23a74938e223d7d5193419bc37733ffb62c428f",
+    "new_estimators/configurations.json": "89ed6714ff9bf7abb06a27be86d94368a8258bec6a751ca39a6fe3335d232ace"
+  }
+}

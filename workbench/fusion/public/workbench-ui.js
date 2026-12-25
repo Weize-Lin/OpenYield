@@ -124,7 +124,7 @@ window.OpenYieldUI = (() => {
   const DEFAULTS = {}, SCHEMAS = {};
   function configureAlgorithms(catalog){for(const key of Object.keys(DEFAULTS))delete DEFAULTS[key];for(const a of catalog){DEFAULTS[a.id]=a.defaults;SCHEMAS[a.id]=a.parameters||{};}}
   const labels={batch_size:'求值批量',pilot_fraction:'目标工艺先导比例',center_blend:'中心偏移保留比例',target_fraction:'目标工艺混合比例',gaussian_std_scale:'高斯标准差 / σ',centers:'初始失效中心数',sphere_batch:'每层球面候选数',radii:'球面半径 / σ',gaussian_per_center:'每中心高斯条数',target_per_round:'每轮目标条数',cluster_starts:'聚类起点数',max_clusters:'最多簇数',per_cluster:'每簇保留上限',gaussian_per_round:'每轮高斯条数',formal_batch:'正式批量',search_batch:'搜索批量',search_relative_tolerance:'搜索相对容差',sphere_failure_fraction:'球面失效比例设置'};
-  function parameters(container,config,change){container.replaceChildren();for(const p of config.estimators){
+  function parameters(container,config,change,duplicate){container.replaceChildren();for(const p of config.estimators){
     const d=el('details',null,'algorithm-editor'),summary=el('summary',`${p.algorithm.toUpperCase()} · ${p.configuration_name||p.id}`);d.append(summary);
     if(!p.parameters){d.append(el('p','历史配置保留原策略，查看或编辑高级JSON。','hint'));container.append(d);continue;}
     const grid=el('div',null,'fields'),nameLabel=el('label','配置名称'),name=el('input');name.value=p.configuration_name||p.id;name.maxLength=120;name.setAttribute('aria-label',`${p.id}配置名称`);nameLabel.append(name);grid.append(nameLabel);
@@ -133,7 +133,15 @@ window.OpenYieldUI = (() => {
       const spec=SCHEMAS[p.algorithm]?.[key]||{},label=el('label',labels[key]||spec.description||key),input=el(spec.enum?'select':'input');if(spec.enum)for(const value of spec.enum){const option=el('option',value);option.value=value;input.append(option);}input.title=[spec.description,spec.unit].filter(Boolean).join(' · ');if(!spec.enum)input.type=Array.isArray(def)||typeof def==='string'?'text':'number';if(spec.minimum!==undefined)input.min=spec.minimum;if(spec.maximum!==undefined)input.max=spec.maximum;if(input.type==='number')input.step=spec.type==='integer'?'1':'any';input.value=Array.isArray(p.parameters[key]??def)?JSON.stringify(p.parameters[key]??def):p.parameters[key]??def;
       input.setAttribute('aria-label',`${p.id}.${key}`);label.append(input);grid.append(label);
       input.addEventListener('change',()=>{try{const v=Array.isArray(def)?JSON.parse(input.value):typeof def==='string'?input.value:input.value.trim()===''?null:Number(input.value);if(v===null||(typeof def==='number'&&!Number.isFinite(v)))throw new Error('请输入有效数值');input.setCustomValidity('');change(p.id,key,v);}catch(e){input.setCustomValidity(e.message);input.reportValidity();}});
-    }d.append(grid);container.append(d);
+    }
+    d.append(grid);
+    if(duplicate){
+      const btn=button("复制为候选",()=>duplicate(p.id));
+      btn.classList.add("copy-profile");
+      btn.setAttribute("aria-label","复制 "+p.id+" 为候选");
+      d.append(btn);
+    }
+    container.append(d);
   }}
   function arrayDiagram({rows,cols,target,cell}){
     const [r,c]=target,nr=Math.min(rows,6),nc=Math.min(cols,6),rs=Math.max(0,Math.min(rows-nr,r-2)),cs=Math.max(0,Math.min(cols-nc,c-2)),H=130+nr*75;

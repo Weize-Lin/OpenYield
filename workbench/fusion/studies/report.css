@@ -1,0 +1,53 @@
+/* Shared by the standalone document and the local workbench. */
+.oy-report{--violet:#5145da;--better:#00785a;--worse:#ac4225;--hair:#e3e5ef;--quiet:#555e73;--tint:#f4f5fb;--ink:#182038;color:var(--ink);font:14px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.oy-report *{box-sizing:border-box}
+.oy-report :is(h1,h2,h3,h4,p,figure){margin:0}
+.oy-report :is(h1,h2,h3,h4){color:var(--ink);line-height:1.4}
+.oy-report h2{font-size:23px;letter-spacing:0}
+.oy-report h3{font-size:17px;margin-bottom:9px}
+.oy-report h4{font-size:15px;margin-bottom:6px}
+.oy-report p+p{margin-top:6px}
+.oy-report a{color:var(--violet);text-underline-offset:3px;text-decoration:underline}
+.oy-report summary{cursor:pointer;color:var(--violet);font-weight:600;line-height:1.6}
+.oy-report .oy-hero{padding:23px 26px;background:#f5f4ff;border:1px solid #dedaef;border-radius:12px}
+.oy-report .oy-kicker{font-size:13px;color:#5042ae;font-weight:600;margin-bottom:6px;letter-spacing:.4px}
+.oy-report .oy-hero>p{margin-top:8px}
+.oy-report .oy-kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0 14px}
+.oy-report .oy-kpis>div{border-left:2px solid #bbb7ec;padding-left:15px;min-width:0}
+.oy-report .oy-kpis b{font-size:clamp(19px,2.1vw,30px);display:block;line-height:1.35;letter-spacing:-.03em}
+.oy-report :is(small,.sub){font-size:13px;color:var(--quiet)}
+.oy-report .oy-box{margin-top:16px;padding:20px 24px;border:1px solid var(--hair);border-radius:10px;background:white;min-width:0}
+.oy-report .oy-plot{margin:8px auto 10px;max-width:880px}
+.oy-report .oy-plot svg{display:block;width:100%;height:auto}
+.oy-report .oy-scroll{overflow:auto;max-width:100%;margin:12px 0}
+.oy-report table{border-collapse:collapse;font-size:13px;width:100%;min-width:0;line-height:1.5}
+.oy-report :is(td,th){text-align:right;white-space:nowrap;border:0;border-bottom:1px solid var(--hair);padding:10px 12px;vertical-align:middle}
+.oy-report :is(td,th):first-child{text-align:left;position:sticky;left:0;background:white}
+.oy-report table thead th{background:var(--tint);font-weight:600;color:var(--quiet);position:sticky;top:0;z-index:1}
+.oy-report table thead th:first-child{z-index:2;background:var(--tint)}
+.oy-report tr:hover td,.oy-report tr:target td,.oy-report tr.is-focus td{background:#f9f7ef}
+.oy-report tr,.oy-report details{scroll-margin-top:110px}
+.oy-report .gain{color:var(--better)}
+.oy-report .loss{color:var(--worse)}
+.oy-report .oy-note{border-left:3px solid #be7719;padding:10px 14px;background:#fff7e9;color:#754613;margin:14px 0}
+.oy-report details:not(:first-child){margin-top:12px}
+.oy-report pre{font:12px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--tint);border-radius:7px;max-height:440px;overflow:auto;text-align:left;color:var(--ink)}
+.oy-report .oy-source{margin-top:16px}
+.oy-report .oy-pair{padding:12px 0;border-top:1px solid var(--hair)}
+.oy-report .oy-pair[open] summary{margin-bottom:9px}
+@media(max-width:650px){
+ .oy-report .oy-box,.oy-report .oy-hero{padding:14px}
+ .oy-report h2{font-size:19px}.oy-report h3{font-size:16px}
+ .oy-report .oy-kpis{grid-template-columns:1fr 1fr;gap:12px}
+ .oy-report .oy-kpis>div:first-child{grid-column:1/-1}
+ .oy-report .oy-kpis>div{padding-left:9px}
+ .oy-report .oy-kpis b{font-size:20px}
+ .oy-report .oy-plot{overflow-x:auto}.oy-report .oy-plot svg{min-width:570px}
+ .oy-report :is(td,th){padding:8px 9px}
+}
+@media print{
+ .oy-report .oy-box,.oy-report .oy-hero{padding:9px 0;border:0}
+ .oy-report{font-size:10pt}.oy-report table{font-size:8pt}.oy-report :is(td,th){padding:4px}
+ .oy-report .oy-scroll{overflow:visible}.oy-report .oy-plot svg{min-width:0}
+ .oy-report tr,.oy-report figure,.oy-report .oy-hero{break-inside:avoid}
+}

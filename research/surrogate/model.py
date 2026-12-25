@@ -5,6 +5,7 @@ import joblib
 import numpy as np
 from scipy.stats import norm
 from .common import THRESHOLD_V,file_sha,load_json,write_json,verify_files,wilson
+from .region_review import check_region_record, review_regions
 
 
 def metrics(y,p):
@@ -141,8 +142,9 @@ def accept(data_root,development,policy_path,query_audit,output):
     # Query-region audit is a separate true-circuit dataset, not model confidence/OOD scores.
     audit=load_json(query_audit)
     if audit.get('model_sha256')!=file_sha(artifact):raise ValueError('Query-region audit belongs to another model')
-    checks['query_regions']=bool(audit.get('passed')) and all(g.get('independent_real_data') for g in audit.get('groups',[])) and bool(audit.get('groups'))
-    write_json(output/'acceptance.json',dict(passed=all(checks.values()),checks=checks,final_test=report,
+    region_issues=review_regions(audit,policy,file_sha(policy_path))
+    checks['query_regions']=not region_issues
+    write_json(output/'acceptance.json',dict(passed=all(checks.values()),checks=checks,final_test=report,query_region_issues=region_issues,
         model_sha256=file_sha(artifact),policy_sha256=file_sha(policy_path),
         data_manifest_sha256=file_sha(Path(data_root)/'dataset.json'),split_sha256=dev['split_sha256'],
         development_sha256=file_sha(development/'development.json'),query_region_audit_sha256=file_sha(query_audit),

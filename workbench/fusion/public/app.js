@@ -46,7 +46,10 @@
     available: "可用", not_specified: "未指定", not_available: "不可用",
     same: "一致", different: "不同", unknown: "未知", planned_target: "计划目标",
   };
+  const methodDetails = new WeakMap();
   const warningNames = {
+    uploaded_proposal_unverified: "上传算法抽样密度待独立核对",
+    no_estimation_samples: "尚无正式估计样本",
     low_observed_weight_mass: "观测权重质量偏低", estimate_above_one: "失效概率估计超过 1",
     missing_summary: "缺少概要文件", invalid_summary: "概要文件无效",
     summary_sha256_mismatch: "概要文件哈希不符", missing_revision_or_dirty_flag: "缺少源码版本或修改标记",
@@ -210,11 +213,13 @@
   function groupName(group, index) { return group.name || group.id || `工况组 ${index + 1}`; }
   function groupsOf(job) { return Array.isArray(job?.analysis?.groups) ? job.analysis.groups : []; }
   function filteredJobs() {
-    return state.jobs.filter((j) => (state.scope === "all" || state.scope === j.id) && (state.source === "all" || state.source === j.source));
+    return state.jobs.filter(j => (state.scope === "all" || state.scope === j.id) &&
+      (state.source === "all" || state.source === j.source || (state.source === "current" && !j.archived) ||
+       (state.source === "archive" && j.archived)));
   }
   function matchesRun(run) {
     if (!state.query) return true;
-    return [run.estimator, run.seed, run.status, labelStatus(run.status), run.estimate_status, labelStatus(run.estimate_status), run.implementation, pretty(run.strategy || {})]
+    return [run.estimator, run.seed, run.status, labelStatus(run.status), run.estimate_status, labelStatus(run.estimate_status), run.implementation, ...(run.warnings||[]).map(warningLabel), pretty(run.strategy || {})]
       .some((value) => String(value ?? "").toLowerCase().includes(state.query));
   }
   function visibleGroups() {
@@ -224,8 +229,10 @@
     });
   }
   function navigate(view) {
+    const [route, filters=""] = view.split("?");
+    view=route;
     if (!["overview", "matrix", "evidence", "configure", "verification", "research"].includes(view) ||
-        (view === "research" && (DEMO || state.context?.demo))) view = "overview";
+        (view === "research" && DEMO)) view = "overview";
     if(state.view==="verification" && view!=="verification") $("verification-content").dataset.key="";
     const previousView=state.view;
     state.view = view;
@@ -237,8 +244,8 @@
     });
     $("data-toolbar").hidden = view === "configure" || view === "research";
     $("refresh").hidden = view === "research";
+    history.replaceState(null, "", "#"+view+(view==="research" && filters ? "?"+filters : ""));
     if (view === "research" && state.ready) records.open();
-    history.replaceState(null, "", `#${view}`);
     renderView(); window.scrollTo({top:0,behavior:"instant"});
     if(previousView!==view && !matchMedia("(prefers-reduced-motion: reduce)").matches) $("view-"+view).animate([{opacity:.25,transform:"translateY(9px)"},{opacity:1,transform:"translateY(0)"}],{duration:250,easing:"cubic-bezier(.16,1,.3,1)"});
   }
@@ -274,6 +281,10 @@
     if (state.pendingDetails.has(id)) return state.pendingDetails.get(id);
     if (!force && state.details.has(id)) return state.details.get(id);
     const promise = api(queryURL("/api/job", { id })).then((job) => {
+      groupsOf(job).forEach((group,g) => (group.methods||[]).forEach((method,i)=>{
+        const detail=job.comparison_view?.[g]?.methods?.[i];
+        if(detail) methodDetails.set(method,detail);
+      }));
       state.details.set(id, job); state.detailErrors.delete(id); return job;
     }).catch((error) => { state.detailErrors.set(id, errorText(error)); throw error; })
       .finally(() => state.pendingDetails.delete(id));
@@ -295,6 +306,10 @@
       const result = await api("/api/jobs");
       if (!Array.isArray(result.jobs)) throw new Error("实验历史响应缺少 jobs 列表。");
       state.jobs = result.jobs;
+      const issues=result.history_issues||[], banner=$("history-issues");
+      banner.hidden=!issues.length;
+      banner.querySelector("summary").textContent="历史目录检查 · "+issues.length+" 个提示";
+      banner.querySelector("div").replaceChildren(...issues.map(i=>node("p","hint",i.id+" "+i.message)));
       syncScope(); syncButtons();
       let changed = before !== JSON.stringify(state.jobs) || force || !state.historyLoaded;
       state.historyLoaded = true;
@@ -398,6 +413,7 @@
   }
   async function selectJob(id, view) {
     state.scope = id; $("scope").value = id;
+    if(view==="matrix")$("purpose").value="all";
     await loadJob(id); navigate(view);
   }
   function csvLinks(job) {
@@ -463,6 +479,8 @@
   }
   function cohortForMethod(method) { return [method.estimator, method.target_cohort, method.budget_tier, method.strategy]; }
   function methodRuns(group, method) {
+    const derived=methodDetails.get(method);
+    if(derived)return derived.indexes.length?derived.indexes.map(r=>({run:group.runs[r],r})):null;
     // Never fall back to estimator-only matching: one ID may contain multiple budgets/strategies.
     if (method.target_cohort == null || method.budget_tier == null || method.strategy == null) return null;
     const key = canonical(cohortForMethod(method));
@@ -516,16 +534,40 @@
       }
     });
   }
+  function costCell(method,key) {
+    const detail=methodDetails.get(method)?.costs[key];
+    if(!detail)return key==="algorithm_requests" && method.known_query_cost_runs ?
+      (method.known_query_cost_runs===method.total_runs?text(method.total_parameter_queries):
+      "小计 "+method.total_parameter_queries+" · "+method.known_query_cost_runs+"/"+method.total_runs):"未知";
+    const label=detail.value==null?"未知":detail.complete?fmt(detail.value):
+      "小计 "+fmt(detail.value)+" · "+detail.covered+"/"+detail.planned;
+    const el=node("span",detail.complete?"":"budget-partial",label);
+    el.title=detail.source+" · 已知 "+detail.covered+" / "+detail.planned+" 轮";
+    return el;
+  }
   function compactComparison(job, g, group) {
     const box=node("section","card");
     box.append(node("h3","",jobName(job)),node("p","hint",condition(group)),referenceBlock(group));
     const methods=group.methods || [];
+    if(job.history_issue)box.append(node("p","study-alert",job.history_issue));
+    const review=job.comparison_view?.[g];
+    if(review){
+      const stateLine=node("div","review-state");
+      stateLine.append(badge(job.status),node("span","","可用估计 "+review.status.estimates+"/"+review.status.runs),
+        node("span","","有返回计数 "+review.status.returned_known+"/"+review.status.runs),
+        node("span","",review.status.ranking_eligible?"原表允许组内排序":"未开放排名"),
+        node("span","","统计复算与电路核验另查"));
+      if(review.evidence_index!==null)stateLine.append(button(review.filters.alerts?"查看异常轮次":"查看首轮证据",
+        ()=>openRun(job,g,review.evidence_index),"quiet"));
+      box.append(stateLine);
+      if(review.reasons.length)box.append(node("p","study-alert",review.reasons.join("。")+"。"));
+    }
     const revisions=[...new Set((group.runs||[]).map(r=>r.source?.git_revision).filter(Boolean))];
     box.append(node("p","source-note",`保存运行源码：${revisions.map(r=>r.slice(0,7)).join(" / ") || "未知"}。这里展示已保存配置，不代表当前默认参数的性能；误差顺序按原始MAE数值排列，显示舍入相同不表示统计上有区别。`));
     const short = v => !finite(v) ? "—" : v!==0 && Math.abs(v)<.0001 ? v.toExponential(3) : Number(v.toPrecision(5)).toString();
-    box.append(table(["算法 / 配置", "估计均值/%", "绝对误差/百分点", "种子标准差/百分点", "估计可用", "查询合计", "误差顺序"],methods.map(m=>[
+    box.append(table(["算法 / 配置", "估计均值/%", "绝对误差/百分点", "种子标准差/百分点", "估计可用", "算法请求","Xyce 提交","Xyce 返回","误差顺序"],methods.map(m=>[
       button(methodName(m).toUpperCase(),()=>openMethod(job,g,m)),short(finite(m.mean_estimate)?100*m.mean_estimate:null),short(finite(m.mean_absolute_error)?100*m.mean_absolute_error:null),short(finite(m.seed_std)?100*m.seed_std:null),
-      `${m.estimates_available}/${m.total_runs}`,m.known_query_cost_runs ? text(m.total_parameter_queries) : "未记录",m.error_rank != null ? `#${m.error_rank}`:"未排名"
+      `${m.estimates_available}/${m.total_runs}`,costCell(m,"algorithm_requests"),costCell(m,"xyce_submitted"),costCell(m,"xyce_returned"),m.error_rank != null ? `#${m.error_rank}`:"未排名"
     ]),"quick-comparison"));
     const indexed=methods.flatMap((m,i)=>(methodRuns(group,m)||[]).map(item=>({...item,run:{...item.run,chart_key:methodKey(m,g,i),chart_label:methodName(m)}})));
     const targets=new Set(indexed.map(({run})=>canonical(run.target)));
@@ -541,16 +583,30 @@
 
   function renderMatrix() {
     const container = $("matrix-content"); container.replaceChildren(); readErrors(container);
-    const columns = visibleGroups();
+    const all=visibleGroups(), purpose=$("purpose");
+    const matches = (c,filter) => filter==="all" || Boolean(c.job.comparison_view?.[c.g]?.filters?.[filter]);
+    for(const option of purpose.options) {
+      option.dataset.title ||= option.textContent;
+      option.textContent=option.dataset.title+" · "+all.filter(c=>matches(c,option.value)).length+" 组";
+    }
+    const columns=all.filter(c=>matches(c,purpose.value) && (!state.query || jobName(c.job).toLowerCase().includes(state.query) ||
+      (c.group.runs||[]).some(matchesRun)));
     if (!columns.length) {
       if (!state.historyLoaded) container.append(node("p","hint","正在读取实验历史…"));
-      else if (state.jobs.some(job => job.analysis_available)) container.append(empty("当前范围内没有分析", "请调整实验范围或记录来源。", false));
+      else if (state.jobs.some(job => job.analysis_available)) {
+        const msg=empty("当前筛选下没有符合条件的分析", "可以查看全部记录，或打开已保存的改动前后案例。", false);
+        msg.append(button("清除筛选",()=>{
+          state.scope=$("scope").value="all";state.source=$("source-filter").value="all";
+          state.query=$("search").value="";purpose.value="all";renderView();
+        }));
+        container.append(msg);
+      }
       else container.append(empty("当前目录没有已保存的分析", "可载入已有证据，或在启动网站时用 --history-root 指定旧实验目录。"));
       return;
     }
-    const archived = filteredJobs().filter(job => job.archived && job.analysis_available).length;
+    const archived = new Set(columns.filter(c=>c.job.archived).map(c=>c.job.id)).size;
     if (archived) {
-      const note = node("p","history-note", "已载入 " + new Set(columns.map(c => c.job.id)).size + " 场实验，共 " + columns.length + " 组分析。其中 " + archived + " 场来自只读历史目录。");
+      const note = node("p","history-note", "当前显示 " + new Set(columns.map(c => c.job.id)).size + " 场实验，共 " + columns.length + " 组分析。其中 " + archived + " 场来自只读历史目录。");
       container.append(note);
     }
     columns.forEach(({job,group,g})=>container.append(compactComparison(job,g,group)));
@@ -573,7 +629,7 @@
     for (const { method, revisions, cells } of rows.values()) {
       const match = !state.query || [...cells].some(([col, m]) => {
         const runs = methodRuns(columns[col].group, m);
-        return String(m.estimator).toLowerCase().includes(state.query) || (runs || []).some(({ run }) => matchesRun(run));
+        return jobName(columns[col].job).toLowerCase().includes(state.query) || String(m.estimator).toLowerCase().includes(state.query) || (runs || []).some(({ run }) => matchesRun(run));
       });
       if (!match) continue;
       visible++;
@@ -607,7 +663,7 @@
     exports.append(node("h3", "", "上游原表导出"));
     filteredJobs().forEach((summary) => {
       const job = state.details.get(summary.id);
-      if (!job?.analysis) return;
+      if (!job?.analysis || !columns.some(c=>c.job.id===job.id)) return;
       exports.append(node("p", "hint", jobName(job)), csvLinks(job));
     });
     container.append(exports);
@@ -886,7 +942,7 @@
     }
     $("threshold-label").textContent = snm ? "裕量下限 / mV" : "延迟或输出周期上限 / ns";
     const onlyMC = $("variation").value !== "custom" || Number($("equivalent").value) !== 0;
-    names.slice(1).forEach((name) => { $("alg-" + name).disabled = onlyMC; if (onlyMC) $("alg-" + name).checked = false; });
+    names.filter(name=>name!=="mc").forEach((name) => { $("alg-" + name).disabled = onlyMC; if (onlyMC) $("alg-" + name).checked = false; });
   }
   function assertConfig(config) {
     if (!config || !config.experiment || typeof config.experiment.case !== "string" || !Array.isArray(config.estimators) || !Array.isArray(config.seeds)) throw new Error("配置需包含 experiment.case、estimators 数组和 seeds 数组。");
@@ -919,7 +975,7 @@
         $("json").value=JSON.stringify(current,null,2); invalidate("算法参数已写入JSON，请校验当前配置。");
         window.OpenYieldUI.preview();
       }catch(error){feedback(errorText(error));}
-    });
+    },id=>duplicateProfile(id));
     state.touched.clear();
   }
   function applyConfig(config) {
@@ -930,6 +986,23 @@
     if(typeof window!=="undefined" && window.OpenYieldUI)window.OpenYieldUI.preview();
   }
   function readConfig() { return JSON.parse($("json").value); }
+  function duplicateProfile(id) {
+    if (state.jsonStaleForm) return feedback("请先同步 JSON 到表单，再复制配置。");
+    if (state.formDirty && (!$("settings").reportValidity() || !writeForm())) return;
+    const cfg=readConfig(),i=cfg.estimators.findIndex(p=>p.id===id);
+    if (i<0 || !cfg.estimators[i].parameters) return feedback("请先选择带可编辑参数的配置。");
+    const source=cfg.estimators[i], copy=clone(source);
+    const ids=new Set(cfg.estimators.map(p=>p.id.toLowerCase()));
+    let suffix=1;
+    do{copy.id=source.id.slice(0,50)+"-alt"+suffix++;}while(ids.has(copy.id.toLowerCase()));
+    copy.configuration_name=(source.configuration_name||id).slice(0,95)+" · 候选 "+(suffix-1);
+    cfg.estimators.splice(i+1,0,copy);
+    applyConfig(cfg);
+    const panel=$("profile-list").children[i+1];
+    panel.open=true;
+    panel.scrollIntoView({block:"center"});
+    $("validation-message").textContent="已复制 "+id+"。修改候选参数，校验后在执行计划中核对差异和总预算。";
+  }
   function number(id) {
     if (!$(id).value.trim() || !Number.isFinite(Number($(id).value))) throw new Error(`请填写有效数值：${$(id).closest("label")?.textContent.trim() || id}`);
     return Number($(id).value);
@@ -1018,7 +1091,9 @@
     syncButtons();
     const submittedText = $("json").value, submittedRevision = state.configRevision, contextRevision = state.context?.revision;
     try {
-      const result = await api("/api/validate", { config: JSON.parse(submittedText) });
+      const result = await api("/api/validate", { config: JSON.parse(submittedText),
+        name:$("experiment-name").value.trim(), time_limit_seconds:number("time-limit"),
+        references:$("references").value.split("\n").map(s=>s.trim()).filter(Boolean) });
       if (submittedRevision !== state.configRevision || submittedText !== $("json").value || state.formDirty || contextRevision !== state.context?.revision) {
         feedback("校验期间输入已变化，已忽略旧响应。请重新校验当前配置。"); return;
       }
@@ -1026,12 +1101,18 @@
       window.OpenYieldUI.preview(result.config);
       $("validated-plan").hidden = $("show-plan").hidden = false;
       const blocked = result.missing?.length > 0;
-      state.validated = blocked ? null : { text: submittedText, revision: submittedRevision, contextRevision };
+      state.validated = blocked ? null : { text: submittedText, revision: submittedRevision, contextRevision, plan_id:result.plan_id, request_id:result.request_id };
       $("form-state").textContent = blocked ? "缺少运行依赖" : "已校验";
       $("validated-plan").querySelector("summary").textContent = "执行计划 · " + result.tasks + " 项任务";
       $("validated-plan").querySelector(".hint").textContent = result.note || "";
       $("resolved-json").textContent = pretty(result.config);
       $("plan-table").replaceChildren(table(["方法策略", "算法", "种子", "预算"], (result.plan || []).map((row) => [row.display_name || row.estimator, row.algorithm, row.seed, row.budget])));
+      if (result.parameter_changes?.length) {
+        $("plan-table").prepend(node("h3","","同一算法的实际参数差异"),
+          table(["原配置","对照配置","参数","原值","对照值"],result.parameter_changes.flatMap(pair=>
+            pair.changes.length ? pair.changes.map(c=>[pair.base,pair.candidate,c.field,text(c.before),text(c.after)]) :
+              [[pair.base,pair.candidate,"参数相同，仅名称或编号有变化","—","—"]])));
+      }
       const summary = result.tasks + " 项任务 · 最多 " + result.sample_cap.toLocaleString() + " 次查询";
       if (blocked) {
         const reason = result.missing.join("，") + "。请取消对应算法或安装依赖后重新校验。";
@@ -1062,7 +1143,7 @@
       if (state.jobs.some(active)) throw new Error("当前有活动任务，不支持排队。");
       const limit = number("time-limit");
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 3600) throw new Error("整场限时须为 1–3600 秒的整数。");
-      const payload = { name: $("experiment-name").value.trim(), config: JSON.parse(valid.text), references: $("references").value.split("\n").map((s) => s.trim()).filter(Boolean), time_limit_seconds: limit };
+      const payload = { plan_id:valid.plan_id, request_id:valid.request_id, name: $("experiment-name").value.trim(), config: JSON.parse(valid.text), references: $("references").value.split("\n").map((s) => s.trim()).filter(Boolean), time_limit_seconds: limit };
       // Consume validation before submitting: a timeout is not permission to repeat a run.
       state.validated = null;
       const job = await api("/api/run", payload);
@@ -1098,12 +1179,12 @@
       const parsed = JSON.parse(text);
       const experiments = Array.isArray(parsed) ? parsed : parsed.experiments;
       if (!Array.isArray(experiments)) throw new Error("套件须为配置数组，或 {experiments:[...]} 对象。");
-      const result = await api("/api/suite/validate", { experiments });
+      const result = await api("/api/suite/validate", { experiments, name:"多电路套件", time_limit_seconds:number("suite-time-limit") });
       if (revision !== state.suiteRevision || text !== $("suite-json").value) {
         $("suite-message").textContent = "校验期间套件已变化，已忽略旧响应。请重新校验。"; return;
       }
       const missing = [...new Set(result.plans.flatMap(p => p.missing || []))];
-      state.suiteValidated = missing.length ? null : { text, experiments };
+      state.suiteValidated = missing.length ? null : { text, experiments, plan_id:result.plan_id, request_id:result.request_id };
       $("suite-plan").replaceChildren(table(["电路工况", "轮数", "仿真上限"], result.plans.map((p) => [p.label, p.tasks, p.sample_cap])));
       if (missing.length) {
         $("suite-message").textContent = missing.join("，") + "。请移除对应算法或安装依赖后重新校验。";
@@ -1127,7 +1208,7 @@
       const limit = Number($("suite-time-limit").value);
       if (!Number.isInteger(limit) || limit < 1 || limit > 3600) throw new Error("套件整轮限时须为 1–3600 秒的整数。");
       state.suiteValidated = null;
-      const job = await api("/api/suite/run", { name: "多电路套件", experiments: valid.experiments, time_limit_seconds: limit });
+      const job = await api("/api/suite/run", { plan_id:valid.plan_id, request_id:valid.request_id, name: "多电路套件", experiments: valid.experiments, time_limit_seconds: limit });
       await acceptJob(job); navigate("overview");
       $("suite-message").textContent = "套件已提交；再次运行前请重新校验。"; $("suite-message").className = "feedback success";
     } catch (error) {
@@ -1175,11 +1256,14 @@
       ["preset", "apply-preset", "settings-fields", "import", "export", "fill-form", "json"].forEach((id) => { $(id).disabled = false; });
       state.ready = true;
       $("revision").textContent = `版本 ${context.revision || "未记录"}`; $("revision").title = `输出根目录：${context.output_root || "未记录"}`;
-      $("archive-entry").hidden = Boolean(context.demo);
-      document.querySelector('nav [data-view="research"]').hidden = Boolean(context.demo);
+      $("archive-entry").hidden = Boolean(DEMO);
+      $("study-shortcuts").hidden = Boolean(DEMO);
+      $("quick-mc").disabled = Boolean(context.demo);
+      if(context.demo)$("purpose").value="all";
+      document.querySelector('nav [data-view="research"]').hidden = Boolean(DEMO);
       $("legacy-tools").hidden = !context.legacy_enabled;
       if (state.view === "research") {
-        if (context.demo) navigate("overview");
+        if (DEMO) navigate("overview");
         else records.open();
       }
       renderCatalog(); renderView(); syncButtons();
@@ -1200,7 +1284,10 @@
   document.querySelectorAll("[data-view]").forEach((control) => control.addEventListener("click", () => navigate(control.dataset.view)));
   document.querySelectorAll("[data-import]").forEach((control) => control.addEventListener("click", goImport));
   window.addEventListener("hashchange", () => navigate(location.hash.slice(1)));
+  listen("purpose","change",renderView);
+  listen("find-alert","click",()=>{$("purpose").value="alerts";renderView()});
   listen("scope", "change", async () => {
+    if($("scope").value!=="all")$("purpose").value="all";
     state.scope = $("scope").value; renderView();
     if (state.scope !== "all") { await loadJob(state.scope); renderView(); }
   });
@@ -1227,6 +1314,13 @@
       fill(readConfig()); state.formDirty = false; state.jsonStaleForm = false; window.OpenYieldUI.preview(); invalidate("JSON 已同步到表单，请校验当前配置。");
     } catch (error) { feedback(errorText(error)); }
   });
+  listen("quick-mc", "click", () => {
+    const i=state.context?.presets?.findIndex(p=>p.id==="smoke");
+    if (!(i>=0)) return showError("当前环境没有四样本预设。");
+    navigate("configure");
+    $("preset").value=String(i);
+    $("apply-preset").click();
+  });
   listen("apply-preset", "click", () => {
     if ((state.formDirty || state.jsonStaleForm) && !window.confirm("应用预设将替换当前未保存的表单和 JSON，是否继续？")) return;
     const selected = $("preset").value;
@@ -1240,6 +1334,7 @@
     applyConfig(selected === "template" ? state.context.template : preset.config);
   });
   listen("suite-json", "input", () => suiteInvalidate());
+  listen("suite-time-limit","input",()=>suiteInvalidate());
   listen("suite-validate", "click", validateSuite);
   listen("suite-run", "click", runSuite);
   listen("suite-example", "click", () => {
